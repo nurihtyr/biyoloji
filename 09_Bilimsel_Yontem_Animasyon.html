@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8590c">
+<title>Bilimsel Yöntem ve Çalışma Basamakları — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fff8f0; --card:#fff; --accent:#e8590c; --accent-dk:#d9480f; --tint:#ffd8a8; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#ffe3c2 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(255,248,240,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(44px,10.5vw,118px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #ffc078; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #ffc078;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#ffc078; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #c3fae8; }
+.card.life p b.bag { color:#0b7285; }
+.card.exam { background:#fff0dd; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#fff0dd; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#fff0dd; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#fff0dd; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #ffd8a8; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #ffd8a8; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#ffd8a8; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · BİLİMSEL YÖNTEM</span>
+  <h1>BİLİMSEL<em>YÖNTEM</em></h1>
+  <p class="lead">Bir sorudan <b>kanıta</b> giden yol: gözlem, hipotez, tahmin ve kontrollü deney.</p>
+  <canvas class="sim" aria-label="Bilimsel yöntemin altı basamağı; her tıklamada bir sonraki basamağa geçilir, sonuç hipotezi desteklemezse geri dönülüp yeni hipotez kurulur"></canvas>
+  <p class="hint">Tuvale tıkla: adım adım ilerle (sonuç hipotezi desteklemezse yeni hipotez gerekir)</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-basamak">
+  <div class="head"><span class="num">1</span><h2>Bilimsel yöntem: altı basamak</h2>
+    <p class="sub">Gözlemden sonuca düz bir yol değil, döngü: sonuç uymazsa hipotez yenilenir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Bilimsel yöntem basamakları: gözlem ve veri toplama, problemi saptama, hipotez, hipoteze dayalı tahmin, kontrollü deney, sonuçları değerlendirme; bir basamağa tıklandığında açıklaması görünür"></canvas></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Telefonunun pili bir haftadır öğlen bitiyor. Hemen yeni pil mi almalısın?</b>
+        Veri toplandı: pil her gün saat 13.00’te %20’nin altında. Problem: “Pil neden erken bitiyor?”
+        Hipotez: “Gece kurulan uygulama arka planda çalışıyor.” Tahmin: “Uygulamayı kapatırsam pil akşama dayanır.”
+        Deney: ekran süresi aynı kalmak şartıyla bir gün kapalı, bir gün açık. Sonuç: kapalıyken pil akşamaya kadar gitti.
+        <b class="bag">Tahmin hipotezden sonra gelir, deney tahmini sınar. Sonuç uymazsa hipotez değiştirilir.</b></p></div>
+    <div class="check" data-yes="Doğru. Tahmin hipoteze dayalıdır: önce hipotez kurulur, sonra “eğer … ise …” tahmini yapılır, ardından deney bu tahmini sınar." data-no="Tahmin hipoteze dayalıdır. Önce hipotez kurulur, sonra tahmin yapılır; en son deney bu tahmini sınar.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bilimsel yöntemde hipotez ile tahminin sırası nedir?</p>
+      <div class="opts">
+        <button data-l="A">Önce tahmin yapılır, sonra hipotez kurulur</button>
+        <button data-l="B" data-ok>Önce hipotez kurulur, sonra hipoteze dayalı tahmin yapılır</button>
+        <button data-l="C">Deney yapılır, sonra hipotez ve tahmin birlikte kurulur</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Sıra:</b> gözlem ve veri toplama → problemi saptama → <b>hipotez</b> → <b>hipoteze dayalı tahmin</b> → <b>kontrollü deney</b> → sonuçları değerlendirme.
+        Sonuç hipotezi <b>desteklemiyorsa</b> hipotez gözden geçirilir, <b>yeni hipotez</b> kurulur. <b>Destekliyorsa</b> deneyler tekrarlanır, başka araştırmacılar doğrular; sonuç <b>gerçek</b> olur.
+        <b>Veri:</b> kayıt altına alınmış bilgi. <b>Hipotez:</b> problem için ileri sürülen geçici çözüm yolu.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-gozlem">
+  <div class="head"><span class="num">2</span><h2>Gözlem: nitel mi, nicel mi?</h2>
+    <p class="sub">Nitel gözlem duyulara, nicel gözlem ölçmeye dayanır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Üç bitkinin boyu: nitel gözlemde “kısa, uzun” gibi ifadeler, nicel gözlemde santimetre değerleri; sınıflandırma oyununda ifadeler nitel ve nicel kutularına taşınır"></canvas></div>
+    <div class="ctl">
+      <label data-ha>Bakış <div class="seg" data-ctl="bakis"><button data-v="nitel" class="on">Nitel</button><button data-v="nicel">Nicel</button></div></label>
+      <label>Oyun <div class="seg" data-ctl="oyun"><button data-v="anlat" class="on">Anlat</button><button data-v="sinif">Sınıflandır</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Elini çocuğun alnına koyup “ateşi var” demekle termometreyle 38,5 °C okumak arasında ne fark var?</b>
+        “Alnı sıcak” bir nitel gözlemdir; söyleyenin eline ve o günün hissine göre değişir. 38,5 °C ise nicel gözlemdir; termometreyi kim okursa okusun aynı değeri görür.
+        <b class="bag">Nicel gözlem kişiden bağımsızdır. Bu yüzden bilim insanı “büyük, küçük” demez; ölçer ve sayıyı kaydeder.</b></p></div>
+    <div class="check" data-yes="Doğru. Ölçülen sayısal değerler veriliyor; bu bir nicel gözlemdir." data-no="Sayısal değer veren gözlem nicel gözlemdir. Nitel gözlemde “uzun, kısa” gibi sayısız ifadeler kullanılır.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir öğrenci üç bitkiyi ölçüp 18 cm, 24 cm ve 31 cm diyor. Bu gözlem hangi türdür?</p>
+      <div class="opts">
+        <button data-l="A">Nitel; çünkü bitkiler yalnızca gözle karşılaştırılmış</button>
+        <button data-l="B" data-ok>Nicel; ölçülen sayısal değerler verilmiş</button>
+        <button data-l="C">Nicel değildir; çünkü ölçümü tek bir kişi yapmıştır</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Nitel gözlem:</b> duyularla, sayısız (“daha uzun”, “sıcak”, “ekşi”); kişiye göre değişebilir.
+        <b>Nicel gözlem:</b> ölçme ve sayma ile (“31 cm”, “38 °C”, “12 s”). <b>Veri:</b> kayıt altına alınmış bilgi.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-hipotez">
+  <div class="head"><span class="num">3</span><h2>Hipotez ve tahmin</h2>
+    <p class="sub">Hipotez geçici bir çözüm önerisidir; tahmin ondan çıkarılan beklentidir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Hipotezin dört özelliği; öne sürülen cümlelerin hipotez olup olmadığı; hipotezden tahmine kurulan “eğer … ise …” cümlesi"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="ozellik" class="on">Özellikleri</button><button data-v="dava">Hipotez mi?</button><button data-v="tahmin">Tahmin</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">1847’de Viyana’da bir doğum kliniğinde anneler lohusa hummasından ölüyordu. Genç bir hekim “Suçlu bizim eller” dedi.</b>
+        Ignaz Semmelweis’in hipotezi: doktorlar otopsiden sonra ellerini yıkamadan doğuma girdiği için “çürük maddeler” annelere bulaşıyor.
+        Tahmin: “Doğruysa elleri dezenfekte ettiğimde ölümler azalır.” Klinikte eller kireçli suyla yıkanmaya başladı; ölüm oranı %10’un üzerindeyken %2’nin altına indi.
+        <b class="bag">İyi hipotez şunu cevaplar: “Doğruysa ne olmalı?” Cevap tahmin olur, deney onu sınar.</b></p></div>
+    <div class="check" data-yes="Doğru. Ölçülebilir bir sebep öneriyor; sulamayı değiştirip kontrollü deneyle sınayabilirsin." data-no="“Bitki, fazla sulandığı için sarardı” bir hipotezdir: geçici, ölçülebilir ve deneyle sınanabilir bir çözüm yolu önerir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Hangisi iyi bir hipotezdir?</p>
+      <div class="opts">
+        <button data-l="A">Bitki sarardı çünkü ruhu üzgün.</button>
+        <button data-l="B" data-ok>Bitki, fazla sulandığı için sarardı.</button>
+        <button data-l="C">Bitki sarardı.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Hipotez:</b> problem için ileri sürülen <b>geçici</b> çözüm yolu. İyi hipotez <b>kontrollü deneylerle sınanabilir</b>, <b>eldeki verilere ve mantığa uygundur</b>,
+        <b>yeni tahminler üretir</b> ve sonuç uyuşmazsa <b>değiştirilebilir</b>. <b>Tahmin:</b> “<b>eğer … ise …</b>” kalıbında kurulur; hipotezden <b>sonra</b> gelir.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-kontrol">
+  <div class="head"><span class="num">4</span><h2>Kontrollü deney: yalnız bir şeyi değiştir</h2>
+    <p class="sub">Deney grubuyla kontrol grubu arasında tek fark olmalı: incelenen değişken.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Kontrol grubu ve deney grubu bitkileri; deney grubundaki ışık, su, sıcaklık ve toprak etiketlerine tıklanarak kaç değişkenin değiştiği görülür"></canvas></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yeni bir ilaç denenirken bazı deneklere ilaç yerine görünüşü aynı şeker hapı verilir. Neden?</b>
+        Katılımcılar rastgele ikiye ayrılır: bir grup ilacı alır, öbürü şeker hapını (plasebo). İlaç dışındaki koşullar aynı tutulur.
+        Şeker hapını alan grup kontrol grubudur; iyileşmede fark varsa bu fark yalnızca ilaca bağlanabilir.
+        <b class="bag">İki şeyi birden değiştirirsen (ilaç ve diyet gibi) sonucun hangisinden geldiğini bilemezsin.</b></p></div>
+    <div class="check" data-yes="Doğru. Yalnız ışık rengi farklı; bitkiler arasında ölçülen fark ışığa bağlanabilir." data-no="Su da değişirse fark ışıktan mı sudan mı kaynaklandı denilemez. Kontrollü deneyde yalnız incelenen değişken farklıdır.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Işık renginin bitkinin boyuna etkisi araştırılıyor. Hangi düzenek kontrollüdür?</p>
+      <div class="opts">
+        <button data-l="A">Gruplar farklı renk ışık ve farklı miktarda su alır</button>
+        <button data-l="B" data-ok>Gruplar aynı miktarda su alır, yalnız ışık renkleri farklıdır</button>
+        <button data-l="C">Işıklar aynı, saksıların boyutları farklıdır</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Kontrollü deney:</b> değişkenlerden <b>yalnız biri</b> değiştirilir, diğerleri <b>sabit</b> tutulur. <b>Deney grubu:</b> değişkenin uygulandığı grup.
+        <b>Kontrol grubu:</b> karşılaştırma yapılan, değişkenin uygulanmadığı grup. Işık rengini deniyorsan suyu, toprağı, sıcaklığı değiştiremezsin.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-degisken">
+  <div class="head"><span class="num">5</span><h2>Üç değişken: bağımsız, bağımlı, sabit</h2>
+    <p class="sub">Değiştirdiğin, ölçtüğün ve aynı tuttuğun şeyleri ayırt et.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Işık rengi ve fasulye deneylerinde bağımsız, bağımlı ve sabit değişkenlerin işaretlenmesi"></canvas></div>
+    <div class="ctl">
+      <label>Deney <div class="seg" data-ctl="deney"><button data-v="isik" class="on">Işık rengi</button><button data-v="fasulye">Fasulye · su</button></div></label>
+      <label>Vurgula <div class="seg" data-ctl="vurgu"><button data-v="bag" class="on">Bağımsız</button><button data-v="bbag">Bağımlı</button><button data-v="sabit">Sabit</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Gübre kutusunda “3 kat büyütür” yazıyor. Bu iddiayı balkonunda nasıl test edersin?</b>
+        Aynı cins üç fide, özdeş saksı, aynı toprak, eşit su ve ışık. Tek fark gübre: birine hiç, birine 5 g, birine 10 g. İki hafta sonra boyları ölçersin.
+        Gübre miktarı bağımsız değişkendir (senin değiştirdiğin), boy bağımlı değişkendir (ölçülen sonuç), öbür her şey sabittir.
+        <b class="bag">Üç soru: Neyi değiştirdim? (bağımsız) Neyi ölçüyorum? (bağımlı) Neyi aynı tuttum? (sabit)</b></p></div>
+    <div class="check" data-yes="Doğru. Filizlenen tohum oranı, sulamaya bağlı olarak ortaya çıkan ve sayılan sonuçtur." data-no="Filizlenen tohum oranı bağımlı değişkendir: sulamaya bağlı olarak ortaya çıkan sonuçtur. Su ise bağımsız değişkendir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Özdeş saksılardaki 10’ar fasulyeden biri sulanıyor, diğeri sulanmıyor; filizlenen tohum sayılıyor. Bağımlı değişken nedir?</p>
+      <div class="opts">
+        <button data-l="A">Su</button>
+        <button data-l="B">Özdeş saksılar</button>
+        <button data-l="C" data-ok>Filizlenen tohum oranı</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Bağımsız değişken:</b> etkisi araştırıldığı için <b>değiştirilen</b> faktör (ışık rengi, su). <b>Bağımlı değişken:</b> ona <b>bağlı olarak ortaya çıkan sonuç</b> (bitkinin gelişimi, filizlenen tohum oranı).
+        <b>Sabit değişken:</b> <b>aynı tutulanlar</b> (özdeş saksı, 10 tohum, sıcaklık).</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-tkp">
+  <div class="head"><span class="num">6</span><h2>Hipotez, teori, kanun: yaygın tuzaklar</h2>
+    <p class="sub">Tek hipotez teori yapmaz; teori kanuna dönüşmez.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Tek hipotezin teori olamadığı, çok sayıda hipotezin teoriyi desteklediği ve teorinin kanuna dönüşmediği şeması; seçilen cümlenin bilimsel olup olmadığı"></canvas></div>
+    <div class="ctl">
+      <label>Cümle <div class="seg" data-ctl="cumle"><button data-v="c0" class="on">1</button><button data-v="c1">2</button><button data-v="c2">3</button><button data-v="c3">4</button><button data-v="c4">5</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Haberde “Bir araştırmaya göre bu içecek hastalığı önlüyor” deniyor. Neden bilim insanları hâlâ “kesin” demiyor?</b>
+        Tek bir deney, bir hipotezin ilk sınavıdır. Sonucun başka laboratuvarlarda, başka araştırmacılarca tekrar edilip doğrulanması ve onlarca-yüzlerce çalışmayla desteklenmesi gerekir.
+        <b class="bag">Doğrulanan tek hipotez teori olmaz. Teori, çok sayıda hipotezle desteklenen bilimsel kabuldür.</b></p></div>
+    <div class="check" data-yes="Doğru. Tek deneyden çıkan sonuç bir hipotez düzeyindedir; teori için onlarca-yüzlerce hipotezin desteklemesi gerekir." data-no="Tek bir deneyden teori ya da kanun çıkmaz. Patates deneyinde hipotez, deney, veri ve sonuç olabilir; teori için yüzlerce destekleyen hipotez gerekir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir öğrenci grubu tek bir patates deneyi yapıyor: patatesi ıslak folyoya koyup çimlenme oranını ölçüyor. Bu çalışmadan hangisi çıkarılabilir?</p>
+      <div class="opts">
+        <button data-l="A">Patatesin çimlenmesiyle ilgili bir teori</button>
+        <button data-l="B" data-ok>Bir hipotez ve onu sınayan deneyin sonucu</button>
+        <button data-l="C">Patatesin çimlenmesiyle ilgili bir kanun</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Hipotez:</b> geçici çözüm. <b>Teori:</b> onlarca-yüzlerce hipotezle desteklenen, bilimsel kabul gören görüş. <b>Kanun:</b> teoriden güçlü bir ifade <b>değildir</b>.
+        <b>Yanlış cümleler:</b> “Hipotez doğrulandı, teori oldu.” · “Teoriler zayıftır, kanun olgunlaşmış hâlidir.” · “Tek deneyin sonucu teori ya da kanun olabilir.”</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tablolar</h2>
+    <p class="sub">Bilimsel Yöntem ve Çalışma Basamakları videosunun kuralları üç tabloda.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Bilimsel yöntem basamakları</h3>
+      <table>
+        <tr><th>Basamak</th><th>Ne yapılır?</th></tr>
+        <tr><td>1 · Gözlem ve veri toplama</td><td>Duyularla (nitel) ya da ölçerek (nicel) bilgi toplama. Veri: kayıt altına alınmış bilgi</td></tr>
+        <tr><td>2 · Problemi saptama</td><td>Çözülmek istenen sorunun netleştirilmesi</td></tr>
+        <tr><td>3 · Hipotez</td><td>Geçici çözüm yolu; sınanabilir, verilere uygun, değiştirilebilir</td></tr>
+        <tr><td>4 · Hipoteze dayalı tahmin</td><td>“Eğer … ise …” biçiminde beklenti; hipotezden sonra</td></tr>
+        <tr><td>5 · Kontrollü deney</td><td>Değişkenlerden yalnız biri değiştirilir; deney ve kontrol grubu</td></tr>
+        <tr><td>6 · Sonuçları değerlendirme</td><td>Uymuyorsa yeni hipotez; uyuyorsa tekrar ve doğrulama ile gerçek</td></tr>
+      </table>
+      <p>Sıralama sorusu: önce hipotez, sonra tahmin.</p></div>
+    <div class="tbl"><h3>Değişkenler ve gruplar</h3>
+      <table>
+        <tr><th>Kavram</th><th>Tanımı</th><th>Fasulye deneyinde</th></tr>
+        <tr><td>Bağımsız değişken</td><td>Değiştirilen, etkisi araştırılan</td><td>Su</td></tr>
+        <tr><td>Bağımlı değişken</td><td>Bağlı olarak ortaya çıkan sonuç</td><td>Filizlenen tohum oranı</td></tr>
+        <tr><td>Sabit değişken</td><td>Aynı tutulanlar</td><td>10 tohum, özdeş saksı, sıcaklık</td></tr>
+        <tr><td>Deney grubu</td><td>Değişkenin uygulandığı</td><td>Sulanan</td></tr>
+        <tr><td>Kontrol grubu</td><td>Karşılaştırma yapılan</td><td>Sulanmayan</td></tr>
+      </table>
+      <p>Işık deneyinde: bağımsız ışık rengi, bağımlı bitkinin gelişimi, sabit su – saksı – toprak – sıcaklık.</p></div>
+    <div class="tbl"><h3>Kavramlar</h3>
+      <table>
+        <tr><th>Kavram</th><th>Anlamı</th></tr>
+        <tr><td>Nitel gözlem</td><td>Duyularla, sayısız (“uzun”, “sıcak”)</td></tr>
+        <tr><td>Nicel gözlem</td><td>Ölçerek, sayıyla (“31 cm”, “38 °C”)</td></tr>
+        <tr><td>Hipotez</td><td>Problem için geçici çözüm yolu</td></tr>
+        <tr><td>Tahmin</td><td>Hipotezden çıkan “eğer … ise …” beklentisi</td></tr>
+        <tr><td>Teori</td><td>Onlarca-yüzlerce hipotezle desteklenen bilimsel kabul</td></tr>
+        <tr><td>Kanun</td><td>Teoriden daha güçlü değildir; teori kanuna dönüşmez</td></tr>
+        <tr><td>Gerçek</td><td>Tekrarlanmış ve başka araştırmacılarca doğrulanmış sonuç</td></tr>
+      </table>
+      <p>“Hipotez → teori → kanun” diye bir dönüşüm sırası yoktur.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Bilimsel Yöntem · TYT Biyoloji · Dr. Biyoloji Bilimsel Yöntem ve Çalışma Basamakları videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Bilimsel Yöntem — çekirdek yardımcılar, çizim birimleri ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#e8590c', ACC_DK = '#d9480f';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: simgeler, bitki, lamba, konuşma balonu
+   ===================================================================== */
+function head(ctx, x, y, ang, col, s = 7) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - Math.cos(ang - 0.5) * s, y - Math.sin(ang - 0.5) * s);
+  ctx.lineTo(x - Math.cos(ang + 0.5) * s, y - Math.sin(ang + 0.5) * s);
+  ctx.closePath(); ctx.fill();
+}
+function icEye(ctx, x, y, s, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * 0.11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * 0.48, y); ctx.quadraticCurveTo(x, y - s * 0.6, x + s * 0.48, y); ctx.quadraticCurveTo(x, y + s * 0.6, x - s * 0.48, y); ctx.stroke();
+  dot(ctx, x, y, s * 0.17, col);
+}
+function icBulb(ctx, x, y, s, col) {
+  const lw = Math.max(2, s * 0.11);
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.arc(x, y - s * 0.12, s * 0.28, Math.PI * 0.85, Math.PI * 0.15); ctx.lineTo(x + s * 0.13, y + s * 0.26); ctx.lineTo(x - s * 0.13, y + s * 0.26); ctx.closePath(); ctx.stroke();
+  line(ctx, x - s * 0.12, y + s * 0.38, x + s * 0.12, y + s * 0.38, col, lw);
+}
+function icTarget(ctx, x, y, s, col) {
+  [0.42, 0.26].forEach(r => { ctx.beginPath(); ctx.arc(x, y, s * r, 0, TAU); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.6, s * 0.1); ctx.stroke(); });
+  dot(ctx, x, y, s * 0.11, col);
+}
+function icFlask(ctx, x, y, s, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * 0.12); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * 0.13, y - s * 0.42); ctx.lineTo(x - s * 0.13, y - s * 0.12); ctx.lineTo(x - s * 0.36, y + s * 0.38); ctx.lineTo(x + s * 0.36, y + s * 0.38); ctx.lineTo(x + s * 0.13, y - s * 0.12); ctx.lineTo(x + s * 0.13, y - s * 0.42); ctx.stroke();
+  line(ctx, x - s * 0.24, y + s * 0.18, x + s * 0.24, y + s * 0.18, col, Math.max(1.6, s * 0.09));
+}
+function icBars(ctx, x, y, s, col) {
+  [-0.28, 0, 0.28].forEach((d, i) => { const h = s * [0.3, 0.62, 0.46][i]; ctx.fillStyle = col; rr(ctx, x + d * s - s * 0.09, y + s * 0.36 - h, s * 0.18, h, s * 0.06); ctx.fill(); });
+}
+function icQ(ctx, x, y, s, col) { label(ctx, '?', x, y + s * 0.04, { size: s * 0.8, w: 900, color: col, align: 'center', base: 'middle' }); }
+function icRuler(ctx, x, y, s, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.8, s * 0.08); ctx.lineJoin = 'round';
+  rr(ctx, x - s * 0.46, y - s * 0.2, s * 0.92, s * 0.4, s * 0.08); ctx.stroke();
+  for (let i = -2; i <= 2; i++) line(ctx, x + i * s * 0.18, y - s * 0.2, x + i * s * 0.18, y - s * (i % 2 ? 0.06 : 0), col, Math.max(1.6, s * 0.07));
+}
+function veil(ctx, x, y, w, h, r, a = 0.55) { ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, w, h); ctx.restore(); }
+function ring(ctx, x, y, r, col = ACC, lw = 3.5) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+/* saksılı bitki: (x, by) saksının alt orta noktası, h gövde boyu */
+function plant(ctx, x, by, h, hl) {
+  const pw = 30, ph = 19, ty = by - ph;
+  line(ctx, x, ty, x, ty - h, hl ? ACC_DK : '#2f9e44', 4);
+  const n = Math.max(2, Math.round(h / 26));
+  for (let k = 1; k <= n; k++) {
+    const yy = ty - (h * k) / (n + 0.6), sd = k % 2 ? 1 : -1, L = 13 + (k === n ? 2 : 0);
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.quadraticCurveTo(x + sd * L * 0.9, yy - 9, x + sd * L, yy - 1); ctx.quadraticCurveTo(x + sd * L * 0.6, yy + 5, x, yy);
+    ctx.fillStyle = hl ? ACC : '#40c057'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(x - pw / 2, ty); ctx.lineTo(x + pw / 2, ty); ctx.lineTo(x + pw / 2 - 4, by); ctx.lineTo(x - pw / 2 + 4, by); ctx.closePath();
+  ctx.fillStyle = hl ? ACC : '#e8a87c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  if (hl) ring(ctx, x, ty - h / 2 + 4, h / 2 + 8);
+}
+/* lamba: (x, y) abajurun merkezi; col ışık rengi, cw ışık demetinin yarım genişliği, len uzunluk */
+function lamp(ctx, x, y, col, cw, len) {
+  ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(x - 14, y + 12); ctx.lineTo(x + 14, y + 12); ctx.lineTo(x + cw, y + len); ctx.lineTo(x - cw, y + len); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(x - 9, y - 11); ctx.lineTo(x + 9, y - 11); ctx.lineTo(x + 22, y + 12); ctx.lineTo(x - 22, y + 12); ctx.closePath();
+  ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  dot(ctx, x, y + 14, 6, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y + 14, 6, 0, TAU); ctx.stroke();
+}
+/* konuşma balonu: (x, y) kuyruğun ucu */
+function bubble(ctx, x, y, s, size) {
+  ctx.font = `900 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 16, h = size + 10, hw = w / 2, top = y - h;
+  ctx.beginPath(); ctx.moveTo(x - hw + 6, top); ctx.lineTo(x + hw - 6, top); ctx.quadraticCurveTo(x + hw, top, x + hw, top + 6); ctx.lineTo(x + hw, y - 6); ctx.quadraticCurveTo(x + hw, y, x + hw - 6, y);
+  ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 5, y); ctx.lineTo(x - hw + 6, y); ctx.quadraticCurveTo(x - hw, y, x - hw, y - 6); ctx.lineTo(x - hw, top + 6); ctx.quadraticCurveTo(x - hw, top, x - hw + 6, top); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+  label(ctx, s, x, top + h / 2 + 0.5, { size, w: 900, color: INK, align: 'center', base: 'middle' });
+}
+
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* ---- açılış: bilimin altı adımı ---- */
+scene('sc-hero', st => {
+  const STEPS = [['Gözlem', icEye], ['Problem', icQ], ['Hipotez', icBulb], ['Tahmin', icTarget], ['Deney', icFlask], ['Sonuç', icBars]];
+  const NOTE = ['veri topla', 'soruyu netleştir', 'geçici çözüm öner', '“eğer … ise …” de', 'tahmini sına', 'değerlendir'];
+  const MP = [[57, 90], [170, 90], [283, 90], [283, 172], [170, 172], [57, 172]];
+  let cur = 0, hop = null, ok = 0, no = 0, last = null;
+  const smOf = () => !!(st.g && st.g.w < 440);
+  const pos = i => (smOf() ? MP[i] : [62 + i * 167.2, 176]);
+  onClick(st, () => { if (!hop) hop = { f: cur, t: cur < 5 ? cur + 1 : (last === 'no' ? 2 : 0), k: 0 }; });
+  st.update = dt => {
+    if (!hop) return;
+    hop.k += dt / 0.55;
+    if (hop.k >= 1) {
+      cur = hop.t; hop = null;
+      if (cur === 5) { last = Math.random() < 0.5 ? 'ok' : 'no'; if (last === 'ok') ok++; else no++; }
+      else last = null;
+    }
+  };
+  st.draw = g => {
+    g.ctx.clearRect(0, 0, g.w, g.h);
+    const sm = g.w < 440, lay = fit(g, sm ? 340 : 960, sm ? 250 : 320), ctx = g.ctx;
+    ctx.translate(0, Math.max(0, (lay.h - (sm ? 250 : 320)) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const R = sm ? 22 : 30;
+    /* yol */
+    ctx.setLineDash([7, 8]); ctx.strokeStyle = '#ffc078'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (!sm) { ctx.moveTo(pos(0)[0] - R - 34, pos(0)[1]); ctx.lineTo(pos(5)[0] + R + 34, pos(5)[1]); }
+    else for (let i = 0; i < 5; i++) { const a = pos(i), b = pos(i + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    ctx.stroke(); ctx.setLineDash([]);
+    /* desteklenmezse: yeni hipotez için geri dönüş */
+    const a3 = pos(2), a6 = pos(5), x3 = a3[0], y3 = a3[1], x6 = a6[0], y6 = a6[1];
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2.2; ctx.beginPath();
+    if (!sm) { ctx.moveTo(x6, y6 - R - 2); ctx.bezierCurveTo(x6, y6 - R - 94, x3, y3 - R - 94, x3, y3 - R - 14); }
+    else { ctx.moveTo(x6, y6 - R - 2); ctx.lineTo(x3, y3 + R + 22); }
+    ctx.stroke(); ctx.setLineDash([]);
+    if (sm) head(ctx, x3, y3 + R + 22, Math.atan2(y3 + R + 22 - (y6 - R - 2), x3 - x6), COL.bad, 7);
+    else head(ctx, x3, y3 - R - 6, Math.PI / 2, COL.bad, 7);
+    if (!sm) pillFit(ctx, '✗ desteklenmezse: yeni hipotez', (x3 + x6) / 2, y3 - R - 79, 230, { bg: COL.bad, size: 10.5, border: INK });
+    /* durum */
+    if (!sm) label(ctx, 'BİLİMİN YOLU', 30, 30, { size: 11, w: 900, color: COL.muted });
+    const txt = cur === 5 && last
+      ? (last === 'ok' ? ['✓ Hipotez desteklendi: deneyler tekrarlanır, başka araştırmacılar doğrular', COL.grn] : ['✗ Hipotez desteklenmedi: geri dönülür, yeni hipotez kurulur', COL.bad])
+      : [`Şu an: ${cur + 1} · ${STEPS[cur][0]}`, INK];
+    pillFit(ctx, txt[0], sm ? 170 : 480, sm ? 22 : 30, sm ? 320 : 560, { bg: txt[1], size: sm ? 9.5 : 12, border: INK });
+    /* duraklar */
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = pos(i), on = i === cur && !hop, lit = i <= cur;
+      dot(ctx, x, y, R + (on ? (sm ? 2 : 4) : 0), lit ? ACC : '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, R + (on ? (sm ? 2 : 4) : 0), 0, TAU); ctx.stroke();
+      STEPS[i][1](ctx, x, y, sm ? 30 : 40, lit ? '#fff' : COL.muted);
+      label(ctx, STEPS[i][0], x, y + R + (sm ? 15 : 18), { size: sm ? 10 : 12.5, w: 900, color: on ? INK : COL.muted, align: 'center' });
+      if (!sm) label(ctx, NOTE[i], x, y + R + 34, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+    }
+    if (hop) {
+      const A = pos(hop.f), B = pos(hop.t), u = ease(hop.k), x = lerp(A[0], B[0], u), y = lerp(A[1], B[1], u) - Math.sin(u * Math.PI) * (sm ? 34 : 70);
+      dot(ctx, x, y, sm ? 15 : 20, '#fff'); ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, sm ? 15 : 20, 0, TAU); ctx.stroke();
+      STEPS[hop.t][1](ctx, x, y, sm ? 20 : 26, ACC);
+    }
+    pillIn(ctx, `sınanan hipotez: ${ok + no}   ·   desteklenen: ${ok}   ·   yenilenen: ${no}`, sm ? 170 : 480, sm ? 232 : 296, { bg: INK, size: sm ? 9.5 : 12, border: INK, w: lay.w });
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · bilimsel yöntemin basamakları ---- */
+scene('sc-basamak', st => {
+  const S = [
+    ['Gözlem ve|veri', 'Gözlemler yapılır, veriler toplanır ve kaydedilir. Veri: kayıt altına alınmış bilgi.', icEye],
+    ['Problemi|saptama', 'Çözülmek istenen soru netleştirilir: “Neden böyle oluyor?”', icQ],
+    ['Hipotez', 'Problem için geçici bir çözüm yolu öne sürülür.', icBulb],
+    ['Hipoteze|dayalı tahmin', '“Eğer hipotez doğruysa … olmalı” denir. Tahmin hipotezden sonra gelir.', icTarget],
+    ['Kontrollü|deney', 'Değişkenlerden yalnız biri değiştirilerek tahmin sınanır.', icFlask],
+    ['Sonuçları|değerlendirme', 'Sonuç hipotezi destekliyor mu bakılır. Uymuyorsa yeni hipotez gerekir.', icBars],
+  ];
+  const FB = [
+    '1. Gözlem ve veri toplama: kayıt altına alınmış bilgiye veri denir.',
+    '2. Problemi saptama: çözülmek istenen soru netleştirilir.',
+    '3. Hipotez: problem için ileri sürülen geçici çözüm yolu.',
+    '4. Hipoteze dayalı tahmin: önce hipotez, sonra tahmin.',
+    '5. Kontrollü deney: değişkenlerden yalnız biri değiştirilir.',
+    '6. Sonuçlar desteklemiyorsa yeni hipotez, destekliyorsa tekrar ve doğrulama.',
+  ];
+  const nm = s => s.replace('|', ' ');
+  /* basamak örnekleri: telefonun pili */
+  const EX = [
+    'Pil her gün saat 13.00’te %20’nin altında.',
+    'Pil neden erken bitiyor?',
+    'Yeni kurulan uygulama arka planda çalışıyor.',
+    'Uygulamayı kapatırsam pil akşama dayanır.',
+    'Ekran süresi aynı: bir gün uygulama kapalı, bir gün açık.',
+    'Kapalıyken pil akşama dayandı; hipotez desteklendi.',
+  ];
+  let i = 0;
+  const say = () => setFb(st, FB[i], 'good');
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 470, 420);
+    let k = -1;
+    if (!p.small) { if (p.y >= 44 && p.y <= 110) k = Math.floor((p.x - 26.5) / 99); }
+    else if (p.x >= 14 && p.x <= 285) k = Math.floor((p.y - 14) / 40);
+    if (k >= 0 && k < 6 && k !== i) { i = k; say(); }
+  });
+  say();
+  st.draw = g => {
+    const B = begin(st, g, 470, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!small) {
+      pillFit(ctx, '✓ desteklenirse: deneyler tekrarlanır, başka araştırmacılar doğrular → gerçek', 400, 22, 380, { bg: COL.grn, size: 10.5, border: INK });
+      line(ctx, 558, 35, 558, 43, COL.grn, 2.5);
+      S.forEach((s, k) => {
+        const x = 20 + k * 99, cx = x + 43, on = k === i;
+        box(ctx, x, 44, 86, 66, { bg: on ? ACC : '#fffafc', col: INK, lw: on ? 3 : 2, r: 14 });
+        dot(ctx, x + 13, 57, 9.5, on ? '#fff' : INK); label(ctx, String(k + 1), x + 13, 57.5, { size: 10.5, w: 900, color: on ? ACC : '#fff', align: 'center', base: 'middle' });
+        s[2](ctx, cx, 72, 24, on ? '#fff' : ACC);
+        s[0].split('|').forEach((t, j) => label(ctx, t, cx, 94 + j * 10, { size: 9, w: 900, color: on ? '#fff' : INK, align: 'center' }));
+        if (k < 5) arrow(ctx, x + 88, 77, x + 97, 77, INK, 2.2);
+      });
+      /* geri dönüş yayı */
+      const x3 = 20 + 2 * 99 + 43, x6 = 20 + 5 * 99 + 43, yb = 110;
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x6, yb + 2); ctx.bezierCurveTo(x6, yb + 46, x3, yb + 46, x3, yb + 10); ctx.stroke(); ctx.setLineDash([]);
+      head(ctx, x3, yb + 4, Math.PI / 2, COL.bad, 7);
+      pillFit(ctx, '✗ desteklenmezse: hipotez gözden geçirilir, yenisi kurulur', (x3 + x6) / 2, yb + 35, 300, { bg: COL.bad, size: 10.5, border: INK });
+      /* seçili basamak */
+      box(ctx, 20, 184, 581, 220, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      pillFit(ctx, `${i + 1} · ${nm(S[i][0])}`, 140, 214, 240, { bg: ACC, size: 13, border: INK });
+      wrapText(ctx, S[i][1], 40, 252, 541, 22, { size: 14, w: 800, color: INK });
+      label(ctx, 'ÖRNEK · TELEFONUN PİLİ', 40, 292, { size: 10, w: 900, color: ACC_DK });
+      wrapText(ctx, EX[i], 40, 314, 541, 20, { size: 13, w: 700, color: INK });
+      line(ctx, 40, 330, 581, 330, '#ffd8a8', 2);
+      label(ctx, 'ÖNCEKİ ADIM', 40, 352, { size: 10, w: 900, color: COL.muted });
+      label(ctx, i > 0 ? `${i} · ${nm(S[i - 1][0])}` : '— (yolculuk gözlemle başlar)', 40, 374, { size: 13, w: 800, color: INK });
+      label(ctx, 'SONRAKİ ADIM', 290, 352, { size: 10, w: 900, color: COL.muted });
+      if (i < 5) label(ctx, `${i + 2} · ${nm(S[i + 1][0])}`, 290, 374, { size: 13, w: 800, color: INK });
+      else {
+        label(ctx, '✓ desteklenirse: tekrar ve doğrulama → gerçek', 290, 370, { size: 11.5, w: 800, color: '#2b8a3e' });
+        label(ctx, '✗ desteklenmezse: yeni hipotez', 290, 388, { size: 11.5, w: 800, color: COL.bad });
+      }
+    } else {
+      S.forEach((s, k) => {
+        const y = 14 + k * 40, on = k === i;
+        box(ctx, 14, y, 271, 34, { bg: on ? ACC : '#fffafc', col: INK, lw: on ? 2.6 : 1.8, r: 12 });
+        dot(ctx, 33, y + 17, 10, on ? '#fff' : INK); label(ctx, String(k + 1), 33, y + 17.5, { size: 11, w: 900, color: on ? ACC : '#fff', align: 'center', base: 'middle' });
+        s[2](ctx, 58, y + 17, 22, on ? '#fff' : ACC);
+        label(ctx, nm(s[0]), 76, y + 21, { size: 11.5, w: 900, color: on ? '#fff' : INK });
+      });
+      /* geri dönüş: 6’dan 3’e */
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(286, 14 + 5 * 40 + 17); ctx.lineTo(293, 14 + 5 * 40 + 17); ctx.lineTo(293, 14 + 2 * 40 + 17); ctx.lineTo(290, 14 + 2 * 40 + 17); ctx.stroke(); ctx.setLineDash([]);
+      head(ctx, 287, 14 + 2 * 40 + 17, Math.PI, COL.bad, 6);
+      pillFit(ctx, '✓ desteklenirse: tekrar + doğrulama → gerçek', 150, 262, 262, { bg: COL.grn, size: 9.5, border: INK });
+      pillFit(ctx, '✗ desteklenmezse: yeni hipotez', 150, 284, 262, { bg: COL.bad, size: 9.5, border: INK });
+      box(ctx, 14, 304, 271, 160, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      pillFit(ctx, `${i + 1} · ${nm(S[i][0])}`, 150, 324, 250, { bg: ACC, size: 11.5, border: INK });
+      wrapText(ctx, S[i][1], 26, 350, 247, 14.5, { size: 10.5, w: 800, color: INK });
+      label(ctx, 'ÖRNEK · TELEFONUN PİLİ', 26, 386, { size: 8.5, w: 900, color: ACC_DK });
+      wrapText(ctx, EX[i], 26, 401, 247, 13, { size: 10, w: 700, color: INK });
+      wrapText(ctx, `Önceki: ${i > 0 ? nm(S[i - 1][0]) : '—'} · Sonraki: ${i < 5 ? nm(S[i + 1][0]) : 'tekrar ya da yeni hipotez'}`, 26, 433, 247, 13, { size: 9, w: 700, color: COL.muted });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · nitel ve nicel gözlem ---- */
+scene('sc-gozlem', st => {
+  let bakis = 'nitel', oyun = 'anlat', sel = null, bad = -1, geo = null;
+  const hA = $('[data-ha]', st.el), KN = ['nitel', 'nicel'];
+  const FB = {
+    nitel: 'Nitel gözlem: sayı yok, duyularla yapılır. “Bu en uzun, öteki daha kısa.” Kişiye göre değişebilir.',
+    nicel: 'Nicel gözlem: ölçme ve sayma ile sayısal değer verilir. “31 cm, 24 cm, 18 cm.” Herkes aynı sonucu okur.',
+    oyun: 'Önce bir ifadeye, sonra onun cinsine tıkla: NİTEL mi NİCEL mi?',
+  };
+  const ch = [['31 cm', 1], ['sıcak', 0], ['12 s', 1], ['uzun', 0], ['ekşi', 0], ['5 dk', 1]].map(c => ({ t: c[0], k: c[1], bin: null, tried: false }));
+  const setB = seg(st, 'bakis', v => { bakis = v; setB(bakis); if (oyun === 'anlat') setFb(st, FB[bakis], 'good'); });
+  const setO = seg(st, 'oyun', v => { oyun = v; setO(oyun); hA.hidden = oyun !== 'anlat'; setFb(st, oyun === 'anlat' ? FB[bakis] : FB.oyun, oyun === 'anlat' ? 'good' : ''); });
+  onClick(st, (cx, cy) => {
+    if (oyun !== 'sinif' || !geo) return;
+    const p = toLay(st, cx, cy, 470, 420), G = geo, inside = (r, x, y) => r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+    if (ch.every(c => c.bin !== null)) {
+      if (inside(G.again, p.x, p.y)) { ch.forEach(c => { c.bin = null; c.tried = false; }); sel = null; bad = -1; setFb(st, FB.oyun, ''); }
+      return;
+    }
+    const hit = G.chips.find(o => inside(o.r, p.x, p.y));
+    if (hit) { sel = hit.c; bad = -1; setFb(st, `Seçilen: “${sel.t}” · şimdi NİTEL ya da NİCEL kutusuna tıkla.`, 'good'); return; }
+    const bi = G.bins.findIndex(r => inside(r, p.x, p.y));
+    if (bi > -1 && sel) {
+      const c = sel; sel = null;
+      if (bi === c.k) { c.bin = bi; bad = -1; setFb(st, `Doğru: “${c.t}” bir ${KN[bi]} gözlem.`, 'good'); }
+      else { c.tried = true; bad = ch.indexOf(c); setFb(st, `Olmadı: “${c.t}” bir ${KN[c.k]} gözlem.`, 'bad'); }
+      if (ch.every(x => x.bin !== null)) {
+        const f = ch.filter(x => !x.tried).length;
+        setFb(st, `Bitti: 6 ifadeden ${f} tanesini ilk denemede doğru ayırdın.` + (f === 6 ? ' Harikasın!' : ' “Baştan” ile tekrar dene.'), f === 6 ? 'good' : '');
+      }
+    }
+  });
+  setB(bakis); setO(oyun); setFb(st, FB[bakis], 'good');
+  st.draw = g => {
+    const B = begin(st, g, 470, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (oyun === 'anlat') {
+      geo = null;
+      const sc = small ? 2.9 : 3.5, P = [[18, 'kısa'], [24, 'uzun'], [31, 'en uzun']], CM = ['18 cm', '24 cm', '31 cm'];
+      const px = small ? [150, 196, 242] : [250, 310, 370], by = small ? 296 : 300;
+      line(ctx, small ? 30 : 150, by, small ? 269 : 470, by, INK, 2.4);
+      P.forEach((q, k) => plant(ctx, px[k], by, q[0] * sc, false));
+      if (bakis === 'nitel') P.forEach((q, k) => bubble(ctx, px[k], by - 19 - q[0] * sc - 12, q[1], small ? 9.5 : 11));
+      else {
+        const rx = small ? 274 : 412, top = by - 34 * sc;
+        line(ctx, rx, top, rx, by, INK, 2);
+        for (let y = by; y >= top; y -= 5 * sc) line(ctx, rx, y, rx - 6, y, INK, 1.2);
+        P.forEach((q, k) => {
+          const yy = by - 19 - q[0] * sc;
+          ctx.setLineDash([3, 4]); line(ctx, px[k] + 8, yy, rx - 8, yy, COL.muted, 1.2); ctx.setLineDash([]);
+          label(ctx, CM[k], px[k] - 12, yy - 6, { size: small ? 9.5 : 11.5, w: 900, color: ACC_DK, align: 'right' });
+        });
+      }
+      const cw = small ? 130 : 180, chh = small ? 110 : 150, cy = small ? 20 : 44;
+      const card = (x, on, icon, t, l1, l2, foot) => {
+        box(ctx, x, cy, cw, chh, { bg: '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 18 });
+        const cx = x + cw / 2;
+        icon(ctx, cx, cy + (small ? 24 : 34), small ? 28 : 40, on ? ACC : COL.muted);
+        label(ctx, t, cx, cy + (small ? 52 : 66), { size: small ? 11.5 : 13.5, w: 900, color: INK, align: 'center' });
+        label(ctx, l1, cx, cy + (small ? 72 : 96), { size: small ? 9 : 11.5, w: 800, color: INK, align: 'center' });
+        label(ctx, l2, cx, cy + (small ? 87 : 114), { size: small ? 9 : 11.5, w: 800, color: INK, align: 'center' });
+        label(ctx, foot, cx, cy + (small ? 103 : 142), { size: small ? 8.5 : 10, w: 800, color: COL.muted, align: 'center' });
+        if (!on) veil(ctx, x, cy, cw, chh, 18);
+      };
+      card(small ? 14 : 20, bakis === 'nitel', icEye, 'NİTEL', '“Bu en uzun,', 'öteki daha kısa.”', small ? 'duyu organları' : 'duyu organları · sayı yok');
+      card(small ? 155 : 421, bakis === 'nicel', icRuler, 'NİCEL', small ? '31 · 24 · 18 cm' : '31 cm · 24 cm · 18 cm', small ? 'ölçme ve sayma' : 'ölçme ve sayma ile', small ? 'sayısal değer' : 'sayısal değer var');
+      pillIn(ctx, bakis === 'nitel' ? 'Nitel: kişiden kişiye değişebilir (“büyükmüş, küçükmüş”)' : 'Nicel: ölçü standarttır, herkes aynı değeri okur', w / 2, small ? 418 : 372, { bg: ACC, size: small ? 9.5 : 12.5, border: INK, w });
+      pillIn(ctx, 'İkisi de gözlemdir; bilimsel çalışmada veriler ölçülerek kaydedilir', w / 2, small ? 446 : 402, { bg: INK, size: small ? 9 : 11, border: INK, w });
+    } else {
+      /* sınıflandırma oyunu */
+      const left = ch.filter(c => c.bin === null), G = { chips: [], bins: [], again: null }; geo = G;
+      const bins = small ? [[14, 136, 271, 130], [14, 276, 271, 130]] : [[20, 116, 280, 200], [321, 116, 280, 200]];
+      const per = small ? 3 : 4, pt = small ? 90 : 68;
+      bins.forEach((r, k) => {
+        box(ctx, r[0], r[1], r[2], r[3], { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+        pillFit(ctx, k ? 'NİCEL · sayı ve ölçü' : 'NİTEL · duyu organları', r[0] + r[2] / 2, r[1] + 26, r[2] - 24, { bg: k ? ACC : INK, size: small ? 10.5 : 13, border: INK });
+        G.bins.push(r);
+        ch.filter(c => c.bin === k).forEach((c, j) => pillIn(ctx, c.t, r[0] + (small ? 60 : 54) + (j % per) * pt + (small ? (j % 3 === 2 ? 18 : 0) : 0), r[1] + (small ? 66 : 68) + Math.floor(j / per) * 38, { bg: k ? ACC : INK, size: small ? 10.5 : 12, border: INK, w: 999 }));
+      });
+      const cw = small ? 84 : 88, chh = 40, n = left.length, perR = small ? 3 : n, x0 = small ? 14 : 20, aw = small ? 271 : 581;
+      left.forEach((c, j) => {
+        const cnt = Math.min(perR, n - Math.floor(j / perR) * perR), x = x0 + (aw - cnt * cw - (cnt - 1) * 8) / 2 + (j % perR) * (cw + 8), y = small ? 24 + Math.floor(j / perR) * 52 : 30;
+        const isSel = sel === c, isBad = bad > -1 && ch[bad] === c, yy = y - (isSel ? 6 : 0);
+        G.chips.push({ r: [x, yy, cw, chh], c });
+        box(ctx, x, yy, cw, chh, { bg: isSel ? ACC : isBad ? COL.bad : '#fff', col: INK, lw: isSel ? 3 : 2, r: 14 });
+        label(ctx, c.t, x + cw / 2, yy + chh / 2 + 0.5, { size: small ? 12 : 13.5, w: 900, color: isSel || isBad ? '#fff' : INK, align: 'center', base: 'middle' });
+      });
+      const f = ch.filter(c => c.bin !== null && !c.tried).length;
+      pillIn(ctx, n ? `Ayırt edilen: ${6 - n} / 6   ·   ilk denemede doğru: ${f}` : `Bitti: ilk denemede doğru ${f} / 6`, w / 2, small ? 426 : 346, { bg: n ? INK : ACC, size: small ? 10 : 12, border: INK, w });
+      pillIn(ctx, 'Baştan', w / 2, small ? 454 : 386, { bg: COL.muted, size: small ? 10 : 12, border: INK, w });
+      G.again = [w / 2 - 40, small ? 440 : 372, 80, 28];
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · hipotez ve tahmin ---- */
+scene('sc-hipotez', st => {
+  let mod = 'ozellik', sel = -1, geo = null;
+  const OZ = [
+    ['Sınanabilir', 'Kontrollü deneylerle test edilebilmeli.', icFlask],
+    ['Verilere uygun', 'Eldeki gözlem verilerini açıklamalı; akla ve mantığa aykırı olmamalı.', icEye],
+    ['Tahmin üretir', '“Eğer … ise …” diyen yeni tahminlere yol açmalı.', icTarget],
+    ['Değiştirilebilir', 'Sonuçlar uyuşmazsa bırakılıp yenisi kurulmalı.', icBulb],
+  ];
+  const DV = [
+    ['Fasulye sarardı çünkü fazla sulandı.', true, 'Ölçülebilir bir sebep öneriyor: sulamayı değiştirip sınayabilirsin.'],
+    ['Fasulye sarardı çünkü ruhu üzgün.', false, '“Ruhun üzgün olması” ölçülemez; deneyle sınanamaz.'],
+    ['Fasulye sarardı.', false, 'Bu bir gözlemdir; problem için çözüm yolu sunmaz.'],
+    ['Fasulye ne yaparsa yap sararır; sebebi bilinemez.', false, 'Sebebi sınanamaz kılıyor; tahmin de üretmiyor.'],
+  ];
+  const FB = {
+    ozellik: 'Hipotez: problem için ileri sürülen geçici çözüm yolu. Dört özelliği var.',
+    dava0: 'Bir cümleye tıkla: hipotez olabilir mi?',
+    tahmin: 'Tahmin hipoteze dayalıdır: önce hipotez kurulur, sonra “eğer … ise …” tahmini yapılır.',
+  };
+  const say = () => {
+    if (mod === 'ozellik') setFb(st, FB.ozellik, 'good');
+    else if (mod === 'tahmin') setFb(st, FB.tahmin, 'good');
+    else if (sel < 0) setFb(st, FB.dava0, '');
+    else setFb(st, (DV[sel][1] ? 'Hipotez olur. ' : 'Hipotez olamaz. ') + DV[sel][2], DV[sel][1] ? 'good' : 'bad');
+  };
+  const setM = seg(st, 'bakis', x => { mod = x; setM(mod); say(); });
+  onClick(st, (cx, cy) => {
+    if (mod !== 'dava' || !geo) return;
+    const p = toLay(st, cx, cy, 470, 420), hit = geo.find(o => p.x >= o.r[0] && p.x <= o.r[0] + o.r[2] && p.y >= o.r[1] && p.y <= o.r[1] + o.r[3]);
+    if (hit && hit.k !== sel) { sel = hit.k; say(); }
+  });
+  setM(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 470, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'ozellik') {
+      geo = null;
+      pillIn(ctx, 'HİPOTEZ = problem için geçici çözüm yolu', w / 2, small ? 18 : 22, { bg: INK, size: small ? 10 : 12, border: INK, w });
+      OZ.forEach((o, k) => {
+        if (small) {
+          const y = 36 + k * 100;
+          box(ctx, 14, y, 271, 88, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+          dot(ctx, 34, y + 22, 11, ACC); label(ctx, String(k + 1), 34, y + 22.5, { size: 12, w: 900, color: '#fff', align: 'center', base: 'middle' });
+          label(ctx, o[0], 52, y + 27, { size: 13, w: 900, color: INK });
+          o[2](ctx, 262, y + 24, 26, ACC);
+          wrapText(ctx, o[1], 28, y + 54, 243, 15, { size: 10.5, w: 700, color: INK });
+        } else {
+          const x = 20 + (k % 2) * 296, y = 48 + Math.floor(k / 2) * 140;
+          box(ctx, x, y, 285, 126, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+          dot(ctx, x + 26, y + 26, 13, ACC); label(ctx, String(k + 1), x + 26, y + 26.5, { size: 12, w: 900, color: '#fff', align: 'center', base: 'middle' });
+          label(ctx, o[0], x + 48, y + 31, { size: 15, w: 900, color: INK });
+          o[2](ctx, x + 251, y + 27, 34, ACC);
+          wrapText(ctx, o[1], x + 24, y + 72, 237, 20, { size: 12.5, w: 700, color: INK });
+        }
+      });
+      pillIn(ctx, 'Hipotez tahmin değildir: önce hipotez kurulur, sonra ondan tahmin çıkarılır', w / 2, small ? 446 : 346, { bg: ACC, size: small ? 9.5 : 12, border: INK, w });
+      if (!small) pillIn(ctx, 'Uymayan sonuç başarısızlık değil: hipotezi gözden geçirmenin normal yoludur', w / 2, 382, { bg: INK, size: 11, border: INK, w });
+    } else if (mod === 'dava') {
+      geo = [];
+      DV.forEach((d, k) => {
+        const x = small ? 14 + (k % 2) * 141 : 20 + (k % 2) * 296, y = small ? 24 + Math.floor(k / 2) * 100 : 30 + Math.floor(k / 2) * 116;
+        const pw = small ? 130 : 285, ph = small ? 92 : 104, on = sel === k;
+        box(ctx, x, y, pw, ph, { bg: on ? (d[1] ? '#ebfbee' : '#fff5f5') : '#fffafc', col: on ? (d[1] ? COL.grn : COL.bad) : INK, lw: on ? 3 : 2, r: 16 });
+        wrapText(ctx, d[0], x + 14, y + (small ? 26 : 38), pw - 28, small ? 14.5 : 19, { size: small ? 10.5 : 14, w: 800, color: INK });
+        geo.push({ r: [x, y, pw, ph], k });
+        if (on) { dot(ctx, x + pw - 18, y + 18, 12, d[1] ? COL.grn : COL.bad); label(ctx, d[1] ? '✓' : '✗', x + pw - 18, y + 18.5, { size: 13, w: 900, color: '#fff', align: 'center', base: 'middle' }); }
+      });
+      const px = small ? 14 : 20, py = small ? 228 : 266, pw = small ? 271 : 581, ph = small ? 228 : 138;
+      box(ctx, px, py, pw, ph, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      const vt = sel < 0 ? ['HİPOTEZ Mİ?', COL.gry] : DV[sel][1] ? ['HİPOTEZ OLUR ✓', COL.grn] : ['HİPOTEZ OLMAZ ✗', COL.bad];
+      pillFit(ctx, vt[0], px + (small ? 135 : 122), py + (small ? 28 : 28), small ? 250 : 200, { bg: vt[1], size: small ? 11 : 13, border: INK });
+      wrapText(ctx, sel < 0 ? 'Bir cümleye tıkla: problem için geçici ve sınanabilir bir çözüm öneriyor mu?' : DV[sel][2], px + (small ? 14 : 236), py + (small ? 58 : 30), pw - (small ? 28 : 260), small ? 16 : 19, { size: small ? 11.5 : 13, w: 800, color: INK });
+    } else {
+      geo = null;
+      const T = [['Hipotez', 'Yeni uygulama arka planda çalışıyor.', icBulb], ['Tahmin', 'Eğer öyleyse, uygulamayı kapatınca pil yavaş erir.', icTarget], ['Deney', 'Bir gün kapalı, bir gün açık; başka her şey aynı.', icFlask]];
+      T.forEach((t, k) => {
+        if (small) {
+          const y = 26 + k * 100;
+          dot(ctx, 34, y + 30, 19, ACC); t[2](ctx, 34, y + 30, 24, '#fff');
+          label(ctx, t[0], 62, y + 26, { size: 13.5, w: 900, color: INK });
+          wrapText(ctx, t[1], 62, y + 46, 222, 15, { size: 10.5, w: 700, color: INK });
+          if (k < 2) arrow(ctx, 34, y + 54, 34, y + 77, INK, 2.2);
+        } else {
+          const cx = 110 + k * 200;
+          dot(ctx, cx, 66, 25, ACC); t[2](ctx, cx, 66, 32, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, 66, 25, 0, TAU); ctx.stroke();
+          label(ctx, t[0], cx, 116, { size: 15, w: 900, color: INK, align: 'center' });
+          wrapText(ctx, t[1], cx, 142, 168, 17, { size: 11.5, w: 700, color: INK, align: 'center' });
+          if (k < 2) arrow(ctx, cx + 32, 66, cx + 168, 66, INK, 2.4);
+        }
+      });
+      const fx = small ? 14 : 20, fy = small ? 330 : 226, fw = small ? 271 : 581, fh = small ? 96 : 104;
+      box(ctx, fx, fy, fw, fh, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      if (!small) {
+        const parts = [['Eğer ', INK], ['hipotez doğruysa', ACC_DK], [', ', INK], ['bunu gözlemlerim', '#2b8a3e'], ['.', INK]];
+        ctx.font = `900 18px ${FONT}`;
+        const tw = parts.reduce((a, p) => a + ctx.measureText(p[0]).width, 0);
+        let x = fx + fw / 2 - tw / 2;
+        parts.forEach(p => { label(ctx, p[0], x, fy + 44, { size: 18, w: 900, color: p[1] }); x += ctx.measureText(p[0]).width; });
+        label(ctx, 'Tahmin cümlesi: önce hipotez, sonra ondan beklenen sonuç', fx + fw / 2, fy + 80, { size: 12, w: 800, color: COL.muted, align: 'center' });
+      } else {
+        label(ctx, 'Eğer hipotez doğruysa,', fx + fw / 2, fy + 32, { size: 13, w: 900, color: ACC_DK, align: 'center' });
+        label(ctx, 'bunu gözlemlerim.', fx + fw / 2, fy + 54, { size: 13, w: 900, color: '#2b8a3e', align: 'center' });
+        label(ctx, 'tahmin cümlesi', fx + fw / 2, fy + 80, { size: 10, w: 800, color: COL.muted, align: 'center' });
+      }
+      pillIn(ctx, 'Hipotez olmadan tahmin yapılmaz: “hipoteze dayalı tahmin”', w / 2, small ? 448 : 362, { bg: ACC, size: small ? 9.5 : 12, border: INK, w });
+      if (!small) pillIn(ctx, 'Deney tahmini sınar; sonuç uymazsa hipotez değiştirilir', w / 2, 396, { bg: INK, size: 11, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · kontrollü deney: yalnız bir değişken ---- */
+scene('sc-kontrol', st => {
+  const F = [
+    ['isik', 'ışık rengi', 'beyaz', 'kırmızı'],
+    ['su', 'su miktarı', 'normal', 'az'],
+    ['sicaklik', 'sıcaklık', '22 °C', '30 °C'],
+    ['toprak', 'toprak türü', 'torf', 'kum'],
+  ];
+  let f = { isik: true, su: false, sicaklik: false, toprak: false }, geo = null;
+  const say = () => {
+    const on = F.filter(x => f[x[0]]), n = on.length;
+    if (n === 1) setFb(st, `✓ Kontrollü deney: yalnız “${on[0][1]}” değişti. Etkisi araştırılan değişken (bağımsız değişken): ${on[0][1]}.`, 'good');
+    else if (n === 0) setFb(st, 'İki grup arasında hiçbir fark yok: karşılaştırılacak bir şey olmadığından deney kurulamaz.', '');
+    else setFb(st, `✗ ${n} değişken değişti: ${on.map(x => x[1]).join(', ')}. Bitki farklı büyürse hangisenden olduğu söylenemez.`, 'bad');
+  };
+  const msg = () => {
+    const on = F.filter(x => f[x[0]]), n = on.length;
+    if (n === 1) return `Yalnız “${on[0][1]}” farklı. Bitkinin boyu ölçülerek ${on[0][1]} etkisi görülür.`;
+    if (n === 0) return 'Deney grubu, kontrol grubunun aynısı: karşılaştırılacak fark yok.';
+    return `${on.map(x => x[1]).join(' + ')} birlikte değişti. Bitki farklı büyürse “hangi biri?” denemez; yalnız birini değiştir.`;
+  };
+  onClick(st, (cx, cy) => {
+    if (!geo) return;
+    const p = toLay(st, cx, cy, 486, 420), hit = geo.find(o => p.x >= o.r[0] && p.x <= o.r[0] + o.r[2] && p.y >= o.r[1] && p.y <= o.r[1] + o.r[3]);
+    if (hit) { f[hit.k] = !f[hit.k]; say(); }
+  });
+  say();
+  st.draw = g => {
+    const B = begin(st, g, 486, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    const n = F.filter(x => f[x[0]]).length;
+    const y0 = small ? 36 : 34, ph = small ? 228 : 236, pw = small ? 130 : 280;
+    if (small) label(ctx, 'Sağ grup: etiketlere tıkla', 150, 26, { size: 9, w: 800, color: COL.muted, align: 'center' });
+    else label(ctx, 'Deney grubundaki etiketlere tıkla: neyi değiştireceksin?', 310, 18, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+    const hgt = right => {
+      let h = small ? 36 : 64;
+      if (right) h += (f.isik ? (small ? 9 : 16) : 0) - (f.su ? (small ? 13 : 24) : 0) + (f.sicaklik ? (small ? 5 : 8) : 0) - (f.toprak ? (small ? 6 : 10) : 0);
+      return h;
+    };
+    [false, true].forEach(right => {
+      const x = small ? (right ? 155 : 14) : (right ? 321 : 20), cx = x + pw / 2;
+      box(ctx, x, y0, pw, ph, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      pillFit(ctx, right ? 'DENEY GRUBU' : 'KONTROL GRUBU', cx, y0 + (small ? 16 : 18), pw - 14, { bg: right ? ACC : INK, size: small ? 9.5 : 12, border: INK });
+      lamp(ctx, cx, y0 + (small ? 46 : 60), right && f.isik ? '#e03131' : '#ffe066', small ? 50 : 74, small ? 76 : 86);
+      plant(ctx, cx, y0 + (small ? 150 : 180), hgt(right), false);
+      F.forEach((fk, j) => {
+        const r = small ? [x + 5 + (j % 2) * 63, y0 + 160 + Math.floor(j / 2) * 34, 57, 30] : [x + 5 + j * 69, y0 + 190, 63, 38];
+        const chg = right && f[fk[0]];
+        box(ctx, r[0], r[1], r[2], r[3], { bg: chg ? ACC : '#fff', col: INK, lw: 2, r: 10 });
+        label(ctx, fk[1], r[0] + r[2] / 2, r[1] + (small ? 11 : 13), { size: small ? 7.5 : 8.5, w: 800, color: chg ? '#fff' : COL.muted, align: 'center' });
+        label(ctx, chg ? fk[3] : fk[2], r[0] + r[2] / 2, r[1] + (small ? 24 : 29), { size: small ? 9.5 : 11, w: 900, color: chg ? '#fff' : INK, align: 'center' });
+        if (right) geo.push({ r, k: fk[0] });
+      });
+    });
+    const sx = small ? 14 : 20, sy = small ? 276 : 282, sw = small ? 271 : 581, sh = small ? 144 : 84;
+    box(ctx, sx, sy, sw, sh, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+    const vt = n === 1 ? ['✓ KONTROLLÜ DENEY', COL.grn] : n === 0 ? ['DEĞİŞEN YOK', COL.gry] : [`✗ ${n} DEĞİŞKEN DEĞİŞTİ`, COL.bad];
+    pillFit(ctx, vt[0], sx + (small ? 135 : 102), sy + (small ? 26 : 28), small ? 250 : 196, { bg: vt[1], size: small ? 11 : 12.5, border: INK });
+    wrapText(ctx, msg(), sx + (small ? 14 : 216), sy + (small ? 54 : 22), sw - (small ? 28 : 236), small ? 16 : 19, { size: small ? 11.5 : 12.5, w: 800, color: INK });
+    pillIn(ctx, 'Kontrollü deney: değişkenlerden yalnız biri değiştirilir', w / 2, small ? 442 : 384, { bg: ACC, size: small ? 9.5 : 12, border: INK, w });
+    pillIn(ctx, 'Deney grubu: değişkenin uygulandığı · Kontrol grubu: karşılaştırma yapılan', w / 2, small ? 468 : 408, { bg: INK, size: small ? 8.5 : 10.5, border: INK, w });
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · bağımsız, bağımlı, sabit değişken ---- */
+function potW(ctx, x, y, hw, h, fill) {
+  ctx.beginPath(); ctx.moveTo(x - hw, y); ctx.lineTo(x + hw, y); ctx.lineTo(x + hw - 9, y + h); ctx.lineTo(x - hw + 9, y + h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+}
+function sprout(ctx, x, y, h, col) {
+  line(ctx, x, y, x, y - h, col, 2.4);
+  [-1, 1].forEach(sd => {
+    ctx.beginPath(); ctx.moveTo(x, y - h + 2); ctx.quadraticCurveTo(x + sd * 9, y - h - 6, x + sd * 12, y - h + 1); ctx.quadraticCurveTo(x + sd * 6, y - h + 6, x, y - h + 2);
+    ctx.fillStyle = '#8ce99a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+}
+function icCan(ctx, x, y, s, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * 0.09); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  rr(ctx, x - s * 0.28, y - s * 0.18, s * 0.46, s * 0.44, s * 0.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - s * 0.26, y - s * 0.02); ctx.lineTo(x - s * 0.5, y - s * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - s * 0.02, y - s * 0.22, s * 0.2, Math.PI, 0); ctx.stroke();
+}
+scene('sc-degisken', st => {
+  let deney = 'isik', v = 'bag';
+  const TXT = {
+    isik: { bag: ['Işığın rengi', 'Deneyde değiştirilen, etkisi araştırılan faktör.'], bbag: ['Bitkinin gelişimi (boyu)', 'Işığın rengine bağlı olarak ortaya çıkan, ölçülen sonuç.'], sabit: ['Su, saksı, toprak, sıcaklık', 'İki grupta da aynı tutulanlar.'] },
+    fasulye: { bag: ['Su', 'Biri sulanıyor, diğeri sulanmıyor: değiştirilen faktör.'], bbag: ['Filizlenen tohum oranı', 'Sulamaya bağlı olarak ortaya çıkan, sayılan sonuç.'], sabit: ['10 tohum, saksı, sıcaklık', 'İki grupta da aynı tutulanlar.'] },
+  };
+  const DEF = { bag: 'değiştirilen, etkisi araştırılan', bbag: 'bağlı olarak ortaya çıkan sonuç', sabit: 'aynı tutulanlar' };
+  const NAME = { bag: 'Bağımsız değişken', bbag: 'Bağımlı değişken', sabit: 'Sabit değişkenler' };
+  const say = () => { const t = TXT[deney][v]; setFb(st, `${NAME[v]}: ${t[0]}. ${t[1]}`, 'good'); };
+  const setD = seg(st, 'deney', x => { deney = x; setD(deney); say(); });
+  const setV = seg(st, 'vurgu', x => { v = x; setV(v); say(); });
+  setD(deney); setV(v); say();
+  st.draw = g => {
+    const B = begin(st, g, 458, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const py = small ? 20 : 24, ph = small ? 176 : 236, pw = small ? 130 : 270, lab = small ? 186 : 226;
+    const hiB = v === 'bag', hiD = v === 'bbag', hiS = v === 'sabit';
+    [false, true].forEach(right => {
+      const x = small ? (right ? 155 : 14) : (right ? 331 : 20), cx = x + pw / 2;
+      box(ctx, x, py, pw, ph, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      pillFit(ctx, right ? 'DENEY GRUBU' : 'KONTROL GRUBU', cx, py + (small ? 16 : 18), pw - 14, { bg: right ? ACC : INK, size: small ? 9.5 : 12, border: INK });
+      if (deney === 'isik') {
+        const ly = py + (small ? 52 : 60), hg = right ? (small ? 48 : 84) : (small ? 38 : 62), base = py + (small ? 130 : 182);
+        lamp(ctx, cx, ly, right ? '#e03131' : '#ffe066', small ? 50 : 74, small ? 56 : 84);
+        plant(ctx, cx, base, hg, hiD && !small);
+        if (hiB) ring(ctx, cx, ly, small ? 22 : 27);
+        if (!small) label(ctx, hiB ? 'DEĞİŞTİRİLEN' : right ? 'kırmızı ışık' : 'beyaz ışık', cx + 42, ly + 10, { size: hiB ? 9.5 : 10.5, w: hiB ? 900 : 800, color: hiB ? ACC_DK : COL.muted });
+        if (hiD) { rr(ctx, cx - (small ? 34 : 48), lab - (small ? 13 : 15), small ? 68 : 96, small ? 19 : 22, 9); ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.stroke(); }
+        label(ctx, `ölçülen: ${right ? '19 cm' : '16 cm'}`, cx, lab, { size: small ? 10 : 12.5, w: 900, color: hiD ? ACC_DK : INK, align: 'center' });
+      } else {
+        const pt = py + (small ? 112 : 146), pbd = small ? 28 : 36, pwd = small ? 32 : 42, can = small ? [cx + 40, py + 60, 22] : [cx + 84, py + 80, 36];
+        for (let j = 0, spr = right ? 8 : 1; j < spr; j++) {
+          const sx = right ? cx - (small ? 26 : 36) + j * (small ? 7.5 : 10.3) : cx - (small ? 12 : 20);
+          sprout(ctx, sx, pt + 2, (small ? 12 : 22) + (j % 3) * (small ? 5 : 8), '#2f9e44');
+        }
+        potW(ctx, cx, pt, pwd, pbd, '#e8a87c');
+        for (let j = 0; j < 10; j++) dot(ctx, cx - (small ? 16 : 22) + (j % 5) * (small ? 8 : 11), pt + (small ? 8 : 10) + Math.floor(j / 5) * (small ? 8 : 10), small ? 2.2 : 3, '#ffe8cc');
+        icCan(ctx, can[0], can[1], can[2], right ? ACC : COL.muted);
+        if (right) [0, 1, 2].forEach(d => dot(ctx, can[0] - can[2] * 0.62 + d * 2, can[1] + can[2] * 0.14 + d * (small ? 7 : 10), small ? 2 : 2.8, '#74c0fc'));
+        else { line(ctx, can[0] - 12, can[1] - 12, can[0] + 12, can[1] + 12, COL.bad, 3); line(ctx, can[0] + 12, can[1] - 12, can[0] - 12, can[1] + 12, COL.bad, 3); }
+        if (small) label(ctx, right ? 'sulanıyor' : 'sulanmıyor', cx + 40, py + 40, { size: 8, w: 800, color: COL.muted, align: 'center' });
+        else label(ctx, right ? 'sulanıyor' : 'sulanmıyor', can[0], py + 128, { size: 10, w: 800, color: COL.muted, align: 'center' });
+        if (hiB) ring(ctx, can[0], can[1], can[2] * 0.78);
+        if (hiS) { rr(ctx, cx - (small ? 36 : 46), pt - (small ? 34 : 46), small ? 72 : 92, pbd + (small ? 36 : 48), 14); ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.stroke(); }
+        if (hiD) { rr(ctx, cx - (small ? 42 : 62), lab - (small ? 13 : 15), small ? 84 : 124, small ? 19 : 22, 9); ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.stroke(); }
+        label(ctx, right ? 'filiz: 8 / 10' : 'filiz: 1 / 10', cx, lab, { size: small ? 10 : 12.5, w: 900, color: hiD ? ACC_DK : INK, align: 'center' });
+      }
+      if (!small) {
+        (deney === 'isik' ? ['su', 'saksı', 'toprak', 'sıcaklık'] : ['10 tohum', 'özdeş saksı', 'aynı sıcaklık', 'aynı ışık']).forEach((t, j) => {
+          box(ctx, x + 5 + j * 66, py + 208, 62, 22, { bg: hiS ? ACC : '#fff', col: INK, lw: 1.6, r: 9 });
+          label(ctx, t, x + 36 + j * 66, py + 222.5, { size: 9, w: 800, color: hiS ? '#fff' : COL.muted, align: 'center', base: 'middle' });
+        });
+      }
+    });
+    const L = ['bag', 'bbag', 'sabit'];
+    if (!small) {
+      box(ctx, 20, 270, 581, 134, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      L.forEach((k, j) => {
+        const y = 280 + j * 40, on = v === k;
+        if (on) { rr(ctx, 28, y, 565, 34, 10); ctx.fillStyle = '#fff0dd'; ctx.fill(); }
+        label(ctx, NAME[k], 40, y + 23, { size: 13.5, w: 900, color: on ? ACC_DK : INK });
+        label(ctx, DEF[k], 200, y + 23, { size: 11.5, w: 700, color: COL.muted });
+        label(ctx, TXT[deney][k][0], 395, y + 23, { size: 13, w: 900, color: on ? ACC_DK : INK });
+      });
+    } else {
+      L.forEach((k, j) => {
+        const y = 208 + j * 68, on = v === k;
+        box(ctx, 14, y, 271, 60, { bg: on ? '#fff0dd' : '#fffafc', col: on ? ACC : INK, lw: on ? 2.5 : 1.6, r: 14 });
+        label(ctx, NAME[k], 26, y + 19, { size: 12, w: 900, color: on ? ACC_DK : INK });
+        label(ctx, TXT[deney][k][0], 26, y + 37, { size: 11, w: 900, color: INK });
+        label(ctx, DEF[k], 26, y + 53, { size: 9.5, w: 700, color: COL.muted });
+      });
+      pillIn(ctx, 'Neyi değiştirdim? Neyi ölçüyorum? Neyi aynı tuttum?', w / 2, 436, { bg: ACC, size: 9.5, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · hipotez, teori, kanun: yaygın tuzaklar ---- */
+scene('sc-tkp', st => {
+  const CUM = [
+    ['Hipotezim deneylerle doğrulandı; artık teori oldu.', false, 'Tek bir hipotez teori yapmaz. Teori, onlarca-yüzlerce hipotezle desteklenen bilimsel kabuldür.'],
+    ['Teoriler aslında zayıftır; yeterince kanıt toplanınca kanun olur.', false, 'Kanun, teoriden güçlü bir ifade değildir. Teori kanuna dönüşmez; bunlar farklı bilimsel kavramlardır.'],
+    ['Teori kanuna dönüşmez.', true, 'Doğru. Teori ile kanun farklı kavramlardır; biri diğerine dönüşmez.'],
+    ['Tek bir patates deneyinin sonucundan teori ya da kanun çıkmaz.', true, 'Doğru. Orada hipotez, kontrollü deney, veri ve sonuç olabilir; teori için yüzlerce hipotez gerekir.'],
+    ['Hipotez desteklenirse deneyler tekrarlanır ve başka araştırmacılar doğrular.', true, 'Doğru. Sonuçlar doğrulandığında gerçek haline gelir.'],
+  ];
+  let cur = 'c0';
+  const i = () => +cur.slice(1);
+  const say = () => { const c = CUM[i()]; setFb(st, `${i() + 1}. cümle ${c[1] ? 'bilimsel bir ifade.' : 'bilimsel bir ifade değil.'} ${c[2]}`, c[1] ? 'good' : 'bad'); };
+  const setC = seg(st, 'cumle', x => { cur = x; setC(cur); say(); });
+  setC(cur); say();
+  const cross = (ctx, x, y, r) => { dot(ctx, x, y, r, COL.bad); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); label(ctx, '✗', x, y + 0.5, { size: r * 1.15, w: 900, color: '#fff', align: 'center', base: 'middle' }); };
+  st.draw = g => {
+    const B = begin(st, g, 470, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const c = CUM[i()];
+    const tx = small ? 184 : 420, ty = small ? 24 : 60, tw = small ? 101 : 180, th = small ? 50 : 64;
+    /* tek hipotez → teori: olmaz */
+    const hx = small ? 60 : 96, hy = small ? 34 : 52;
+    pillIn(ctx, 'tek hipotez', hx, hy, { bg: INK, size: small ? 9 : 11, border: INK, w: 999 });
+    const mx1 = small ? 140 : 282, my1 = small ? 37 : 46;
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.moveTo(hx + 44, hy + 4); ctx.bezierCurveTo(hx + 90, hy - 16, mx1 + 60, my1 - 10, tx - 10, ty + 12); ctx.stroke(); ctx.setLineDash([]);
+    cross(ctx, mx1, my1, small ? 10 : 13);
+    label(ctx, 'tek hipotez teori yapmaz', small ? 80 : 250, small ? 70 : 22, { size: small ? 8.5 : 10.5, w: 800, color: COL.bad, align: 'center' });
+    /* çok sayıda hipotez → teori */
+    const cols = small ? [30, 86] : [60, 150], rows = small ? [92, 120, 148] : [140, 172, 204, 236];
+    rows.forEach(y => cols.forEach(x => pillIn(ctx, 'hipotez', x, y, { bg: ACC, size: small ? 8 : 9.5, border: INK, w: 999 })));
+    arrow(ctx, small ? 130 : 226, small ? 118 : 188, tx - 10, ty + th - 14, COL.grn, small ? 2.2 : 3);
+    label(ctx, 'onlarca-yüzlerce hipotez', small ? 92 : 300, small ? 172 : 212, { size: small ? 8.5 : 10.5, w: 800, color: '#2b8a3e', align: 'center' });
+    /* teori ve kanun */
+    box(ctx, tx, ty, tw, th, { bg: '#fff0dd', col: INK, lw: 2.4, r: 14 });
+    label(ctx, 'TEORİ', tx + tw / 2, ty + (small ? 23 : 30), { size: small ? 14 : 19, w: 900, color: INK, align: 'center' });
+    label(ctx, 'bilimsel kabul', tx + tw / 2, ty + (small ? 41 : 50), { size: small ? 8.5 : 10.5, w: 800, color: COL.muted, align: 'center' });
+    const ky = small ? 132 : 200, kh = small ? 40 : 50, mx = tx + tw / 2, my = (ty + th + ky) / 2;
+    box(ctx, tx, ky, tw, kh, { bg: '#e7f5ff', col: INK, lw: 2.4, r: 14 });
+    label(ctx, 'KANUN', tx + tw / 2, ky + kh / 2 + 1, { size: small ? 14 : 19, w: 900, color: INK, align: 'center', base: 'middle' });
+    ctx.setLineDash([4, 4]); line(ctx, mx, ty + th + 4, mx, ky - 4, COL.gry, 2); ctx.setLineDash([]);
+    cross(ctx, mx, my, small ? 10 : 13);
+    label(ctx, 'dönüşmez', mx - (small ? 15 : 18), my + 3, { size: small ? 8.5 : 10.5, w: 800, color: COL.bad, align: 'right' });
+    if (small) wrapText(ctx, 'Teori, onlarca-yüzlerce hipotezle desteklenen bilimsel kabuldür.', 150, 196, 262, 14, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+    /* seçili cümle */
+    const px = small ? 14 : 20, py = small ? 226 : 268, pw = small ? 271 : 581, ph = small ? 230 : 138;
+    box(ctx, px, py, pw, ph, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+    label(ctx, `${i() + 1}. cümle`, px + 16, py + (small ? 20 : 22), { size: 10, w: 900, color: COL.muted });
+    wrapText(ctx, `“${c[0]}”`, px + 16, py + (small ? 42 : 46), pw - 32, small ? 17 : 20, { size: small ? 12 : 14.5, w: 900, color: INK });
+    const vt = c[1] ? ['BİLİMSEL ✓', COL.grn] : ['BİLİMSEL DEĞİL ✗', COL.bad];
+    if (!small) {
+      pillFit(ctx, vt[0], px + 106, py + 108, 190, { bg: vt[1], size: 12.5, border: INK });
+      wrapText(ctx, c[2], px + 216, py + 98, 350, 18, { size: 12, w: 800, color: INK });
+    } else {
+      pillFit(ctx, vt[0], px + 135, py + 108, 250, { bg: vt[1], size: 11.5, border: INK });
+      wrapText(ctx, c[2], px + 14, py + 134, 243, 15.5, { size: 11, w: 800, color: INK });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+
+/* =====================================================================
+   OYUNLAR
+   ===================================================================== */
+/* eşleştirme: tanım → kavram */
+(() => {
+    const PAIRS = [
+    ['Hipotez', 'Problem için ileri sürülen geçici çözüm yolu.'],
+    ['Tahmin', 'Hipoteze dayalı olarak, “eğer … ise …” kalıbıyla söylenen beklenti.'],
+    ['Veri', 'Kayıt altına alınmış bilgi.'],
+    ['Nitel gözlem', 'Sayı ve ölçü kullanılmadan, duyularla yapılan gözlem.'],
+    ['Nicel gözlem', 'Ölçme ve sayma ile yapılan, sayısal değer veren gözlem.'],
+    ['Kontrollü deney', 'Değişkenlerden yalnız biri değiştirilerek yapılan deney.'],
+    ['Bağımsız değişken', 'Etkisi araştırıldığı için deneyde değiştirilen faktör.'],
+    ['Teori', 'Onlarca-yüzlerce hipotezle desteklenen bilimsel kabul.'],
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1971c2', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ['sc-basamak', 'sc-gozlem', 'sc-hipotez', 'sc-kontrol', 'sc-degisken', 'sc-tkp'];
+  const SCENE_AD = ['1 · Basamaklar', '2 · Nitel ve nicel', '3 · Hipotez ve tahmin', '4 · Kontrollü deney', '5 · Değişkenler', '6 · Teori ve kanun'];
+  const QS = [
+    ['Bilimsel yöntemde tahmin, hipotezden önce yapılır.', 0, 'İfade yanlış. Tahmin hipoteze dayalıdır: önce hipotez kurulur, sonra tahmin yapılır.', 0],
+    ['Veri, kayıt altına alınmış bilgidir.', 1, 'İfade doğru. Gözlem sonuçları kaydedildiğinde veri haline gelir.', 0],
+    ['“Bu bitki ötekinden uzun” bir nicel gözlemdir.', 0, 'İfade yanlış. Sayı ve ölçü yok; bu bir nitel gözlemdir. “31 cm” olan nicel gözlemdir.', 1],
+    ['Hipotez, problem için öne sürülen geçici bir çözüm yoludur.', 1, 'İfade doğru. Hipotez sonuçlarla uyuşmazsa değiştirilebilir.', 2],
+    ['İyi bir hipotez kontrollü deneylerle sınanabilmelidir.', 1, 'İfade doğru. Ayrıca eldeki verilere uygun olmalı ve yeni tahminlere yol açmalıdır.', 2],
+    ['Kontrollü deneyde değişkenlerin tamamı değiştirilir.', 0, 'İfade yanlış. Değişkenlerden yalnız biri değiştirilir, diğerleri sabit tutulur.', 3],
+    ['Kontrol grubu, deney grubuyla karşılaştırma yapmak için kurulur.', 1, 'İfade doğru. Kontrol grubunda incelenen değişken uygulanmaz.', 3],
+    ['Işık renginin bitki gelişimine etkisi araştırılırken su miktarı da değiştirilebilir.', 0, 'İfade yanlış. Su da değişirse gelişimin ışıktan mı sudan mı kaynaklandığı anlaşılamaz.', 3],
+    ['Deneyde değiştirilen faktöre bağımlı değişken denir.', 0, 'İfade yanlış. Değiştirilen faktör bağımsız değişkendir; bağımlı değişken ona bağlı olarak ortaya çıkan sonuçtur.', 4],
+    ['Fasulye deneyinde su bağımsız, filizlenen tohum oranı bağımlı değişkendir.', 1, 'İfade doğru. Sulama değiştirilen, filizlenme oranı ölçülen sonuçtur.', 4],
+    ['Sabit değişkenler deney boyunca aynı değerde tutulur.', 1, 'İfade doğru. Özdeş saksı, tohum sayısı ve sıcaklık sabit değişkene örnektir.', 4],
+    ['Doğrulanan tek bir hipotez teoriye dönüşür.', 0, 'İfade yanlış. Teori, onlarca-yüzlerce hipotezle desteklenen görüştür; tek hipotez teori yapmaz.', 5],
+    ['Teoriler onlarca-yüzlerce hipotezle desteklenen bilimsel kabullerdir.', 1, 'İfade doğru.', 5],
+    ['Kanun, teoriden daha güçlü bir ifadedir; teoriler kanuna dönüşür.', 0, 'İfade yanlış. Kanun teoriden güçlü bir ifade değildir; teori kanuna dönüşmez.', 5],
+    ['Hipotez deney sonuçlarıyla uyuşmazsa değiştirilebilir.', 1, 'İfade doğru. Hipotez geçici bir çözüm yoludur.', 2],
+    ['Hipotez destekleniyorsa deneyler tekrarlanır ve başka araştırmacılar tarafından doğrulanır.', 1, 'İfade doğru. Sonuçlar doğrulandığında gerçek haline gelir.', 5],
+  ];
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Bilimsel yöntem konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
