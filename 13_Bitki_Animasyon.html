@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d6336c">
+<title>Bitki — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fdf5f8; --card:#fff; --accent:#d6336c; --accent-dk:#b0255c; --tint:#ffdeeb; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#fbe0ea 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(253,245,248,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #ffa8c5; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #ffa8c5;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#ffa8c5; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#fff0f6; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#fff0f6; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#fff0f6; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#fff0f6; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #ffdeeb; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #ffdeeb; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#ffdeeb; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · BİTKİ</span>
+  <h1>BİTKİLER<em>ALEMİ</em></h1>
+  <p class="lead">Kara yosunundan çama: <b>kütikula</b>, <b>hareket</b>, <b>tohumsuz</b> ve <b>tohumlu</b> gruplar, <b>tek ve çift çenekliler</b>.</p>
+  <canvas class="sim" aria-label="Toprakta bir tohum; her tıklamada bir yıl geçer: kök ve sürgün çıkar, yapraklar açılır, çiçek açar, meyve oluşur"></canvas>
+  <p class="hint">Tuvale tıkla: tohumdan meyveye</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-ortak">
+  <div class="head"><span class="num">1</span><h2>Bütün bitkilerde hangi özellik var?</h2>
+    <p class="sub">Dokuz özellikten yalnız üçü bütün bitkilerde ortak: seç, doğru kutuya taşı.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="İki kutu: bütün bitkilerde olanlar ve yalnız bazılarında olanlar. Alttaki özellik etiketleri seçilip ait olduğu kutuya tıklanarak yerleştirilir"></canvas></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bir çamın dibinde kara yosunu, biraz ileride eğrelti otu var. Üçüne de yaklaşıp çiçek arıyorsun; ama hiçbirinde çiçek yok.</b>
+        Bitki denince akla çiçekli, meyveli ağaçlar gelir. Oysa kara yosunu, eğrelti ve çam da bitkidir ve hiçbirinde çiçek bulunmaz.
+        Tohum ve meyve de onlarda yoktur: bunlar yalnız tohumlu bitkilerde, çiçek ve meyve ise yalnız kapalı tohumlularda görülür.
+        Buna karşılık üçünde ortak olanlar vardır: hepsi çok hücreli, hepsi dış yüzeyini kütikulayla kaplar, hepsi bulunduğu ortama uyum sağlamıştır.
+        <b class="bag">Tohum ve meyve bütün bitkilerin ortak özelliği değildir. Ortak olanlar: çok hücrelilik, kütikula ve ortama uyum.</b></p></div>
+    <div class="check" data-yes="Doğru. Tohum ve meyve yalnız tohumlu bitkilerde oluşur; kara yosunu ve eğreltide yoktur." data-no="Bütün bitkiler çok hücrelidir ve kütikula bulundurur. Tohum ve meyve ise yalnız bazılarında oluşur: doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aşağıdakilerden hangisi bütün bitkilerde ortak özellik değildir?</p>
+      <div class="opts">
+        <button data-l="A">Çok hücreli olma</button>
+        <button data-l="B" data-ok>Tohum ve meyve oluşumu</button>
+        <button data-l="C">Kütikula bulunması</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Tamamı çok hücrelidir:</b> tek hücreli üyesi yoktur.
+        <b>Kütikula:</b> epidermisin salgıladığı kütinden oluşan <b>apolar, mumsu</b> katman; <b>su kaybını engeller</b>.
+        <b>Ortama uyum:</b> kurak bitkilerinde <b>yaprak diken şeklinde</b>, <b>gövde su depolayabilir</b>.
+        <b>Beslenme:</b> bazı türleri <b>parazittir</b>, fotosentez yapamayabilir → “bütün bitkiler fotosentez yapar” <b>yanlıştır</b>.
+        <b>Sürgün ve kök:</b> toprak üstü sistemler <b>sürgün</b>, toprak altı <b>kök</b>tür.
+        <b>Tohum ve meyve:</b> bazılarında oluşur; ortak özellik değildir.
+        <b>Çok yıllık bitkilerde</b> büyüme ve gelişme yaşam boyu sürer.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-kutikula">
+  <div class="head"><span class="num">2</span><h2>Kütikula ve ortama uyum</h2>
+    <p class="sub">Mumsu katman suyu içeride tutar; kurak bitkisi bunu abartır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Yaprak kesitinde su yükselir; kütikula varken damlalar yaprakta kalır, kütikula kapatılınca buharlaşıp kaçar. Kurak bölge görünümünde geniş yapraklı bir bitki ile kaktüs karşılaştırılır. Kütikula düğmesine basılarak katman açılıp kapanır"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="kutikula" class="on">Kütikula</button><button data-v="kurak">Kurak bölge</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yağmurdan sonra lahana yaprağı ıslak ama üzerindeki damlalar yayılmıyor; yuvarlak yuvarlak duruyor. Aynı damla camda neden hemen akıp gidiyor?</b>
+        Su, yağlı yüzeyi sevmez: böyle bir yüzeye değince damla biçimini korur.
+        Yaprakların dış yüzeyini örten <b>epidermis</b> hücreleri, <b>kütin</b> denen mumsu bir madde salgılar. Bu madde yaprağın üstünde ince bir katman oluşturur: <b>kütikula</b>.
+        Kütikula suyu geçirmez. Yapraktaki su bu katmana takılır, buharlaşıp kaçamaz. Kurak yerlerdeki bitkilerde bu katman daha kalındır.
+        <b class="bag">Kütikula, epidermisin salgıladığı kütinden oluşan apolar, mumsu katmandır; su kaybını engeller.</b></p></div>
+    <div class="check" data-yes="Doğru. Kütikula oluşmaz; su buharlaşarak kaçar, yapraktan su kaybı artar." data-no="Kütikula, su kaybını engelleyen mumsu katmandır. Salgılanmazsa su kaybı artar: doğru cevap A. Fotosentez ve çiçeklenme doğrudan etkilenmez.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir bitkinin epidermis hücreleri kütin salgılayamıyor. Bu bitkide ne gözlenir?</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Yapraktan su kaybı artar.</button>
+        <button data-l="B">Fotosentez tamamen durur.</button>
+        <button data-l="C">Bitki çiçek açamaz.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Kütin:</b> epidermis tabakasının salgıladığı <b>apolar, mumsu</b> madde.
+        <b>Kütikula:</b> kütinden oluşan katman; <b>su kaybını engeller</b>.
+        <b>Ortama uyum:</b> kurak bölge bitkilerinde <b>yaprak diken şeklinde</b>, <b>gövde su depolayabilir</b>; kütikula kalındır.
+        <b>Açık tohumlularda</b> de kalın kütikula görülür (iğne yapraklı olmalarına bağlıdır).</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-hareket">
+  <div class="head"><span class="num">3</span><h2>Bitkide iki tür hareket</h2>
+    <p class="sub">Irganım (nasti) ve tropizma: fark, uyarıcının yönünde.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Saksıda utangaç otu; tıklanınca yaprakçıklar kapanır. Tropizma görünümünde ışık solda ya da sağdadır; tuvale tıklanınca sürgün ışığa doğru eğilir"></canvas></div>
+    <div class="ctl">
+      <label>Hareket <div class="seg" data-ctl="tur"><button data-v="nasti" class="on">Irganım (nasti)</button><button data-v="tropizma">Tropizma</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Pencere kenarındaki saksı bitkisi birkaç haftada bütün yapraklarını cama, yani ışığa çevirmiş. Komşudaki utangaç otuna ise parmağınla dokunuyorsun: yaprakları anında kapanıyor. İkisi de hareket ama aynı tür hareket mi?</b>
+        Işığa yönelen bitkide hareketin <b>yönünü uyarıcı belirler</b>: ışık hangi taraftaysa sürgün o tarafa doğru büyüyüp eğilir. Bu <b>tropizma</b>dır (yönelim).
+        Utangaç otunda ise uyarıcının yönü önemli değildir: yaprağa soldan da değsen sağdan da değsen yaprakçıklar aynı biçimde kapanır. Buna <b>ırganım</b> (nasti) denir.
+        <b class="bag">Tropizmada uyarıcının yönü belirleyicidir; nastide uyarıcının yönü önemsizdir.</b></p></div>
+    <div class="check" data-yes="Doğru. Işığa doğru yönelme tropizma; yönü dokunulan taraftan bağımsız olan kapanma nastidir." data-no="Işığa doğru yönelmenin yönünü uyarıcı belirler: tropizma. Utangaç otunda yön önemsizdir: nasti. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir saksı bitkisi sürgününü pencereden gelen ışığa doğru eğiyor. Utangaç otunun yaprakçıkları ise dokunmayla kapanıyor. Bu iki hareket için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">İlki nasti, ikincisi tropizmadır.</button>
+        <button data-l="B" data-ok>İlki tropizma, ikincisi nastidir.</button>
+        <button data-l="C">İkisinde de yön uyarıcıya bağlıdır.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Irganım (nasti):</b> uyarıcının yönünden bağımsız hızlı hareket (utangaç otunda dokunmayla yaprakçıkların kapanması).
+        <b>Tropizma (yönelim):</b> uyarıcının yönüne bağlı büyüme hareketi (sürgünün ışığa doğru yönelmesi).
+        <b>Bitkilerde iki tür hareket vardır:</b> ırganım ve tropizma.
+        <b>Çok yıllık bitkilerde</b> büyüme ve gelişme yaşam boyu sürer.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-grup">
+  <div class="head"><span class="num">4</span><h2>Bitki grupları</h2>
+    <p class="sub">Kök, iletim demeti ve tohum ilk kez hangi grupta görülür?</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Bitkilerin sınıflandırma ağacı: tohumsuzlar (damarsız, damarlı) ve tohumlular (açık tohumlu, kapalı tohumlu). Grup kartlarına tıklanınca kök, gövde, yaprak, iletim demeti, üreme ve çiçek özellikleri gösterilir. Metagenez görünümünde dört adımlı bir döngü şeması tıkladıkça ilerler"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="agac" class="on">Sınıflandırma</button><button data-v="metagenez">Metagenez</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Duvarın kuzeye bakan, hep gölge yüzü kara yosunuyla kaplı. Az ilerideki bahçede eğrelti otları kalkıyor. İkisi de “yosun” gibi görünüyor; fark ne?</b>
+        Kara yosunu <b>damarsız tohumsuz</b> bitkidir: gerçek kökü, gövdesi ve yaprağı yoktur. İhtiyaç duyduğu maddeleri <b>uzantılarıyla</b>, bulunduğu yüzeyden alır; bu yüzden hep nemli, gölge yerlerde yaşar.
+        Eğrelti ise <b>damarlı tohumsuz</b>dur: kökü, gövdesi ve yaprağı vardır. <b>İletim demetleri</b> sayesinde suyu ve mineralleri gövde boyunca taşıyabilir; bu yüzden daha iri ve dik büyür.
+        İkisinde de tohum yoktur. <b>Metagenez</b>le (döl almaşı) ürer ve <b>spor</b> oluştururlar.
+        <b class="bag">Damarsız tohumsuzda gerçek kök, gövde, yaprak yoktur. Damarlı tohumsuzda ilk kez kök, gövde, yaprak ve iletim demeti görülür. İkisi de metagenezle, sporla ürer.</b></p></div>
+    <div class="check" data-yes="Doğru. Kara yosunu damarsız tohumsuzdur: gerçek kökü, gövdesi, yaprağı yoktur; metagenezle, sporla ürer." data-no="Eğrelti damarlı tohumsuz, ladin açık tohumludur; ikisinde de kök, gövde, yaprak bulunur. Damarsız tohumsuz olan kara yosunudur: doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Gerçek kökü, gövdesi ve yaprağı olmayan, nemli ortamda yaşayan ve metagenezle üreyen bitki hangisidir?</p>
+      <div class="opts">
+        <button data-l="A">Eğrelti otu</button>
+        <button data-l="B" data-ok>Kara yosunu</button>
+        <button data-l="C">Ladin</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Damarsız tohumsuz:</b> gerçek kök, gövde, yaprak <b>yok</b> (uzantıları var) · tohum yok · <b>metagenez (döl almaşı)</b>, <b>spor</b> · nemli ortam · çiçek, meyve yok · kara yosunları, ciğer otları.
+        <b>Damarlı tohumsuz:</b> ilk kez <b>kök, gövde, yaprak</b> ve <b>iletim demeti</b> · metagenez, spor · çiçek, meyve yok · eğrelti otu, at kuyruğu.
+        <b>Metagenez:</b> eşeyli ve eşeysiz üremenin birbirini takip etmesi.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-acik">
+  <div class="head"><span class="num">5</span><h2>Açık tohumlular</h2>
+    <p class="sub">Kozalaklı, iğne yapraklı, dört mevsim yeşil: çam ve ladin.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Çam ağacı ve büyük bir kozalak; kozalağa tıklanınca pullar açılır ve tohumlar görünür. Kambiyum görünümünde gövde kesiti vardır; bir yıl geç düğmesiyle her tıklamada yeni bir yaş halkası eklenir"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="kozalak" class="on">Kozalak</button><button data-v="kambiyum">Kambiyum</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kışın dağda çamlar yine koyu yeşil. Yoldan topladığın kozalağı kaloriferin üstüne koydun: pulları açıldı, içinden kanatlı tohumlar döküldü. Bu kozalak bir çiçek mi?</b>
+        Hayır. <b>Kozalak</b>, açık tohumluların tohumlarını taşıyan yapısıdır. Pullarının arasında <b>tohumlar açıkta</b> bulunur; onları saran bir meyve yoktur.
+        Kaloriferin sıcağı pulları kurutup açtığı için tohumlar döküldü; doğada aynı işi güneş ve kurağa yapar.
+        Çamların kışın da yeşil kalması ise yapraklarıyla ilgili: iğne biçimli yapraklar kalın bir <b>kütikulayla</b> kaplıdır ve çok az su kaybeder. Bu yüzden dökülmez.
+        <b class="bag">Açık tohumlularda tohum açıkta taşınır; kozalak çiçek değildir. Çam ve ladin dört mevsim yeşildir.</b></p></div>
+    <div class="check" data-yes="Doğru. Kozalak bir çiçek değil, açık tohumluların tohumlarını taşıyan yapısıdır." data-no="Kozalak çiçek değildir: tohumları taşıyan yapıdır. Çiçek yalnız kapalı tohumlularda bulunur. Yanlış ifade B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Açık tohumlu bitkilerle ilgili aşağıdakilerden hangisi yanlıştır?</p>
+      <div class="opts">
+        <button data-l="A">Tamamı odunsudur.</button>
+        <button data-l="B" data-ok>Kozalakları bir çeşit çiçektir.</button>
+        <button data-l="C">Tohumları açıkta bulunur.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Açık tohumlular:</b> tohum <b>açıkta</b> · <b>çok yıllık</b>, <b>dört mevsim yeşil</b> · <b>kozalaklı</b> (kozalak çiçek değildir) · <b>iğne yapraklı</b>, <b>kalın kütikulalı</b> ·
+        <b>çok çenekli embriyo</b> · <b>kambiyum</b> var (★ enine büyümeyi sağlar) · tamamı <b>odunsu</b>, otsu yok · çam, ladin.
+        <b>Kapalı tohumlular:</b> <b>çiçek ve meyve</b> var · tek ya da çift çenekli · ot ya da odunsu · tek yıllık ya da çok yıllık · bazılarında kambiyum var, bazılarında yok.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-cekirdek">
+  <div class="head"><span class="num">6</span><h2>Tek mi, çift çenekli mi?</h2>
+    <p class="sub">Mısır ile fasulyeyi karşılaştır: yaprak, kök, kambiyum, iletim demeti.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Başta mısır ve fasulye bitkileri, altında özellik satırları: yaprak ve damar, kök, kambiyum, iletim demeti, çiçek parçası, tohum. Satırlara tıklanınca açıklama görünür. Tahmin görünümünde bir özellik verilir, tek çenekli ya da çift çenekli düğmesine basılır"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="karsilastir" class="on">Karşılaştır</button><button data-v="tahmin">Tahmin et</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Mısır tarlasında bir yaprağı elinle çekiyorsun: kolayca kopup geliyor. Fasulyenin yaprağını ise sapından tutup koparmak zorundasın. Neden?</b>
+        Mısır tek çenekli, fasulye çift çeneklidir; fark yaprakla bitmez.
+        Mısırın yaprağı <b>şerit</b> gibi, damarları <b>paralel</b> ve <b>sapı yoktur</b>. Kökleri <b>saçak kök</b>tür: tarladaki mısırın diplerindeki püsküller onlardır.
+        Fasulyenin yaprağı <b>geniş</b>, damarları <b>ağsı</b> ve <b>saplıdır</b>. Kökü tek bir <b>kazık kök</b>tür.
+        Bir de içeride fark var: mısırda <b>kambiyum yoktur</b>, fasulyede <b>kambiyum vardır</b>.
+        <b class="bag">Tek çenekli: şerit yaprak, paralel damar, saçak kök, kambiyum yok. Çift çenekli: geniş yaprak, ağsı damar, kazık kök, kambiyum var.</b></p></div>
+    <div class="check" data-yes="Doğru. Şerit yaprak, paralel damar, saçak kök ve kambiyum yokluğu tek çeneklilerde görülür; mısır tek çeneklidir." data-no="Paralel damar, saçak kök ve kambiyum yokluğu tek çeneklilere özgüdür. Nohut ve fasulye çift çeneklidir: doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir bitkinin yaprakları paralel damarlı ve sapısız, kökleri saçak köktür, kambiyumu yoktur. Bu bitki hangisidir?</p>
+      <div class="opts">
+        <button data-l="A">Nohut</button>
+        <button data-l="B" data-ok>Mısır</button>
+        <button data-l="C">Fasulye</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Tek çenekli</b> (mısır, arpa, buğday, lale, zambak): <b>yaprak sapı yok</b>, <b>şerit yaprak</b>, <b>paralel damar</b> · <b>kambiyum yok</b> → iletim demetleri <b>dağınık</b> (kapalı iletim) ·
+        <b>saçak kök</b> · çiçek parçaları <b>3’ün (6’nın) katları</b>.
+        <b>Çift çenekli</b> (nohut, fasulye, meyve ağaçları): <b>yaprak sapı var</b>, geniş yaprak, <b>ağsı damarlanma</b> · <b>kambiyum var</b> →
+        <b>açık iletim</b>, düzenli dağılım (dışarı floem, içeri ksilem) · <b>kazık kök</b> · çiçek parçaları <b>5’in katları</b>.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tablolar</h2>
+    <p class="sub">Bitki videosunun kuralları üç tabloda.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Bitkilerin genel özellikleri</h3>
+      <table>
+        <tr><th>Özellik</th><th>Açıklama</th></tr>
+        <tr><td>Hücre</td><td>Tamamı çok hücreli; tek hücreli üyesi yoktur</td></tr>
+        <tr><td>Kütikula</td><td>Epidermisin salgıladığı kütinden oluşan apolar, mumsu katman; su kaybını engeller</td></tr>
+        <tr><td>Beslenme</td><td>Bazı türleri parazittir, fotosentez yapamayabilir</td></tr>
+        <tr><td>Ortama uyum</td><td>Kurak bitkilerinde yaprak diken şeklinde, gövde su depolar</td></tr>
+        <tr><td>Sürgün ve kök</td><td>Toprak üstü sistemler sürgün, toprak altı köktür</td></tr>
+        <tr><td>Büyüme</td><td>Çok yıllık bitkilerde büyüme ve gelişme yaşam boyu sürer</td></tr>
+        <tr><td>Hareket</td><td>Irganım (nasti) ve tropizma (yönelim)</td></tr>
+        <tr><td>Tohum ve meyve</td><td>Bazılarında oluşur; ortak özellik değildir</td></tr>
+      </table>
+      <p>“Bütün bitkiler fotosentez yapar” ifadesi yanlıştır.</p></div>
+    <div class="tbl"><h3>Bitki grupları</h3>
+      <table>
+        <tr><th>Grup</th><th>Yapı · üreme</th><th>Örnekler</th></tr>
+        <tr><td>Damarsız tohumsuz</td><td>Gerçek kök, gövde, yaprak yok · Metagenez, spor</td><td>Kara yosunu, ciğer otu</td></tr>
+        <tr><td>Damarlı tohumsuz</td><td>Kök, gövde, yaprak ve iletim demeti var · Metagenez, spor</td><td>Eğrelti otu, at kuyruğu</td></tr>
+        <tr><td>Açık tohumlu</td><td>Var · Tohum açıkta (kozalak)</td><td>Çam, ladin</td></tr>
+        <tr><td>Kapalı tohumlu</td><td>Var · Tohum; çiçek ve meyve var</td><td>Mısır, fasulye, meyve ağaçları</td></tr>
+      </table>
+      <p>Açık tohumlular: çok yıllık, dört mevsim yeşil, iğne yapraklı, kalın kütikulalı, çok çenekli embriyo, kambiyum var, tamamı odunsu. Kozalak çiçek değildir.</p></div>
+    <div class="tbl"><h3>Tek ve çift çenekliler</h3>
+      <table>
+        <tr><th>Özellik</th><th>Tek çenekli</th><th>Çift çenekli</th></tr>
+        <tr><td>Yaprak</td><td>Şerit, sap yok, paralel damar</td><td>Geniş, saplı, ağsı damar</td></tr>
+        <tr><td>Kök</td><td>Saçak</td><td>Kazık</td></tr>
+        <tr><td>Kambiyum</td><td>Yok</td><td>Var (enine büyüme)</td></tr>
+        <tr><td>İletim demeti</td><td>Dağınık (kapalı iletim)</td><td>Düzenli (açık iletim)</td></tr>
+        <tr><td>Çiçek parçaları</td><td>3’ün (6’nın) katları</td><td>5’in katları</td></tr>
+        <tr><td>Örnek</td><td>Mısır, arpa, buğday, lale, zambak</td><td>Nohut, fasulye, meyve ağaçları</td></tr>
+      </table>
+      <p>Her iki grup da kapalı tohumludur: çiçek ve meyve taşır.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Bitki · TYT Biyoloji · Dr. Biyoloji Bitki videosunun animasyonlu özeti</footer>
+<script>
+'use strict';
+/* =====================================================================
+   Bitki — çekirdek yardımcılar, çizim birimleri ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#d6336c', ACC_DK = '#b0255c';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: bitkiler, yapraklar, tohum, kozalak
+   ===================================================================== */
+function head(ctx, x, y, ang, col, s = 7) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - Math.cos(ang - 0.5) * s, y - Math.sin(ang - 0.5) * s);
+  ctx.lineTo(x - Math.cos(ang + 0.5) * s, y - Math.sin(ang + 0.5) * s);
+  ctx.closePath(); ctx.fill();
+}
+function ring(ctx, x, y, r, col = ACC, lw = 3.5) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+/* imleç bir dikdörtgenin içinde mi? */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+/* daire içinde sayı */
+function badge(ctx, s, x, y, r, bg, fg = '#fff') {
+  dot(ctx, x, y, r, bg); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  label(ctx, s, x, y + 0.5, { size: r * 0.95, w: 900, color: fg, align: 'center', base: 'middle' });
+}
+function icSun(ctx, x, y, s, col) {
+  dot(ctx, x, y, s * 0.32, col);
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; line(ctx, x + Math.cos(a) * s * 0.46, y + Math.sin(a) * s * 0.46, x + Math.cos(a) * s * 0.64, y + Math.sin(a) * s * 0.64, col, Math.max(2, s * 0.09)); }
+}
+/* yaprak: (x, y) sap tarafı, len uzunluk, wid yarı genişlik, rot yön; vein true ise ağsı damar */
+function leafShape(ctx, x, y, len, wid, rot, fill, col, lw = 2, vein = false) {
+  if (len < 1) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -wid * 1.9, len, 0); ctx.quadraticCurveTo(len * 0.5, wid * 1.9, 0, 0); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+  line(ctx, len * 0.08, 0, len * 0.86, 0, col, lw * 0.7);
+  if (vein) for (let k = 1; k <= 3; k++) { const px = len * (0.2 + k * 0.18); line(ctx, px, 0, px + len * 0.14, -wid * 0.9, col, lw * 0.5); line(ctx, px, 0, px + len * 0.14, wid * 0.9, col, lw * 0.5); }
+  ctx.restore();
+}
+/* iğne yaprak */
+function needle(ctx, x, y, ang, len, col = '#2b8a3e', lw = 2.4) { line(ctx, x, y, x + Math.cos(ang) * len, y + Math.sin(ang) * len, col, lw); }
+/* çiçek: n yaprak */
+function flower(ctx, x, y, r, o = {}) {
+  const n = o.n || 5;
+  for (let i = 0; i < n; i++) {
+    const a = i * TAU / n - Math.PI / 2 + (o.rot || 0);
+    ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * r * 0.56, y + Math.sin(a) * r * 0.56, r * 0.48, r * 0.3, a, 0, TAU);
+    ctx.fillStyle = o.col || '#ff8fab'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  dot(ctx, x, y, r * 0.3, o.mid || '#ffe066'); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r * 0.3, 0, TAU); ctx.stroke();
+}
+/* meyve (elma) */
+function fruit(ctx, x, y, r) {
+  dot(ctx, x - r * 0.3, y + r * 0.1, r * 0.78, '#fa5252'); dot(ctx, x + r * 0.3, y + r * 0.1, r * 0.78, '#fa5252');
+  ctx.beginPath(); ctx.ellipse(x, y + r * 0.18, r * 1.02, r * 0.86, 0, 0, TAU); ctx.fillStyle = '#fa5252'; ctx.fill(); ctx.strokeStyle = '#a61e4d'; ctx.lineWidth = Math.max(1.6, r * 0.09); ctx.stroke();
+  line(ctx, x, y - r * 0.6, x + r * 0.12, y - r * 1.15, '#7f5539', Math.max(2, r * 0.1));
+  leafShape(ctx, x + r * 0.14, y - r * 1.05, r * 0.6, r * 0.22, -0.5, '#69db7c', '#2b8a3e', 1.4);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.6, r * 0.1); ctx.beginPath(); ctx.arc(x - r * 0.25, y, r * 0.5, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+}
+/* tohum */
+function seed(ctx, x, y, r, rot = 0.4) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, TAU); ctx.fillStyle = '#e6ccb2'; ctx.fill(); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = Math.max(1.6, r * 0.16); ctx.stroke();
+  line(ctx, -r * 0.55, 0, r * 0.5, 0, '#7f5539', Math.max(1.2, r * 0.1));
+  ctx.restore();
+}
+/* çam ağacı: (x, y) gövde dibi, s yükseklik */
+function pine(ctx, x, y, s, o = {}) {
+  line(ctx, x, y, x, y - s * 0.3, '#8d5524', Math.max(3, s * 0.07));
+  for (let i = 0; i < 4; i++) {
+    const yy = y - s * (0.2 + i * 0.19), w = s * (0.5 - i * 0.1), h = s * 0.28, n = 6;
+    ctx.beginPath(); ctx.moveTo(x, yy - h); ctx.lineTo(x - w, yy);
+    for (let k = 1; k <= n; k++) ctx.lineTo(x - w + 2 * w * k / n, yy - (k % 2 ? h * 0.18 : 0));
+    ctx.closePath(); ctx.fillStyle = i % 2 ? (o.col || '#2f9e44') : (o.dk || '#237b36'); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+}
+/* kozalak: (x, y) tepe noktası, h boy; open 0 (kapalı) … 1 (açık). Pullar alttan üste örülür */
+function cone(ctx, x, y, h, open) {
+  const w = h * 0.5, ROWS = [[0.10, 0.30, 2], [0.26, 0.72, 3], [0.42, 1, 4], [0.58, 0.98, 4], [0.74, 0.78, 3], [0.90, 0.46, 2]];
+  line(ctx, x, y, x, y - h * 0.12, '#7f5539', 4);
+  if (open > 0.05) { ctx.globalAlpha = Math.min(1, open * 1.6); ctx.beginPath(); ctx.ellipse(x, y + h * 0.5, w * 0.2, h * 0.42, 0, 0, TAU); ctx.fillStyle = '#5c3a21'; ctx.fill(); ctx.globalAlpha = 1; }
+  for (let r = ROWS.length - 1; r >= 0; r--) {
+    const [v, hw, n] = ROWS[r], yc = y + h * v, step = 2 * w * hw / n;
+    /* pulların altından görünen kanatlı tohumlar */
+    if (r < ROWS.length - 1 && open > 0.25) {
+      ctx.globalAlpha = Math.min(1, (open - 0.25) * 2.5);
+      (n >= 4 ? [-0.36, -0.13, 0.13, 0.36] : [-0.22, 0.22]).forEach((a, i) => wseed(ctx, x + a * w * (1 + open * 0.2), yc + h * 0.075, h * 0.016, (a < 0 ? 1 : -1) * (0.5 + i * 0.3)));
+      ctx.globalAlpha = 1;
+    }
+    for (let k = 0; k < n; k++) {
+      const c = k - (n - 1) / 2, sx = x + c * step * (1 + open * 0.22);
+      ctx.beginPath(); ctx.ellipse(sx, yc + Math.abs(c) * open * h * 0.02, step * (0.64 + open * 0.1), h * (0.088 - open * 0.014), Math.sign(c) * (0.12 + open * 0.95), 0, TAU);
+      ctx.fillStyle = (r + k) % 2 ? '#d9a066' : '#c98a4b'; ctx.fill(); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+  }
+}
+/* kara yosunu ve ciğer otu: nemli yüzeyde yastık ve yassı loblar */
+function mossy(ctx, x, y, w, t) {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI * 0.8 + i * Math.PI * 0.2;
+    ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * w * 0.22, y - w * 0.06 + Math.sin(a) * w * 0.1, w * 0.25, w * 0.08, a * 0.2, 0, TAU);
+    ctx.fillStyle = i % 2 ? '#69db7c' : '#8ce99a'; ctx.fill(); ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 1.8; ctx.stroke();
+    line(ctx, x + Math.cos(a) * w * 0.06, y - w * 0.04 + Math.sin(a) * w * 0.03, x + Math.cos(a) * w * 0.42, y - w * 0.08 + Math.sin(a) * w * 0.16, '#2b8a3e', 1.2);
+  }
+  for (let i = 0; i < 7; i++) {
+    const bx = x - w * 0.44 + w * 0.88 * i / 6, br = w * 0.085 * (1 + 0.2 * Math.sin(i * 2.3));
+    dot(ctx, bx, y - w * 0.2, br, i % 2 ? '#69db7c' : '#8ce99a');
+    ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bx, y - w * 0.2, br, Math.PI, TAU); ctx.stroke();
+  }
+  for (const d of [-0.3, 0.02, 0.3]) {
+    const sx = x + w * d, sway = Math.sin(t * 1.3 + d * 9) * w * 0.012;
+    line(ctx, sx, y - w * 0.24, sx + sway, y - w * 0.58, '#40c057', 2.2);
+    dot(ctx, sx + sway, y - w * 0.62, w * 0.04, '#f59f00'); ctx.strokeStyle = '#c9750a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(sx + sway, y - w * 0.62, w * 0.04, 0, TAU); ctx.stroke();
+  }
+}
+/* eğrelti: (x, y) kök noktası, s boy */
+function fern(ctx, x, y, s, t) {
+  ctx.lineCap = 'round';
+  [[-0.95, 1], [-0.45, 1.08], [0.05, 1.12], [0.5, 1], [0.95, 0.86]].forEach(([a0, sc], fi) => {
+    const a = a0 + Math.sin(t * 0.7 + a0 * 3) * 0.03, L = s * sc, tx = x + Math.sin(a) * L, ty = y - Math.cos(a) * L, cx2 = x + Math.sin(a) * L * 0.22, cy2 = y - Math.cos(a) * L * 0.62;
+    ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx2, cy2, tx, ty); ctx.stroke();
+    for (let k = 1; k <= 8; k++) {
+      const u = k / 9, px = (1 - u) * (1 - u) * x + 2 * (1 - u) * u * cx2 + u * u * tx, py = (1 - u) * (1 - u) * y + 2 * (1 - u) * u * cy2 + u * u * ty, ll = L * 0.25 * (1 - u * 0.8), tg = Math.atan2(ty - cy2, tx - cx2);
+      for (const d of [-1, 1]) leafShape(ctx, px, py, ll, ll * 0.2, tg + d * 1.08, fi % 2 ? '#69db7c' : '#8ce99a', '#2b8a3e', 1.2);
+    }
+  });
+}
+/* at kuyruğu: (x, y) kök noktası, s boy */
+function horsetail(ctx, x, y, s) {
+  ctx.lineCap = 'round';
+  [[-0.5, 1], [0, 1.1], [0.5, 0.95], [0.28, 0.7], [-0.25, 0.78]].forEach(([d, k]) => {
+    const sx = x + d * s * 0.5, h = s * k;
+    line(ctx, sx, y, sx, y - h, '#40c057', 4);
+    for (let i = 1; i < 6; i++) { const yy = y - h * i / 6; line(ctx, sx - 5, yy, sx + 5, yy, '#2b8a3e', 2); for (const e of [-1, 1]) line(ctx, sx, yy, sx + e * 7, yy + 4, '#2b8a3e', 1.4); }
+    dot(ctx, sx, y - h - 4, 4, '#8d5524');
+  });
+}
+/* kaktüs: (x, y) taban, s boy */
+function cactus(ctx, x, y, s) {
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 2.5; ctx.fillStyle = '#69db7c';
+  rr(ctx, x - s * 0.17, y - s, s * 0.34, s, s * 0.17); ctx.fill(); ctx.stroke();
+  [[-1, 0.62], [1, 0.76]].forEach(([d, h]) => { rr(ctx, x + (d > 0 ? s * 0.14 : -s * 0.5), y - s * (h + 0.2), s * 0.36, s * 0.19, s * 0.095); ctx.fill(); ctx.stroke(); });
+  for (let i = 0; i < 14; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, u = a - Math.floor(a), b = Math.sin(i * 78.233) * 12543.123, v = b - Math.floor(b); const px = x - s * 0.15 + s * 0.3 * u, py = y - s * 0.94 + s * 0.88 * v; line(ctx, px - 3, py - 2, px + 3, py + 2, INK, 1.2); line(ctx, px - 3, py + 2, px + 3, py - 2, INK, 1.2); }
+}
+/* açılış bitkisi: (x, y) toprak yüzeyi; v 0 tohum … 4 meyve */
+function sprout(ctx, x, y, v, t) {
+  const c = u => clamp(u, 0, 1), sway = Math.sin(t * 1.2) * 8;
+  const rl = c(v - 0.4) * 64;
+  if (rl > 0) {
+    line(ctx, x, y, x, y + rl, '#e6ccb2', 3);
+    [[0.35, -1], [0.55, 1], [0.8, -1]].forEach(([k, d]) => { if (rl > k * 64 + 8) line(ctx, x, y + rl * k, x + d * rl * 0.5, y + rl * (k + 0.3), '#e6ccb2', 2); });
+  }
+  const sd = 1 - c((v - 0.4) / 0.7);
+  if (sd > 0.02) seed(ctx, x, y + 12, 11 * sd);
+  const sh = c((v - 0.5) / 2.4) * 160;
+  if (sh > 0.5) {
+    const P = u => [x + u * u * sway * sh / 160, y - sh * u];
+    ctx.strokeStyle = '#40c057'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x, y - sh * 0.5, x + sway * sh / 160, y - sh); ctx.stroke();
+    [[0.38, 1.5], [0.68, 2.15]].forEach(([u, v0], i) => {
+      const sc = c((v - v0) / 0.5), [px, py] = P(u);
+      if (sc > 0.02) for (const d of [-1, 1]) leafShape(ctx, px, py, 48 * sc, 15 * sc, d > 0 ? -0.45 + i * 0.35 : Math.PI + 0.45 - i * 0.35, '#69db7c', '#2b8a3e', 1.8, true);
+    });
+    const [tx, ty] = P(1), fs = c((v - 2.65) / 0.4), fr = c((v - 3.55) / 0.45);
+    if (fs > 0.02 && fr < 0.98) { ctx.globalAlpha = 1 - fr; flower(ctx, tx, ty - 10 * fs, 24 * fs, { col: '#ffa8c5' }); ctx.globalAlpha = 1; }
+    if (fr > 0.02) fruit(ctx, tx, ty - 14 * fr, 23 * fr);
+  }
+}
+/* evet / hayır / — imi */
+function mk(ctx, x, y, v, s = 6.5) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.6;
+  if (v === 1) { ctx.strokeStyle = COL.ok; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.72); ctx.lineTo(x + s, y - s * 0.75); ctx.stroke(); }
+  else if (v === 0) { ctx.strokeStyle = COL.bad; line(ctx, x - s * 0.7, y - 0.7 * s, x + s * 0.7, y + s * 0.7, COL.bad, 2.6); line(ctx, x + s * 0.7, y - 0.7 * s, x - s * 0.7, y + s * 0.7, COL.bad, 2.6); }
+  else line(ctx, x - s, y, x + s, y, COL.gry, 2.6);
+}
+/* belirli bir genişliğe sığan yazı: taşarsa yazı boyutunu küçültür */
+function fitLbl(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `${o.w || 800} ${size}px ${FONT}`;
+  while (ctx.measureText(s).width > maxW && size > 7.5) { size -= 0.5; ctx.font = `${o.w || 800} ${size}px ${FONT}`; }
+  label(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+/* yatayda ortalanmış etiket dizisi */
+function pillRow(ctx, items, cx, y, gap, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const ws = items.map(s => ctx.measureText(s).width + 18), tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+  let x = cx - tot / 2;
+  items.forEach((s, i) => { pillFit(ctx, s, x + ws[i] / 2, y, ws[i] + 2, o); x += ws[i] + gap; });
+}
+/* saksı bitkisi / küçük mısır ve fasulye: i 0 mısır, 1 fasulye; (x, y) toprak çizgisi, s gövde boyu */
+function miniPlant(ctx, i, x, y, s) {
+  line(ctx, x, y, x, y - s, i ? '#69db7c' : '#40c057', 3);
+  if (!i) {
+    [[0.3, -1], [0.5, 1], [0.7, -1], [0.86, 1]].forEach(([h, d]) => leafShape(ctx, x, y - s * h, s * 0.5, s * 0.055, d > 0 ? -0.5 : Math.PI + 0.5, '#8ce99a', '#2b8a3e', 1.3));
+    for (let k = -3; k <= 3; k++) line(ctx, x, y - s, x + k * 3, y - s - 8 + Math.abs(k), '#e0b083', 1.2);
+  } else {
+    [[0.4, -1], [0.66, 1]].forEach(([h, d]) => {
+      const px = x + d * s * 0.24, py = y - s * h;
+      line(ctx, x, py + 5, px, py, '#2b8a3e', 1.8);
+      leafShape(ctx, px, py, s * 0.34, s * 0.16, d > 0 ? -0.25 : Math.PI + 0.25, '#69db7c', '#2b8a3e', 1.3, true);
+    });
+    leafShape(ctx, x, y - s, s * 0.26, s * 0.12, -1.4, '#8ce99a', '#2b8a3e', 1.3, true);
+    flower(ctx, x, y - s - 5, s * 0.07, { col: '#ffe066', mid: '#f08c00' });
+  }
+}
+/* kanatlı tohum */
+function wseed(ctx, x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.ellipse(r * 1.3, -r * 0.5, r * 1.5, r * 0.6, -0.5, 0, TAU); ctx.fillStyle = 'rgba(255,227,187,.92)'; ctx.fill(); ctx.strokeStyle = '#d9a066'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.7, 0, 0, TAU); ctx.fillStyle = '#8d5524'; ctx.fill(); ctx.strokeStyle = '#5c3a21'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* ---- açılış: tohumdan meyveye ---- */
+scene('sc-hero', st => {
+  const L = ['tohum', 'kök + sürgün', 'yapraklar', 'çiçek', 'meyve'];
+  const N = ['toprak altında', 'üstte sürgün, altta kök', 'kütikula su kaybını önler', 'kapalı tohumlularda', 'içinde yeni tohumlar'];
+  let v = 0, tg = 0, year = 0;
+  onClick(st, () => { if (tg >= 4 && v > 3.9) { v = 0; tg = 0; year = 0; return; } if (tg < 4) { tg += 1; year++; } });
+  st.update = dt => { if (tg - v > 0.001) v = Math.min(tg, v + dt * 1.25); };
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const t = st.t, k = sm ? 0.6 : 1, gx = sm ? 100 : 300, gy = sm ? 186 : 235, bx = sm ? 10 : 110, bw = sm ? 190 : 380, bb = sm ? 246 : 312;
+    /* toprak */
+    rr(ctx, bx, gy - 6, bw, bb - gy + 6, 16); ctx.fillStyle = '#f1e3cf'; ctx.fill(); ctx.strokeStyle = '#c9a27e'; ctx.lineWidth = 2; ctx.stroke();
+    line(ctx, bx, gy, bx + bw, gy, '#7f5539', 2.5);
+    for (let i = 0; i < (sm ? 10 : 24); i++) { const a = Math.abs(Math.sin(i * 12.9898)), b = Math.abs(Math.sin(i * 78.233)); dot(ctx, bx + 12 + a * (bw - 24), gy + 12 + b * (bb - gy - 20), 2, '#c9a27e'); }
+    ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); ctx.translate(-gx, -gy); sprout(ctx, gx, gy, v, t); ctx.restore();
+    /* etiketler */
+    const sh = clamp((v - 0.5) / 2.4, 0, 1) * 160 * k, rl = clamp(v - 0.4, 0, 1) * 64 * k;
+    if (sh > 30 * k) {
+      const a = [gx + Math.sin(t * 1.2) * 5 * k, gy - Math.max(14 * k, sh * 0.45)], px = sm ? 170 : gx + 96, py = sm ? 152 : 120;
+      line(ctx, a[0] + 4, a[1], px - (sm ? 30 : 32), py - (sm ? 4 : -10), ACC_DK, 1.6); dot(ctx, a[0] + 4, a[1], 2.6, ACC_DK);
+      pillFit(ctx, 'sürgün', px, py, 90, { bg: '#fff', border: ACC_DK, color: ACC_DK, size: sm ? 10 : 12.5 });
+    }
+    if (rl > 14 * k) {
+      const a = [gx + rl * 0.22, gy + rl * 0.52], px = sm ? 52 : gx + 70, py = sm ? 238 : gy + 56;
+      line(ctx, a[0], a[1], px + (sm ? 20 : 24), py - (sm ? 7 : 9), '#7f5539', 1.6); dot(ctx, a[0], a[1], 2.6, '#7f5539');
+      pillFit(ctx, 'kök', px, py, 90, { bg: '#fff', border: '#7f5539', color: '#7f5539', size: sm ? 10 : 12.5 });
+    }
+    if (!tg && v < 0.02) label(ctx, 'tıkla!', gx + (sm ? 74 : 120), gy - (sm ? 40 : 70), { size: sm ? 13 : 17, w: 900, color: ACC, align: 'center', base: 'middle', alpha: 0.6 + 0.4 * Math.sin(t * 3) });
+    /* liste */
+    const stage = Math.min(4, Math.floor(tg));
+    if (!sm) {
+      pillFit(ctx, `aşama ${stage + 1} / 5 · yıl ${year}`, 742, 30, 400, { bg: ACC, size: 13 });
+      for (let i = 0; i < 5; i++) {
+        const y = 78 + i * 34, on = tg >= i && (i < 4 || v > 3.9);
+        dot(ctx, 540, y - 5, 5.5, on ? ACC : '#ced4da');
+        label(ctx, L[i], 556, y, { size: 15, w: 900, color: on ? INK : '#adb5bd' });
+        if (on) label(ctx, N[i], 700, y, { size: 13, w: 700, color: COL.muted });
+      }
+      pillFit(ctx, tg < 4 ? 'her tıklama: bir yıl büyüme ve gelişme' : 'yaşam boyu büyüme: meyveden yeni tohum', 742, 296, 420, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, `${stage + 1} / 5`, 266, 22, 128, { bg: ACC, size: 12.5 });
+      for (let i = 0; i < 5; i++) {
+        const y = 56 + i * 27, on = tg >= i && (i < 4 || v > 3.9);
+        dot(ctx, 208, y - 4, 4, on ? ACC : '#ced4da');
+        label(ctx, L[i], 218, y, { size: 11, w: 900, color: on ? INK : '#adb5bd' });
+      }
+      pillFit(ctx, tg < 4 ? 'yaşam boyu büyür' : 'döngü sürer', 266, 226, 128, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1: bütün bitkilerde mi? ---- */
+scene('sc-ortak', st => {
+  const CH = [
+    { t: 'çok hücreli', all: 1, x: 'Doğru: bütün bitkiler çok hücrelidir; tek hücreli üyesi yoktur.' },
+    { t: 'kütikula', all: 1, x: 'Doğru: epidermis kütin salgılar; kütikula su kaybını engeller.' },
+    { t: 'ortama uyum', all: 1, x: 'Doğru: bitkiler bulundukları ortama adapte olmuşlardır.' },
+    { t: 'tohum ve meyve', tm: 'tohum, meyve', all: 0, x: 'Tohum ve meyve ancak tohumlu bitkilerde oluşur: bütün bitkilerin ortak özelliği değildir.' },
+    { t: 'parazitlik', all: 0, x: 'Bazı türleri parazittir: “bütün bitkiler fotosentez yapar” ifadesi yanlıştır.' },
+    { t: 'çiçek', all: 0, x: 'Çiçek yalnız kapalı tohumlularda bulunur.' },
+    { t: 'kozalak', all: 0, x: 'Kozalak açık tohumlulara özgüdür; üstelik çiçek değildir.' },
+    { t: 'iletim demeti', tm: 'damar', all: 0, x: 'İletim demetleri damarlı tohumsuzlarda ve tohumlularda bulunur.' },
+    { t: 'gerçek kök', tm: 'gerçek kök', all: 0, x: 'Damarsız tohumsuzlarda gerçek kök, gövde, yaprak bulunmaz.' },
+  ];
+  const ORD = [3, 0, 7, 5, 1, 8, 2, 6, 4];
+  let got = [0, 0, 0, 0, 0, 0, 0, 0, 0], pick = -1, geo = [];
+  function say(s, c) { setFb(st, s || (pick < 0 ? 'Bir özellik seç, sonra ait olduğu kutuya tıkla.' : `“${CH[pick].t}” seçildi. Şimdi ait olduğu kutuya tıkla.`), c || ''); }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420), a = geo.find(r => r.k === 'reset' && hitR(r, p.x, p.y)) || geo.find(r => hitR(r, p.x, p.y));
+    if (!a) return;
+    if (a.k === 'reset') { got = got.map(() => 0); pick = -1; say('Baştan: özellikleri yeniden yerleştir.'); return; }
+    if (a.k === 'chip') { pick = got[a.i] ? -1 : a.i; say(); return; }
+    if (a.k === 'bin') {
+      if (pick < 0) { say('Önce alttan bir özellik seç.', 'bad'); return; }
+      const ok = CH[pick].all === 1 - a.b, i = pick;
+      pick = -1;
+      if (ok) { got[i] = 1; say(CH[i].x + (got.every(Boolean) ? ' Dokuz özellik yerinde! Bütün bitkilerde ortak olanlar: çok hücrelilik, kütikula, ortama uyum.' : ''), 'good'); }
+      else say(`Olmadı: “${CH[i].t}” ${CH[i].all ? 'bütün bitkilerde ortak bir özelliktir.' : 'bütün bitkilerde bulunmaz; yalnız bazılarında görülür.'}`, 'bad');
+      return;
+    }
+  });
+  say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    const nA = CH.filter((c, i) => c.all && got[i]).length, nS = CH.filter((c, i) => !c.all && got[i]).length;
+    const bins = sm ? [[14, 14, 271, 100], [14, 122, 271, 158]] : [[20, 40, 286, 200], [315, 40, 286, 200]], hdr = ['BÜTÜN BİTKİLERDE', 'YALNIZ BAZILARINDA'];
+    bins.forEach(([x, y, w, h], b) => {
+      box(ctx, x, y, w, h, { bg: b ? '#fff' : '#f9fef9', col: pick >= 0 ? ACC : INK, lw: pick >= 0 ? 3 : 2, r: 16 });
+      pillFit(ctx, `${hdr[b]} (${b ? nS : nA} / ${b ? 6 : 3})`, x + w / 2, sm ? (b ? 136 : 30) : 60, w - (sm ? 62 : 16), { bg: b ? ACC : COL.ok, size: sm ? 10.5 : 12 });
+      let row = 0;
+      CH.forEach((c, i) => {
+        if (c.all !== 1 - b || !got[i]) return;
+        const yy = sm ? (b ? 160 : 54) + row * 21 : 86 + row * 26; row++;
+        pillFit(ctx, sm ? (c.tm || c.t) : c.t, x + w / 2, yy + (sm ? 9 : 11), w - (sm ? 16 : 20), { bg: b ? '#ffdeeb' : '#d3f9d8', color: b ? ACC_DK : '#2b8a3e', size: sm ? 9.5 : 11.5 });
+      });
+      geo.push({ k: 'bin', b, 0: x, 1: y, 2: w, 3: h });
+    });
+    const cw = sm ? 92 : 190, chh = sm ? 28 : 32, per = 3;
+    ORD.forEach((i, j) => {
+      if (got[i]) return;
+      const cx2 = sm ? 14 + (j % per) * 93 + 46 : 20 + (j % per) * 200 + 95, cy2 = sm ? 322 + Math.floor(j / per) * 36 : 270 + Math.floor(j / per) * 44, on = pick === i;
+      pillFit(ctx, sm ? (CH[i].tm || CH[i].t) : CH[i].t, cx2, cy2, cw - (sm ? 4 : 0), { bg: on ? ACC : '#fff', color: on ? '#fff' : INK, border: INK, size: sm ? 10 : 12 });
+      geo.push({ k: 'chip', i, 0: cx2 - cw / 2, 1: cy2 - chh / 2 - 2, 2: cw, 3: chh + 4 });
+    });
+    if (!sm) { pillFit(ctx, 'Baştan', 566, 410, 90, { bg: '#ffe066', color: INK, border: INK, size: 10.5 }); geo.push({ k: 'reset', 0: 521, 1: 398, 2: 90, 3: 24 }); }
+    else { pillFit(ctx, 'Baştan', 266, 30, 60, { bg: '#ffe066', color: INK, border: INK, size: 9 }); geo.push({ k: 'reset', 0: 236, 1: 18, 2: 60, 3: 24 }); }
+    ctx.restore();
+  };
+});
+
+/* ---- 2: kütikula ve ortama uyum ---- */
+scene('sc-kutikula', st => {
+  let mod = 'kutikula', cut = 1, geo = [], lost = 0, kept = 0, water = 85, P = [];
+  const h1 = i => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, h2 = i => Math.abs(Math.sin(i * 78.233) * 12543.123) % 1;
+  const spawn = (i, top) => { P[i] = { u: h1(i), y: top + 150, sp: 26 + h2(i) * 20, ph: 'up' }; };
+  for (let i = 0; i < 16; i++) { P[i] = { u: h1(i), y: 110 + h2(i) * 160, sp: 26 + h2(i) * 20, ph: 'up' }; }
+  function say(s, c) {
+    setFb(st, s || (mod === 'kutikula' ? (cut ? 'Kütikula var: su buharlaşmadan yaprakta kalıyor.' : 'Kütikula yok: su buharlaşıp kaçıyor, yaprak su kaybediyor.') : 'Kurak bölge bitkisi: yaprak diken, gövde su deposu.'), c || '');
+  }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420), a = geo.find(r => hitR(r, p.x, p.y));
+    if (!a) return;
+    if (a.k === 'cut') { cut = 1 - cut; lost = 0; kept = 0; say(cut ? 'Kütikula salgılandı: mumsu katman suyu içeride tutar.' : 'Kütikula kaldırıldı: su kaybı artar.', cut ? 'good' : 'bad'); }
+    else if (a.k === 'plant') say(a.i ? 'Kaktüs: yapraklar diken şeklini aldı, kalın kutikulalı; gövde su depolar.' : 'Bol sulu ortam bitkisi: geniş, ince yapraklarla su kaybı yüksektir.', 'good');
+  });
+  st.update = dt => {
+    if (mod !== 'kutikula') return;
+    water = clamp(water + (cut ? 5 : -13) * dt, 8, 100);
+    const sm = st.g && st.g.w < 440, top = sm ? 196 : 244, rw = (sm ? 271 : 520) - (sm ? 60 : 160);
+    P.forEach((q, i) => {
+      if (q.ph === 'up') { q.y -= q.sp * dt; if (q.y <= top + 8) q.ph = cut ? 'side' : 'free'; }
+      else if (q.ph === 'free') { q.y -= q.sp * dt * 1.3; if (q.y <= 100) { lost++; spawn(i, top); } }
+      else if (q.ph === 'side') { q.u += 90 * dt / rw; if (q.u >= 1) q.ph = 'fall'; }
+      else { q.y += 110 * dt; if (q.y >= top + 130) { kept++; spawn(i, top); } }
+    });
+  };
+  const setM = seg(st, 'bakis', v => { mod = v; setM(v); say(); });
+  setM(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    if (mod === 'kutikula') {
+      const x0 = sm ? 14 : 40, w = sm ? 271 : 520, top = sm ? 196 : 244, h = sm ? 160 : 160, cw = w / (sm ? 7 : 13);
+      /* hava bölgesi */
+      rr(ctx, x0, sm ? 76 : 96, w, top - (sm ? 76 : 96), 14); ctx.fillStyle = '#f1f7ff'; ctx.fill();
+      const rx = x0 + (sm ? 60 : 160), rw = w - (sm ? 60 : 160);
+      /* yaprak kesiti */
+      box(ctx, x0, top, w, h, { bg: '#f9fef9', col: INK, r: 12 });
+      for (let i = 0; i < (sm ? 7 : 13); i++) {
+        const cx2 = x0 + i * cw;
+        [[top + 8, 30, '#d3f9d8'], [top + 42, 54, '#b2f2bb'], [top + 100, 56, '#b2f2bb']].forEach(([yy, hh, fill], r) => { rr(ctx, cx2 + 2, yy, cw - 4, hh, 5); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 1.5; ctx.stroke(); if (r === 0) dot(ctx, cx2 + cw / 2, yy + hh / 2, Math.min(4, cw * 0.11), '#40c057'); });
+      }
+      if (cut) { line(ctx, x0 + 3, top + 3, x0 + w - 3, top + 3, '#fcc419', 6); line(ctx, x0 + 8, top + 1, x0 + w - 8, top + 1, '#ffe066', 2); }
+      /* su parçacıkları */
+      P.forEach(q => { const px = q.ph === 'fall' ? x0 + w + 8 : rx + q.u * rw; dot(ctx, px, q.ph === 'side' ? top - 7 : q.y, sm ? 3 : 3.6, '#4dabf7'); });
+      /* etiketler */
+      const tag = (s, x, y, a, b, col) => { line(ctx, a[0], a[1], b[0], b[1], col, 1.6); dot(ctx, a[0], a[1], 2.6, col); pillFit(ctx, s, x, y, 170, { bg: '#fff', border: col, color: col, size: sm ? 9.5 : 11.5 }); };
+      if (!sm) {
+        tag('kütikula (kütin): apolar, mumsu', 470, 214, [x0 + w - 70, top + 1], [400, 206], '#c9750a');
+        tag('epidermis', 470, 300, [x0 + w - 40, top + 22], [410, 292], ACC_DK);
+        /* yaprak simgesi: su azaldıkça solar */
+        leafShape(ctx, 50, 190, 120, 34, -0.25 + (1 - water / 100) * 1.1, water > 40 ? '#69db7c' : '#d7dfa6', '#2b8a3e', 2, true);
+        label(ctx, 'yapraktaki su', 60, 96, { size: 11, w: 900, color: COL.muted });
+        rr(ctx, 60, 106, 150, 14, 7); ctx.fillStyle = '#e9ecef'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+        rr(ctx, 60, 106, 150 * water / 100, 14, 7); ctx.fillStyle = water > 40 ? '#4dabf7' : COL.bad; ctx.fill();
+        label(ctx, `%${Math.round(water)}`, 160, 96, { size: 11, w: 900, color: INK, align: 'right' });
+      } else {
+        tag('kütikula (kütin)', 222, 186, [x0 + w - 40, top + 1], [226, 176], '#c9750a');
+        tag('epidermis', 62, 338, [x0 + 30, top + 22], [70, 328], ACC_DK);
+        rr(ctx, 30, 58, 150, 12, 6); ctx.fillStyle = '#e9ecef'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+        rr(ctx, 30, 58, 150 * water / 100, 12, 6); ctx.fillStyle = water > 40 ? '#4dabf7' : COL.bad; ctx.fill();
+        label(ctx, `yapraktaki su %${Math.round(water)}`, 30, 50, { size: 9, w: 900, color: COL.muted });
+      }
+      pillFit(ctx, cut ? 'KÜTİKULA: VAR' : 'KÜTİKULA: YOK', sm ? 66 : 100, sm ? 24 : 34, sm ? 112 : 160, { bg: cut ? COL.ok : COL.bad, color: '#fff', border: INK, size: sm ? 10 : 12 });
+      geo.push({ k: 'cut', 0: sm ? 10 : 20, 1: sm ? 11 : 18, 2: sm ? 112 : 160, 3: 30 });
+      pillFit(ctx, `buharlaşan su: ${lost}`, sm ? 214 : 262, sm ? 24 : 34, sm ? 124 : 150, { bg: '#fff', color: '#1c7ed6', border: INK, size: sm ? 10 : 12 });
+      pillFit(ctx, `yaprakta kalan: ${kept}`, sm ? 88 : 426, sm ? 66 : 34, sm ? 130 : 150, { bg: '#fff', color: '#1c7ed6', border: INK, size: sm ? 10 : 12 });
+    } else {
+      const gy = sm ? 262 : 350, k = sm ? 0.62 : 1;
+      icSun(ctx, sm ? 150 : 310, sm ? 26 : 44, sm ? 13 : 20, '#f08c00');
+      /* bol su bitkisi */
+      const bx = sm ? 80 : 110, cx3 = sm ? 222 : 365;
+      ctx.save(); ctx.translate(bx, gy); ctx.scale(k, k); ctx.translate(-bx, -gy);
+      line(ctx, bx, gy, bx, gy - 190, '#69db7c', 5);
+      [[0.3, -1], [0.45, 1], [0.6, -1], [0.75, 1]].forEach(([h, d]) => { const px = bx + d * 34, py = gy - 190 * h; line(ctx, bx, py + 12, px, py, '#2b8a3e', 2.5); leafShape(ctx, px, py, 78, 30, d > 0 ? -0.3 : Math.PI + 0.3, '#69db7c', '#2b8a3e', 2, true); });
+      flower(ctx, bx, gy - 200, 14, { col: '#ffa8c5' });
+      line(ctx, bx, gy, bx, gy + 46, '#e6ccb2', 3);
+      ctx.restore();
+      ctx.save(); ctx.translate(cx3, gy); ctx.scale(k, k); ctx.translate(-cx3, -gy); cactus(ctx, cx3, gy, 200); ctx.restore();
+      line(ctx, sm ? 14 : 30, gy, sm ? 285 : 591, gy, '#7f5539', 2.5);
+      /* su kaybı okları */
+      for (let i = 0; i < (sm ? 3 : 4); i++) { const ax = bx + (i - 1.5) * (sm ? 22 : 44), ph = (t * 0.5 + i * 0.25) % 1, ay = gy - (sm ? 110 : 170) - ph * (sm ? 60 : 80); arrow(ctx, ax, ay + 16, ax, ay, '#4dabf7', 2.4); ctx.globalAlpha = 1 - ph; dot(ctx, ax, ay - 4, 2.6, '#4dabf7'); ctx.globalAlpha = 1; }
+      for (let i = 0; i < 2; i++) { const ph = (t * 0.22 + i * 0.5) % 1, ax = cx3 + (i ? 34 : -34) * k, ay = gy - 150 * k - ph * 40; arrow(ctx, ax, ay + 12, ax, ay, '#4dabf7', 2); }
+      if (!sm) {
+        pillFit(ctx, 'bol su: geniş, ince yapraklar', bx, 390, 250, { bg: '#fff', color: INK, border: INK, size: 12 });
+        pillFit(ctx, 'su kaybı çok', bx, 64, 150, { bg: COL.bad, size: 12 });
+        pillFit(ctx, 'kurak bölge: kaktüs', cx3, 390, 250, { bg: '#fff', color: INK, border: INK, size: 12 });
+        pillFit(ctx, 'su kaybı az', cx3, 64, 150, { bg: COL.ok, size: 12 });
+        box(ctx, 478, 92, 123, 172, { bg: '#fff', col: INK });
+        pillFit(ctx, 'KAKTÜS', 539.5, 112, 107, { bg: COL.ok, size: 10.5 });
+        ['yaprak → diken', 'gövde → su deposu', 'kalın kütikula'].forEach((s, i) => { const y = 142 + i * 42; dot(ctx, 490, y - 4, 3.5, ACC); wrapText(ctx, s, 500, y, 93, 14, { size: 10.5, w: 900, color: INK }); });
+        geo.push({ k: 'plant', i: 0, 0: 10, 1: 60, 2: 240, 3: 330 }, { k: 'plant', i: 1, 0: 262, 1: 60, 2: 210, 3: 330 });
+      } else {
+        geo.push({ k: 'plant', i: 0, 0: 14, 1: 46, 2: 130, 3: 216 }, { k: 'plant', i: 1, 0: 146, 1: 46, 2: 139, 3: 216 });
+        box(ctx, 14, 272, 271, 152, { bg: '#fff', col: INK });
+        pillFit(ctx, 'KURAK BÖLGE BİTKİSİ', 149.5, 290, 247, { bg: ACC, size: 11 });
+        ['yaprak: diken şeklinde', 'gövde: su depolar', 'iğne yaprak, kalın kütikula'].forEach((s, i) => { const y = 316 + i * 26; mk(ctx, 28, y - 4, 1); label(ctx, s, 42, y, { size: 11, w: 800, color: INK }); });
+        wrapText(ctx, 'Sol taraftaki geniş yapraklı bitki çok su kaybeder; kaktüs az kaybeder.', 26, 398, 247, 14, { size: 10, w: 700, color: COL.muted });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3: iki tür hareket ---- */
+scene('sc-hareket', st => {
+  let mod = 'nasti', f = 0, ft = 0, t0 = -9, side = -1, b = -1, geo = [];
+  function say(s, c) { setFb(st, s || (mod === 'nasti' ? 'Utangaç ota dokun (tıkla): yaprakçıklar kapanır.' : 'Işığı sola ya da sağa al (tıkla): sürgün ışığa doğru eğilir.'), c || ''); }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420);
+    if (mod === 'nasti') { ft = 1; t0 = st.t; say('Dokunma algılandı: yaprakçıklar kapanıyor. Hareketin yönü, dokunulan tarafın etkisiyle değişmez.', 'good'); return; }
+    side = p.x < (p.small ? 149.5 : 310.5) ? -1 : 1;
+    say(`Işık ${side < 0 ? 'sol' : 'sağ'}da: sürgün ışık gelen tarafa doğru yöneliyor (tropizma).`, 'good');
+  });
+  st.update = dt => { if (st.t - t0 > 2.6) ft = 0; f += (ft - f) * Math.min(1, dt * 9); b += (side - b) * Math.min(1, dt * 2.2); };
+  const setM = seg(st, 'tur', v => { mod = v; setM(v); say(); });
+  setM(mod); say();
+  const feather = (ctx, x, y, ang, L) => {
+    const ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L;
+    line(ctx, x, y, ex, ey, '#2b8a3e', 2.4);
+    for (let k = 1; k <= 5; k++) {
+      const u = k / 6, px = lerp(x, ex, u), py = lerp(y, ey, u), ll = L * 0.27 * (1 - u * 0.5);
+      for (const d of [-1, 1]) leafShape(ctx, px, py, ll * (1 - f * 0.4), ll * 0.26 * (1 - f * 0.55), ang + d * (1.25 - f * 1.02), '#69db7c', '#2b8a3e', 1.3);
+    }
+    leafShape(ctx, ex, ey, L * 0.15, L * 0.045, ang, '#69db7c', '#2b8a3e', 1.3);
+  };
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    if (mod === 'nasti') {
+      const bx = sm ? 150 : 230, by = sm ? 272 : 330, k = sm ? 0.72 : 1, top = by - 120 * k, sway = Math.sin(t * 1.1) * 3;
+      /* saksı */
+      ctx.beginPath(); ctx.moveTo(bx - 34 * k, by + 4); ctx.lineTo(bx - 26 * k, by + 50 * k); ctx.lineTo(bx + 26 * k, by + 50 * k); ctx.lineTo(bx + 34 * k, by + 4); ctx.closePath(); ctx.fillStyle = '#e6997a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#69db7c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, by + 4); ctx.quadraticCurveTo(bx + sway, (by + top) / 2, bx + sway, top); ctx.stroke();
+      [[-2.55, 118], [-2.05, 128], [-1.1, 128], [-0.6, 118]].forEach(([a, L], i) => feather(ctx, bx + sway, top, a + Math.sin(t * 1.3 + i) * 0.02, L * k));
+      if (f < 0.04) {
+        const tx = bx + sway + Math.cos(-2.05) * 128 * k, ty = top + Math.sin(-2.05) * 128 * k;
+        ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4); ring(ctx, tx, ty, 12 + (t * 18) % 14, ACC, 2.5); ctx.globalAlpha = 1;
+        pillFit(ctx, 'dokun!', tx - (sm ? 30 : 40), ty - (sm ? 24 : 30), 80, { bg: ACC, size: sm ? 10 : 12 });
+      }
+      label(ctx, f > 0.5 ? 'yaprakçıklar kapalı' : 'yaprakçıklar açık', bx, by + (sm ? 54 : 82), { size: sm ? 11 : 13, w: 900, color: f > 0.5 ? ACC_DK : COL.muted, align: 'center' });
+      const TXT = 'Uyarıcının yönü önemsiz: hangi taraftan dokunursan dokun hareket aynıdır.';
+      if (!sm) {
+        box(ctx, 420, 110, 181, 180, { bg: '#fff', col: INK });
+        pillFit(ctx, 'IRGANIM (NASTİ)', 510.5, 132, 165, { bg: ACC, size: 11 });
+        wrapText(ctx, TXT, 510.5, 162, 159, 17, { size: 12, w: 700, color: INK, align: 'center' });
+      } else {
+        box(ctx, 14, 342, 271, 82, { bg: '#fff', col: INK });
+        pillFit(ctx, 'IRGANIM (NASTİ)', 149.5, 358, 247, { bg: ACC, size: 10.5 });
+        wrapText(ctx, TXT, 149.5, 382, 247, 15, { size: 10, w: 700, color: INK, align: 'center' });
+      }
+    } else {
+      const bx = sm ? 150 : 310, by = sm ? 250 : 350, k = sm ? 0.72 : 1, lx = bx + side * (sm ? 100 : 210), ly = sm ? 40 : 60;
+      /* ışık */
+      icSun(ctx, lx, ly, sm ? 15 : 22, '#f08c00');
+      ctx.setLineDash([5, 7]); ctx.strokeStyle = '#fcc419'; ctx.lineWidth = 2.4;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(lx - side * 20, ly + 18 + i * 12); ctx.lineTo(bx + b * 60 * k + i * 26 - side * 30, by - 170 * k + i * 20); ctx.stroke(); }
+      ctx.setLineDash([]);
+      /* saksı */
+      ctx.beginPath(); ctx.moveTo(bx - 34 * k, by + 4); ctx.lineTo(bx - 26 * k, by + 50 * k); ctx.lineTo(bx + 26 * k, by + 50 * k); ctx.lineTo(bx + 34 * k, by + 4); ctx.closePath(); ctx.fillStyle = '#e6997a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      /* eğilen sürgün */
+      const ex = bx + b * 100 * k, ey = by - 200 * k;
+      ctx.strokeStyle = '#69db7c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, by + 4); ctx.quadraticCurveTo(bx, by - 120 * k, ex, ey); ctx.stroke();
+      [[0.45, -1], [0.6, 1], [0.78, -1]].forEach(([u, d], i) => {
+        const px = (1 - u) * (1 - u) * bx + 2 * (1 - u) * u * bx + u * u * ex, py = (1 - u) * (1 - u) * (by + 4) + 2 * (1 - u) * u * (by - 120 * k) + u * u * ey;
+        leafShape(ctx, px, py, 54 * k, 20 * k, d > 0 ? -0.5 + i * 0.2 : Math.PI + 0.5 - i * 0.2, '#69db7c', '#2b8a3e', 1.8, true);
+      });
+      leafShape(ctx, ex, ey, 40 * k, 16 * k, -Math.PI / 2 - 0.5, '#8ce99a', '#2b8a3e', 1.8, true); leafShape(ctx, ex, ey, 40 * k, 16 * k, -Math.PI / 2 + 0.5, '#8ce99a', '#2b8a3e', 1.8, true);
+      arrow(ctx, bx + b * 40 * k, by - 150 * k, bx + b * 80 * k, by - 215 * k, ACC, 2.6);
+      pillFit(ctx, 'ışık', lx, ly + 28, 70, { bg: '#ffe066', color: INK, border: INK, size: sm ? 10 : 12 });
+      const TXT = 'Uyarıcının yönü belirleyici: sürgün ışık gelen tarafa doğru yönelir.';
+      if (!sm) {
+        label(ctx, 'tıkla: ışığı sola ya da sağa al', bx, 414, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+        box(ctx, 24, 286, 186, 124, { bg: '#fff', col: INK });
+        pillFit(ctx, 'TROPİZMA (YÖNELİM)', 117, 308, 170, { bg: ACC, size: 11 });
+        wrapText(ctx, TXT, 117, 334, 166, 16, { size: 12, w: 700, color: INK, align: 'center' });
+      } else {
+        box(ctx, 14, 300, 271, 82, { bg: '#fff', col: INK });
+        pillFit(ctx, 'TROPİZMA (YÖNELİM)', 149.5, 316, 247, { bg: ACC, size: 10.5 });
+        wrapText(ctx, TXT, 149.5, 340, 247, 15, { size: 10, w: 700, color: INK, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4: bitki grupları ---- */
+scene('sc-grup', st => {
+  const G = [
+    { n: 'Damarsız tohumsuz', ex: 'kara yosunu, ciğer otu', note: 'Gerçek kök, gövde, yaprak yok. Maddeleri uzantılarıyla alır; nemli ortamda yaşar.' },
+    { n: 'Damarlı tohumsuz', ex: 'eğrelti otu, at kuyruğu', note: 'İlk kez kök, gövde, yaprak ve iletim demeti görülür.' },
+    { n: 'Açık tohumlu', ex: 'çam, ladin', note: 'Tohum açıkta, kozalakta taşınır. Kozalak çiçek değildir.' },
+    { n: 'Kapalı tohumlu', ex: 'mısır, fasulye, ağaçlar', note: 'Çiçek ve meyve yalnız bu grupta: tohum meyvenin içinde korunur.' },
+  ];
+  const GC = ['#2f9e44', '#2f9e44', '#f08c00', '#f08c00'];
+  const ROWS = [
+    ['Kök, gövde, yaprak', [0, 1, 1, 1]],
+    ['İletim demeti', [0, 1, 1, 1]],
+    ['Üreme', ['metagenez · spor', 'metagenez · spor', 'tohumla', 'tohumla']],
+    ['Çiçek ve meyve', [0, 0, 0, 1]],
+  ];
+  const MSG = [
+    'Damarsız tohumsuz: gerçek kök, gövde, yaprak yok; metagenezle (sporla) ürer, tohum olmaz. Nemli ortamda yaşar.',
+    'Damarlı tohumsuz: ilk kez kök, gövde, yaprak ve iletim demeti görülür. Metagenezle ürer; tohum, çiçek, meyve yok.',
+    'Açık tohumlu: tohum açıkta, kozalakta taşınır. Çiçek ve meyve yok: kozalak çiçek değildir.',
+    'Kapalı tohumlu: çiçek ve meyve var; tohum meyvenin içinde korunur.',
+  ];
+  const ST = [
+    { s: '1 · Eşeysiz üreme: yetişkin bitkide sporlar oluşur.', tag: 'EŞEYSİZ', col: COL.ok, txt: 'Yetişkin bitki spor oluşturur. Eşey hücrelerinin birleşmesi yoktur: bu eşeysiz üremedir.' },
+    { s: '2 · Sporlar serpilir, nemli ortamda gelişir.', tag: 'GELİŞİM', col: '#5f6b6e', txt: 'Sporlar uygun, nemli bir ortama düşer ve gelişmeye başlar.' },
+    { s: '3 · Eşeyli üreme: döllenme.', tag: 'EŞEYLİ', col: '#f08c00', txt: 'Eşey hücreleri birleşir: döllenme gerçekleşir. Bu eşeyli üremedir.' },
+    { s: '4 · Döllenme ürünü yeni bireyi oluşturur: sıra eşeysiz üremeye gelir.', tag: 'YENİ BİREY', col: ACC_DK, txt: 'Döllenme ürünü gelişip yeni bitkiyi oluşturur. Döngü başa döner: döl almaşı (metagenez).' },
+  ];
+  const NL = ['yetişkin bitki', 'sporlar', 'yeni birey', 'döllenme'];
+  let mod = 'agac', sel = -1, step = 0, geo = [];
+  function say(s, c) { setFb(st, s || (mod === 'agac' ? 'Bir grup kartına tıkla: özelliklerini burada gör.' : ST[step].s), c || ''); }
+  onClick(st, (cx, cy) => {
+    if (mod === 'metagenez') { step = (step + 1) % 4; say(ST[step].s); return; }
+    const p = toLay(st, cx, cy, 430, 420), a = geo.find(r => hitR(r, p.x, p.y));
+    if (a && a.k === 'g') { sel = a.i; say(MSG[a.i], 'good'); }
+  });
+  const setM = seg(st, 'bakis', v => { mod = v; setM(v); say(); });
+  setM(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    /* değer: sayıysa var / yok, dizgeyse düz yazı */
+    const val = (v, x, y, o) => {
+      const num = typeof v === 'number', s = num ? (v ? 'var' : 'yok') : v, col = num ? (v ? COL.ok : COL.bad) : ACC_DK;
+      ctx.font = `900 ${o.size}px ${FONT}`;
+      const tw = ctx.measureText(s).width, ix = o.right ? x - tw - 10 : x, tx = o.right ? x : x + 12;
+      mk(ctx, ix, y - 4, num ? v : 2);
+      label(ctx, s, tx, y, { size: o.size, w: 900, color: col, align: o.right ? 'right' : 'left' });
+    };
+    if (mod === 'agac') {
+      const segs = sm ? [
+        [[149.5, 30], [149.5, 34]], [[40, 34], [149.5, 34]], [[40, 34], [40, 139]], [[40, 48], [64, 48]], [[40, 139], [66, 139]],
+        [[104, 60], [104, 62]], [[72, 62], [104, 62]], [[72, 62], [72, 125]], [[72, 77], [84, 77]], [[72, 110], [84, 110]],
+        [[102, 151], [102, 153]], [[72, 153], [102, 153]], [[72, 153], [72, 216]], [[72, 168], [84, 168]], [[72, 201], [84, 201]],
+      ] : [
+        [[307, 46], [307, 58]], [[161, 58], [453, 58]], [[161, 58], [161, 84]], [[453, 58], [453, 84]],
+        [[161, 108], [161, 122]], [[88, 122], [234, 122]], [[88, 122], [88, 140]], [[234, 122], [234, 140]],
+        [[453, 108], [453, 122]], [[380, 122], [526, 122]], [[380, 122], [380, 140]], [[526, 122], [526, 140]],
+      ];
+      const own = i => (sm ? [0, 1, 2, i < 2 ? 3 : 4].concat(i < 2 ? [5, 6, 7, 8 + i] : [10, 11, 12, 11 + i]) : [0, 1, i < 2 ? 2 : 3, i < 2 ? 4 : 8, i < 2 ? 5 : 9, 6 + 2 * (i % 2)]);
+      segs.forEach((s, j) => { const on = sel >= 0 && own(sel).includes(j); line(ctx, s[0][0], s[0][1], s[1][0], s[1][1], on ? ACC : '#adb5bd', on ? 4 : 2.5); });
+      if (!sm) {
+        pillFit(ctx, 'BİTKİLER', 307, 34, 200, { bg: ACC, size: 13 });
+        pillFit(ctx, 'TOHUMSUZ', 161, 96, 190, { bg: GC[0], size: 12 });
+        pillFit(ctx, 'TOHUMLU', 453, 96, 190, { bg: GC[2], size: 12 });
+        G.forEach((c, i) => {
+          const x = 20 + i * 146, cx = x + 68;
+          box(ctx, x, 140, 136, 132, { bg: sel === i ? '#fff0f6' : '#fff', col: sel === i ? ACC : INK, lw: sel === i ? 3 : 2, r: 14 });
+          pillFit(ctx, c.n, cx, 158, 124, { bg: GC[i], size: 12 });
+          if (i === 0) mossy(ctx, cx, 250, 120, t);
+          else if (i === 1) { fern(ctx, cx - 26, 250, 46, t); horsetail(ctx, cx + 38, 250, 42); }
+          else if (i === 2) pine(ctx, cx, 250, 70);
+          else { miniPlant(ctx, 0, cx - 24, 248, 54); miniPlant(ctx, 1, cx + 26, 248, 50); }
+          label(ctx, c.ex, cx, 264, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+          geo.push({ k: 'g', i, 0: x, 1: 140, 2: 136, 3: 132 });
+        });
+        /* bilgi kartı */
+        box(ctx, 20, 282, 581, 130, { bg: '#fff', col: INK });
+        if (sel < 0) {
+          label(ctx, 'Bir grup kartına tıkla: özelliklerini burada gör.', 310.5, 336, { size: 14, w: 900, color: INK, align: 'center' });
+          label(ctx, 'Dört grupta ortak: çok hücreli · kütikula · ortama uyum', 310.5, 362, { size: 12, w: 700, color: COL.muted, align: 'center' });
+        } else {
+          const c = G[sel];
+          pillFit(ctx, c.n, 144, 306, 216, { bg: GC[sel], size: 12.5 });
+          wrapText(ctx, c.note, 36, 332, 200, 15, { size: 11, w: 700, color: INK });
+          label(ctx, `Örnek: ${c.ex}`, 36, 398, { size: 10.5, w: 900, color: ACC_DK });
+          line(ctx, 250, 296, 250, 398, '#dee2e6', 1.5);
+          ROWS.forEach((r, j) => {
+            const y = 312 + j * 27;
+            label(ctx, r[0], 266, y, { size: 12.5, w: 800, color: INK });
+            val(r[1][sel], 440, y, { size: 12.5 });
+            if (j < 3) line(ctx, 266, y + 12, 585, y + 12, '#f1f3f5', 1.2);
+          });
+        }
+      } else {
+        pillFit(ctx, 'BİTKİLER', 149.5, 18, 150, { bg: ACC, size: 12 });
+        pillFit(ctx, 'TOHUMSUZ', 104, 48, 90, { bg: GC[0], size: 10.5 });
+        pillFit(ctx, 'TOHUMLU', 102, 139, 90, { bg: GC[2], size: 10.5 });
+        G.forEach((c, i) => {
+          const y = [63, 96, 154, 187][i];
+          box(ctx, 84, y, 201, 28, { bg: sel === i ? '#fff0f6' : '#fff', col: sel === i ? ACC : INK, lw: sel === i ? 2.5 : 1.5, r: 9 });
+          label(ctx, c.n, 92, y + 12, { size: 10, w: 900, color: INK });
+          label(ctx, c.ex, 92, y + 23, { size: 8.5, w: 700, color: COL.muted });
+          geo.push({ k: 'g', i, 0: 84, 1: y, 2: 201, 3: 28 });
+        });
+        box(ctx, 14, 224, 271, 200, { bg: '#fff', col: INK });
+        if (sel < 0) {
+          label(ctx, 'Bir grup kartına tıkla:', 149.5, 310, { size: 12, w: 900, color: INK, align: 'center' });
+          label(ctx, 'özelliklerini burada gör.', 149.5, 330, { size: 12, w: 900, color: INK, align: 'center' });
+          label(ctx, 'Ortak: çok hücreli · kütikula · ortama uyum', 149.5, 356, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+        } else {
+          const c = G[sel];
+          pillFit(ctx, c.n, 149.5, 244, 247, { bg: GC[sel], size: 11.5 });
+          wrapText(ctx, c.note, 26, 268, 247, 14, { size: 10, w: 700, color: INK });
+          label(ctx, `Örnek: ${c.ex}`, 26, 314, { size: 9.5, w: 900, color: ACC_DK });
+          ROWS.forEach((r, j) => {
+            const y = 338 + j * 23;
+            label(ctx, r[0], 26, y, { size: 10.5, w: 800, color: INK });
+            val(r[1][sel], 273, y, { size: 10.5, right: true });
+          });
+        }
+      }
+    } else {
+      /* metagenez: dört adımlı döngü */
+      const cx = sm ? 149.5 : 222, cy = sm ? 150 : 212, R = sm ? 92 : 128, rs = sm ? 27 : 37, AN = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+      for (let j = 0; j < 4; j++) {
+        const on = (j + 1) % 4 === step, a0 = AN[j] + 0.46, a1 = AN[j] + Math.PI / 2 - 0.46;
+        ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.strokeStyle = on ? ACC : '#ced4da'; ctx.lineWidth = on ? 4 : 2.5;
+        ctx.setLineDash(on ? [] : [6, 7]); ctx.lineDashOffset = -t * 16; ctx.stroke(); ctx.setLineDash([]);
+        const ae = a1 + 0.1; head(ctx, cx + Math.cos(ae) * R, cy + Math.sin(ae) * R, ae + Math.PI / 2, on ? ACC : '#adb5bd', sm ? 5.5 : 7);
+      }
+      ST.forEach((s, i) => {
+        const px = cx + Math.cos(AN[i]) * R, py = cy + Math.sin(AN[i]) * R, on = i === step;
+        dot(ctx, px, py, rs, on ? '#fff0f6' : '#fff'); ring(ctx, px, py, rs, on ? ACC : INK, on ? 3 : 2);
+        badge(ctx, String(i + 1), px - rs * 0.62, py - rs * 0.62, sm ? 7.5 : 9, on ? ACC : INK);
+        if (i === 0) fern(ctx, px, py + rs * 0.6, rs, t);
+        else if (i === 1) [[-0.5, -0.35], [0.2, -0.5], [0.5, 0.05], [-0.25, 0.25], [0.05, 0.55], [-0.55, 0.5]].forEach(([a, b], k) => dot(ctx, px + a * rs * 1.3, py + b * rs * 1.3, sm ? 2.6 : 3.2, k % 2 ? '#8d5524' : '#b08968'));
+        else if (i === 2) {
+          leafShape(ctx, px, py + rs * 0.62, rs * 1.15, rs * 0.62, -Math.PI / 2, '#8ce99a', '#2b8a3e', 1.5);
+          [[-0.55, 0.15], [0.5, 0], [0.1, -0.5]].forEach(([a, b]) => dot(ctx, px + a * rs, py + b * rs, 2.4, '#74c0fc'));
+        } else {
+          dot(ctx, px + rs * 0.2, py + rs * 0.15, rs * 0.36, '#ffd8a8'); ring(ctx, px + rs * 0.2, py + rs * 0.15, rs * 0.36, '#e8590c', 1.6);
+          dot(ctx, px - rs * 0.42, py - rs * 0.35, rs * 0.17, '#74c0fc');
+          ctx.beginPath(); ctx.moveTo(px - rs * 0.55, py - rs * 0.45); ctx.quadraticCurveTo(px - rs * 0.8, py - rs * 0.7, px - rs * 0.6, py - rs * 0.85); ctx.strokeStyle = '#4dabf7'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        const sz = sm ? 10 : 12, col = on ? ACC_DK : INK, dy = cy + (sm ? 4 : 5);
+        if (i === 0) label(ctx, NL[i], cx, sm ? 21 : 34, { size: sz, w: 900, color: col, align: 'center' });
+        else if (i === 1) label(ctx, NL[i], cx + R - rs - (sm ? 6 : 8), dy, { size: sz, w: 900, color: col, align: 'right' });
+        else if (i === 2) label(ctx, NL[i], cx, sm ? 285 : 394, { size: sz, w: 900, color: col, align: 'center' });
+        else label(ctx, NL[i], cx - R + rs + (sm ? 6 : 8), dy, { size: sz, w: 900, color: col, align: 'left' });
+      });
+      if (!sm) {
+        box(ctx, 400, 60, 201, 300, { bg: '#fff', col: INK });
+        pillFit(ctx, `ADIM ${step + 1} / 4`, 500.5, 84, 181, { bg: ACC, size: 11.5 });
+        pillFit(ctx, ST[step].tag, 500.5, 116, 181, { bg: ST[step].col, size: 11.5 });
+        wrapText(ctx, ST[step].txt, 500.5, 152, 171, 18, { size: 13, w: 700, color: INK, align: 'center' });
+        line(ctx, 416, 236, 585, 236, '#dee2e6', 1.5);
+        label(ctx, 'METAGENEZ (DÖL ALMAŞI)', 500.5, 262, { size: 11, w: 900, color: ACC_DK, align: 'center' });
+        wrapText(ctx, 'Eşeyli ve eşeysiz üreme sırayla birbirini izler.', 500.5, 284, 171, 16, { size: 11.5, w: 700, color: COL.muted, align: 'center' });
+        label(ctx, 'tıkla: bir adım ilerle', 22, 34, { size: 11.5, w: 800, color: COL.muted });
+      } else {
+        box(ctx, 14, 296, 271, 128, { bg: '#fff', col: INK });
+        pillFit(ctx, `ADIM ${step + 1} / 4 · ${ST[step].tag}`, 149.5, 314, 247, { bg: ST[step].col, size: 10.5 });
+        wrapText(ctx, ST[step].txt, 149.5, 340, 247, 15, { size: 10.5, w: 700, color: INK, align: 'center' });
+        label(ctx, 'metagenez (döl almaşı):', 149.5, 398, { size: 9, w: 800, color: ACC_DK, align: 'center' });
+        label(ctx, 'eşeyli ve eşeysiz üreme sırayla', 149.5, 411, { size: 9, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5: açık tohumlular ---- */
+scene('sc-acik', st => {
+  const SN = ['ilkbahar', 'yaz', 'sonbahar', 'kış'];
+  const LEG = [['#8d5524', 'kabuk', 'en dışta'], ['#ffd8a8', 'floem', 'dışa doğru'], [ACC, 'kambiyum', 'enine büyüme'], ['#e4b57f', 'ksilem', 'içe doğru']];
+  let mod = 'kozalak', tg = 0, op = 0, n = 1, gr = 1, geo = [];
+  function say(s, c) {
+    setFb(st, s || (mod === 'kozalak' ? (tg ? 'Kozalak açıldı: tohumlar açıkta, meyveyle korunmuyor.' : 'Kozalağa tıkla: açılınca tohumlar görünür.') : `Kesitte ${n} yaş halkası var. “Bir yıl geç”e tıkla.`), c || '');
+  }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420), a = geo.find(r => hitR(r, p.x, p.y));
+    if (!a) return;
+    if (a.k === 'cone') { tg = 1 - tg; say(tg ? 'Kozalak açıldı: tohumlar açıkta taşıyor; onu saran bir meyve yok.' : 'Kozalak kapandı: pullar tohumları sarar. Yine de bu bir meyve değil, kozalak.', tg ? 'good' : ''); }
+    else if (a.k === 'pine') say('Çam: iğne yapraklı ve kalın kütikulalı. Yapraklarını dökmediği için dört mevsim yeşil kalır.', 'good');
+    else if (a.k === 'year') {
+      if (n >= 10) { say('On halka: on yıl. Kambiyum her yıl çalıştı, gövde kat kat kalınlaştı.'); return; }
+      n++; gr = 0;
+      say(n === 10 ? 'On halka: on yıl. Kambiyum her yıl bölündü, gövde kalınlaştı.' : `Kambiyum bölündü: yeni bir halka eklendi. Gövde enine büyüdü, ${n}. yıl.`, 'good');
+    }
+  });
+  st.update = dt => { op += (tg - op) * Math.min(1, dt * 3); gr = Math.min(1, gr + dt * 1.5); };
+  const setM = seg(st, 'bakis', v => { mod = v; if (v === 'kambiyum') { n = 1; gr = 1; } setM(v); say(); });
+  setM(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    if (mod === 'kozalak') {
+      /* dört mevsim şeridi */
+      const sx = sm ? 14 : 20, sw = sm ? 271 : 250, sy = sm ? 10 : 16, sxc = sx + sw / 2, stp = sm ? 68 : 63, x0 = sxc - 1.5 * stp, season = Math.floor(t / 1.5) % 4;
+      const iy = sy + (sm ? 34 : 42), ny = sy + (sm ? 57 : 68), hw = sm ? 31 : 28;
+      box(ctx, sx, sy, sw, sm ? 66 : 84, { bg: '#fff', col: INK, r: 14 });
+      pillFit(ctx, 'DÖRT MEVSİM YEŞİL', sxc, sy + (sm ? 14 : 18), sw - 24, { bg: '#2f9e44', size: sm ? 10.5 : 11.5 });
+      SN.forEach((s, i) => {
+        const x = x0 + i * stp, on = i === season, r = sm ? 0.82 : 1;
+        if (on) { rr(ctx, x - hw, iy - 14 * r, 2 * hw, 46 * r, 10); ctx.fillStyle = '#ebfbef'; ctx.fill(); }
+        if (i === 0) flower(ctx, x, iy, 6.5 * r, { col: '#ffa8c5' });
+        else if (i === 1) icSun(ctx, x, iy, 12 * r, '#f08c00');
+        else if (i === 2) leafShape(ctx, x - 9 * r, iy, 18 * r, 6 * r, 0, '#fcc419', '#e8590c', 1.3);
+        else for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; line(ctx, x - Math.cos(a) * 8 * r, iy - Math.sin(a) * 8 * r, x + Math.cos(a) * 8 * r, iy + Math.sin(a) * 8 * r, '#4dabf7', 2); }
+        label(ctx, s, x, ny, { size: sm ? 8.5 : 9.5, w: 800, color: on ? INK : COL.muted, align: 'center' });
+      });
+      /* çam */
+      const px = sm ? 74 : 145, py = sm ? 248 : 360, ps = sm ? 150 : 235;
+      pine(ctx, px, py, ps, { col: '#40c057', dk: '#2b8a3e' });
+      geo.push({ k: 'pine', 0: sm ? 14 : 20, 1: sm ? 78 : 105, 2: sm ? 134 : 250, 3: sm ? 176 : 262 });
+      /* kozalak */
+      const kx = sm ? 217 : 482, ky = sm ? 112 : 104, kh = sm ? 108 : 160, cy2 = ky + kh * 0.5;
+      cone(ctx, kx, ky, kh, op);
+      for (let i = 0; i < 7; i++) {
+        const p = ease(clamp((op - 0.3 - i * 0.05) / 0.5, 0, 1));
+        if (p < 0.02) continue;
+        const l = i % 2 === 0, th = (l ? Math.PI - 0.42 : 0.42) + ((i >> 1) % 3 - 1) * 0.1, d = (sm ? 36 : 76) + (i % 3) * (sm ? 8 : 14);
+        wseed(ctx, kx + (l ? -12 : 12) + Math.cos(th) * d * p, cy2 - 36 + i * 7 + Math.sin(th) * d * p + Math.sin(t * 2.2 + i) * 3 * p, sm ? 3.6 : 5, th + 1.2 + Math.sin(t + i) * 0.15 * p);
+      }
+      geo.push({ k: 'cone', 0: sm ? 139 : 372, 1: sm ? 96 : 74, 2: sm ? 146 : 220, 3: sm ? 130 : 200 });
+      pillFit(ctx, tg ? 'tıkla: kozalağı kapat' : 'tıkla: kozalağı aç', kx, sm ? 88 : 56, sm ? 134 : 200, { bg: '#ffe066', color: INK, border: INK, size: sm ? 9.5 : 11.5 });
+      if (!sm) {
+        /* büyüteç: iğne yaprak */
+        ctx.beginPath(); ctx.arc(306, 196, 44, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.arc(306, 196, 42, 0, TAU); ctx.clip();
+        for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * 0.2; needle(ctx, 306 + Math.cos(a) * 6, 216, a, 42, k % 2 ? '#2f9e44' : '#40c057', 2.2); }
+        line(ctx, 306, 238, 306, 216, '#8d5524', 3);
+        ctx.restore();
+        line(ctx, 338, 228, 352, 242, INK, 4);
+        ctx.setLineDash([4, 4]); line(ctx, 276, 228, 226, 290, '#868e96', 1.5); ctx.setLineDash([]);
+        pillFit(ctx, 'iğne yaprak · kalın kütikula', 318, 258, 180, { bg: '#fff', border: '#2b8a3e', color: '#2b8a3e', size: 10.5 });
+        label(ctx, op > 0.5 ? 'tohumlar açıkta: meyve yok' : 'pullar kapalı: tohumlar içeride', kx, 292, { size: 12, w: 800, color: INK, align: 'center' });
+        pillFit(ctx, 'KOZALAK ÇİÇEK DEĞİLDİR', kx, 318, 240, { bg: '#ffa8a5', color: INK, border: INK, size: 11.5 });
+        pillRow(ctx, ['çok yıllık', 'dört mevsim yeşil', 'iğne yapraklı', 'kalın kütikulalı', 'tamamı odunsu'], 310.5, 384, 8, { bg: '#fff0f6', color: ACC_DK, border: INK, size: 11 });
+        pillRow(ctx, ['çok çenekli embriyo', 'kambiyum var'], 310.5, 407, 8, { bg: '#fff0f6', color: ACC_DK, border: INK, size: 11 });
+      } else {
+        label(ctx, 'çam: iğne yapraklı', px, 266, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+        pillFit(ctx, 'KOZALAK ÇİÇEK DEĞİLDİR', kx, 242, 138, { bg: '#ffa8a5', color: INK, border: INK, size: 9.5 });
+        label(ctx, op > 0.5 ? 'tohumlar açıkta' : 'pullar kapalı', kx, 262, { size: 9.5, w: 800, color: INK, align: 'center' });
+        box(ctx, 14, 276, 271, 140, { bg: '#fff', col: INK });
+        pillFit(ctx, 'AÇIK TOHUMLULAR', 149.5, 294, 247, { bg: ACC, size: 11 });
+        const o = { bg: '#fff0f6', color: ACC_DK, border: INK, size: 10 };
+        pillRow(ctx, ['çok yıllık', 'dört mevsim yeşil'], 149.5, 319, 8, o);
+        pillRow(ctx, ['iğne yapraklı', 'kalın kütikulalı'], 149.5, 343, 8, o);
+        pillRow(ctx, ['tamamı odunsu', 'kambiyum var'], 149.5, 367, 8, o);
+        pillRow(ctx, ['çok çenekli embriyo'], 149.5, 391, 8, o);
+      }
+    } else {
+      /* kambiyum: enine büyüme */
+      const kx = sm ? 149.5 : 205, ky = sm ? 150 : 222, r0 = sm ? 36 : 52, stp = sm ? 9 : 12, e = ease(gr), Ro = r0 + (n - 1 + e) * stp, u = sm ? 0.75 : 1;
+      dot(ctx, kx, ky, Ro + 12 * u, '#8d5524');
+      dot(ctx, kx, ky, Ro + 6.5 * u, '#ffd8a8');
+      for (let i = n - 1; i >= 0; i--) {
+        const r = r0 + (i + (i === n - 1 ? e : 0)) * stp;
+        ctx.beginPath(); ctx.arc(kx, ky, r, 0, TAU); ctx.fillStyle = i % 2 ? '#f3d9b1' : '#e4b57f'; ctx.fill(); ctx.strokeStyle = '#b08968'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      dot(ctx, kx, ky, r0 - 4 * u, '#f8f1e7');
+      ctx.beginPath(); ctx.arc(kx, ky, Ro + 3.5 * u, 0, TAU); ctx.strokeStyle = ACC; ctx.lineWidth = 4 * u; ctx.stroke();
+      if (gr < 1) { ctx.globalAlpha = 1 - e; ctx.beginPath(); ctx.arc(kx, ky, Ro + 3.5 * u, 0, TAU); ctx.strokeStyle = ACC; ctx.lineWidth = 4 * u + 8 * (1 - e); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (!sm) {
+        box(ctx, 400, 40, 201, 370, { bg: '#fff', col: INK });
+        pillFit(ctx, 'GÖVDE KESİTİ', 500.5, 62, 181, { bg: ACC, size: 11.5 });
+        label(ctx, 'YAŞ', 500.5, 100, { size: 12, w: 900, color: COL.muted, align: 'center' });
+        label(ctx, String(n), 500.5, 156, { size: 58, w: 900, color: ACC_DK, align: 'center' });
+        label(ctx, `yıllık gövde · ${n} yaş halkası`, 500.5, 178, { size: 12, w: 800, color: INK, align: 'center' });
+        pillFit(ctx, n < 10 ? 'BİR YIL GEÇ' : '10 YILI DOLDU', 500.5, 212, 171, { bg: n < 10 ? '#ffe066' : '#e9ecef', color: INK, border: INK, size: 12.5 });
+        geo.push({ k: 'year', 0: 415, 1: 198, 2: 171, 3: 28 });
+        line(ctx, 416, 240, 585, 240, '#dee2e6', 1.5);
+        LEG.forEach(([c, a, b], i) => {
+          const y = 266 + i * 32;
+          dot(ctx, 426, y - 4, 6, c); if (c === '#ffd8a8') ring(ctx, 426, y - 4, 6, '#d9a066', 1.2);
+          label(ctx, a, 440, y, { size: 12.5, w: 900, color: INK });
+          label(ctx, b, 440, y + 14, { size: 10, w: 700, color: COL.muted });
+        });
+        label(ctx, '★ kambiyum: enine büyüme', 500.5, 394, { size: 11, w: 900, color: ACC_DK, align: 'center' });
+      } else {
+        box(ctx, 14, 292, 271, 132, { bg: '#fff', col: INK });
+        pillFit(ctx, n < 10 ? 'BİR YIL GEÇ' : '10 YILI DOLDU', 149.5, 310, 190, { bg: n < 10 ? '#ffe066' : '#e9ecef', color: INK, border: INK, size: 12 });
+        geo.push({ k: 'year', 0: 54, 1: 297, 2: 191, 3: 26 });
+        label(ctx, `${n} yıllık gövde · ${n} yaş halkası`, 149.5, 338, { size: 11.5, w: 900, color: ACC_DK, align: 'center' });
+        LEG.forEach(([c, a], i) => {
+          const x = [28, 100, 160, 236][i], y = 364;
+          dot(ctx, x, y - 4, 5, c); if (c === '#ffd8a8') ring(ctx, x, y - 4, 5, '#d9a066', 1.2);
+          label(ctx, a, x + 11, y, { size: 10, w: 900, color: INK });
+        });
+        wrapText(ctx, 'Kambiyum bölünür: gövde enine büyür, her yıl bir halka eklenir.', 149.5, 390, 247, 14, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6: tek mi, çift çenekli mi? ---- */
+scene('sc-cekirdek', st => {
+  const TEK = '#2f9e44', CIF = '#f08c00';
+  /* [özellik, tek, çift, mobil: tek, mobil: çift, açıklama] */
+  const R = [
+    ['Yaprak · damar', 'şerit yaprak · paralel damar · sap yok', 'geniş yaprak · ağsı damar · saplı', 'şerit · paralel', 'geniş · ağsı', 'Tek çeneklilerde yaprak şerit biçimli ve paralel damarlıdır; yaprak sapı yoktur. Çift çeneklilerde yaprak geniş, ağsı damarlı ve saplıdır.'],
+    ['Kök', 'saçak kök', 'kazık kök', 'saçak kök', 'kazık kök', 'Tek çeneklilerde saçak kök (mısırın püskülleri gibi), çift çeneklilerde kazık kök görülür.'],
+    ['Kambiyum', 'yok', 'var · enine büyüme', 'yok', 'var', 'Tek çeneklilerde kambiyum yoktur. Çift çeneklilerde kambiyum bulunur ve enine büyümeyi sağlar.'],
+    ['İletim demeti', 'dağınık · kapalı iletim', 'düzenli · açık iletim', 'dağınık · kapalı', 'düzenli · açık', 'Kambiyum olmadığı için tek çeneklilerde iletim demetleri dağınıktır (kapalı iletim). Çift çeneklilerde düzenli dağılır (açık iletim): dışarı floem, içeri ksilem.'],
+    ['Çiçek parçası', '3’ün (6’nın) katları', '5’in katları', '3’ün (6’nın) katı', '5’in katı', 'Çiçek parçaları tek çeneklilerde 3’ün (6’nın), çift çeneklilerde 5’in katıdır. (Genel kültür bilgisi)'],
+    ['Tohum', 'tek çenek', 'çift çenek', 'tek çenek', 'çift çenek', 'Tohumdaki çenek sayısı grubun adını verir: mısır tek, fasulye çift çeneklidir.'],
+  ];
+  /* tahmin: [özellik, 0 tek / 1 çift, açıklama] */
+  const Q = [
+    ['Paralel damarlı, şerit yaprak', 0, 'Şerit yaprak ve paralel damar tek çeneklilerde: mısır, buğday, lale.'],
+    ['Kazık kök', 1, 'Kazık kök çift çeneklilerde görülür: fasulye, nohut.'],
+    ['Kambiyum bulunmaz', 0, 'Tek çeneklilerde kambiyum yoktur; bu yüzden iletim demetleri dağınıktır.'],
+    ['Ağsı damarlanma', 1, 'Geniş yaprakta ağsı damarlanma çift çeneklilere özgüdür.'],
+    ['Saçak kök', 0, 'Saçak kök tek çeneklilerde: mısırın püskülleri gibi.'],
+    ['Çiçek parçaları 5’in katı', 1, 'Çift çeneklilerde çiçek parçaları 5’in katıdır (genel kültür bilgisi).'],
+    ['İletim demetleri dağınık (kapalı iletim)', 0, 'Kambiyum olmadığı için tek çeneklilerde iletim demetleri dağınıktır.'],
+    ['Yaprak sapı var', 1, 'Çift çeneklilerde yaprak sapı bulunur; tek çeneklilerde bulunmaz.'],
+  ];
+  let mod = 'karsilastir', row = -1, qi = 0, ans = -1, ok = 0, geo = [];
+  function say(s, c) {
+    setFb(st, s || (mod === 'karsilastir' ? 'Bir satıra tıkla: iki grup arasındaki farkı oku.' : qi >= Q.length ? `Oyun bitti: ${ok} / ${Q.length} doğru. “Baştan” ile yeniden oynayabilirsin.` : 'Özelliği oku, tek ya da çift çenekliye bas.'), c || '');
+  }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420), a = geo.find(r => hitR(r, p.x, p.y));
+    if (mod === 'karsilastir') { if (a && a.k === 'row') { row = a.i; say(R[a.i][5], 'good'); } return; }
+    if (qi >= Q.length) { if (a && a.k === 'again') { qi = 0; ans = -1; ok = 0; say(); } return; }
+    const q = Q[qi];
+    if (ans < 0) {
+      if (a && a.k === 'btn') { ans = a.c; if (ans === q[1]) ok++; say((ans === q[1] ? 'Doğru. ' : `Yanlış: bu özellik ${q[1] ? 'çift' : 'tek'} çeneklilere ait. `) + q[2], ans === q[1] ? 'good' : 'bad'); }
+    } else if (a && a.k === 'next') { qi++; ans = -1; say(); }
+  });
+  const setM = seg(st, 'bakis', v => { mod = v; setM(v); say(); });
+  setM(mod); say();
+  /* satır simgesi */
+  const icon = (ctx, i, x, y, c, k) => {
+    if (i === 0) {
+      if (!c) { leafShape(ctx, x - 17 * k, y, 34 * k, 6 * k, 0, '#b2f2bb', '#2b8a3e', 1.4); for (const d of [-2.2, 2.2]) line(ctx, x - 13 * k, y + d * k, x + 13 * k, y + d * k, '#2b8a3e', 0.9); }
+      else leafShape(ctx, x - 16 * k, y, 32 * k, 11 * k, 0, '#8ce99a', '#2b8a3e', 1.4, true);
+    } else if (i === 1) {
+      line(ctx, x, y - 9 * k, x, y + 2 * k, '#69db7c', 2.4 * k);
+      if (!c) for (let j = -3; j <= 3; j++) line(ctx, x, y + 1 * k, x + j * 4.6 * k, y + 11 * k, '#e6ccb2', 1.4 * k);
+      else { line(ctx, x, y, x, y + 12 * k, '#e6ccb2', 3 * k); [[-1, 0.35], [1, 0.55], [-1, 0.75]].forEach(([d, h]) => line(ctx, x, y + 12 * h * k, x + d * 8 * k, y + 12 * h * k + 6 * k, '#e6ccb2', 1.6 * k)); }
+    } else if (i === 2) mk(ctx, x, y, c, 6.5 * k);
+    else if (i === 3) {
+      box(ctx, x - 13 * k, y - 13 * k, 26 * k, 26 * k, { bg: '#f9fef9', col: '#adb5bd', lw: 1.2, r: 6 * k });
+      const pts = c ? [0, 1, 2, 3, 4, 5, 6, 7].map(j => [Math.cos(j * TAU / 8) * 8, Math.sin(j * TAU / 8) * 8]) : [[-6, -6], [4, -7], [-3, 1], [6, 3], [-7, 6], [2, 8]];
+      pts.forEach(([a, b]) => { dot(ctx, x + a * k, y + b * k, 2.6 * k, c ? '#e8590c' : '#2f9e44'); });
+    } else if (i === 4) flower(ctx, x, y, 10 * k, { n: c ? 5 : 3, col: c ? '#ffa8c5' : '#ffe066', mid: '#f08c00' });
+    else {
+      ctx.beginPath(); ctx.ellipse(x, y, 11 * k, 7.5 * k, 0, 0, TAU); ctx.fillStyle = '#e6ccb2'; ctx.fill(); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (!c) line(ctx, x - 8 * k, y, x + 8 * k, y, '#7f5539', 1.6);
+      else { ctx.beginPath(); ctx.ellipse(x - 5.5 * k, y, 5 * k, 6 * k, 0, 0, TAU); ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + 5.5 * k, y, 5 * k, 6 * k, 0, 0, TAU); ctx.stroke(); }
+    }
+  };
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    geo = [];
+    if (mod === 'karsilastir') {
+      const XT = sm ? 84 : 140, XC = sm ? 184.5 : 370, gy = sm ? 102 : 122, pw = sm ? 96 : 216, ph = sm ? 42 : 52;
+      const colX = [XT, XC], colW = XC - XT;
+      pillFit(ctx, sm ? 'TEK ÇENEKLİ' : 'TEK ÇENEKLİ · mısır', XT + colW / 2, sm ? 26 : 34, pw, { bg: TEK, size: sm ? 9.5 : 12 });
+      pillFit(ctx, sm ? 'ÇİFT ÇENEKLİ' : 'ÇİFT ÇENEKLİ · fasulye', XC + colW / 2, sm ? 26 : 34, pw, { bg: CIF, size: sm ? 9.5 : 12 });
+      if (!sm) label(ctx, 'bir satıra tıkla', 80, 80, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+      /* toprak */
+      rr(ctx, XT, gy, 621 - XT, sm ? 12 : 16, 6); ctx.fillStyle = '#f1e3cf'; ctx.fill();
+      miniPlant(ctx, 0, XT + colW / 2, gy, sm ? 34 : 56);
+      miniPlant(ctx, 1, XC + colW / 2, gy, sm ? 30 : 54);
+      R.forEach((r, i) => {
+        const y0 = (sm ? 122 : 146) + i * (sm ? 50 : 44), h = sm ? 46 : 40, ty = y0 + h / 2 + (sm ? 4 : 4.5), k = sm ? 0.62 : 1;
+        if (row === i) { rr(ctx, sm ? 14 : 20, y0, sm ? 271 : 581, h, 12); ctx.fillStyle = '#fff0f6'; ctx.fill(); }
+        if (!sm) line(ctx, XT, y0, XT, y0 + h, '#f1f3f5', 1.2);
+        fitLbl(ctx, r[0], sm ? 16 : 30, ty, sm ? 68 : 104, { size: sm ? 9.5 : 12.5, w: 900, color: INK });
+        [0, 1].forEach(c => {
+          const x = colX[c];
+          icon(ctx, i, x + (sm ? 15 : 26), ty, c, k);
+          fitLbl(ctx, r[(sm ? 3 : 1) + c], x + (sm ? 27 : 48), ty + 0.5, colW - (sm ? 31 : 56), { size: sm ? 9 : 11.5, w: 800, color: INK });
+        });
+        geo.push({ k: 'row', i, 0: sm ? 14 : 20, 1: y0, 2: sm ? 271 : 581, 3: h });
+      });
+    } else {
+      /* tahmin oyunu */
+      const fin = qi >= Q.length, q = Q[Math.min(qi, Q.length - 1)], NM = ['TEK ÇENEKLİ', 'ÇİFT ÇENEKLİ'], NMS = ['TEK', 'ÇİFT'];
+      pillFit(ctx, fin ? 'OYUN BİTTİ' : `SORU ${qi + 1} / ${Q.length}`, sm ? 70 : 110, sm ? 20 : 26, sm ? 116 : 170, { bg: ACC, size: sm ? 10 : 11.5 });
+      pillFit(ctx, `doğru: ${ok}`, sm ? 232 : 530, sm ? 20 : 26, sm ? 106 : 142, { bg: '#fff', color: ACC_DK, border: INK, size: sm ? 10 : 11.5 });
+      if (fin) {
+        const bx = sm ? 14 : 60, bw = sm ? 271 : 501, cx = bx + bw / 2;
+        box(ctx, bx, sm ? 60 : 70, bw, sm ? 250 : 280, { bg: '#fff', col: INK });
+        pillFit(ctx, `${ok} / ${Q.length} DOĞRU`, cx, sm ? 90 : 104, bw - 100, { bg: ok >= 6 ? COL.ok : ACC, size: sm ? 12 : 14 });
+        wrapText(ctx, ok === Q.length ? 'Kusursuz!' : ok >= 6 ? 'İyi gidiyorsun.' : ok >= 4 ? 'Tabloya bir daha bak.' : 'Karşılaştır görünümünü incele.', cx, sm ? 160 : 196, bw - 40, sm ? 24 : 30, { size: sm ? 19 : 26, w: 900, color: INK, align: 'center' });
+        const by = sm ? 226 : 250;
+        rr(ctx, cx - 80, by, 160, sm ? 46 : 52, 23); ctx.fillStyle = '#ffe066'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+        label(ctx, 'BAŞTAN', cx, by + (sm ? 24 : 27), { size: sm ? 14 : 16, w: 900, color: INK, align: 'center', base: 'middle' });
+        geo.push({ k: 'again', 0: cx - 80, 1: by, 2: 160, 3: sm ? 46 : 52 });
+      } else {
+        const bt = ans >= 0;
+        if (!sm) {
+          box(ctx, 60, 56, 501, 150, { bg: '#fff', col: INK });
+          label(ctx, 'ÖZELLİK', 310.5, 86, { size: 11.5, w: 900, color: COL.muted, align: 'center' });
+          wrapText(ctx, q[0], 310.5, 130, 461, 26, { size: 20, w: 900, color: INK, align: 'center' });
+        } else {
+          box(ctx, 14, 40, 271, 110, { bg: '#fff', col: INK });
+          label(ctx, 'ÖZELLİK', 149.5, 64, { size: 10, w: 900, color: COL.muted, align: 'center' });
+          wrapText(ctx, q[0], 149.5, 94, 247, 19, { size: 15.5, w: 900, color: INK, align: 'center' });
+        }
+        [0, 1].forEach(c => {
+          const x = sm ? (c ? 155 : 14) : (c ? 336 : 55), y = sm ? 164 : 244, w = sm ? 130 : 230, h = sm ? 44 : 52, isAns = ans === c, isRight = q[1] === c;
+          rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = !bt ? (c ? CIF : TEK) : isRight ? COL.ok : isAns ? '#ffc9c9' : '#e9ecef'; ctx.fill();
+          ctx.strokeStyle = bt && isAns ? (isRight ? '#1e6f2e' : COL.bad) : INK; ctx.lineWidth = bt && isAns ? 4 : 2.5; ctx.stroke();
+          label(ctx, sm ? NMS[c] : NM[c], x + w / 2, y + h / 2 + 0.5, { size: sm ? 13 : 17, w: 900, color: !bt || isRight ? '#fff' : INK, align: 'center', base: 'middle' });
+          geo.push({ k: 'btn', c, 0: x, 1: y, 2: w, 3: h });
+        });
+        if (bt) {
+          const fy = sm ? 224 : 314, fh = sm ? 96 : 70;
+          box(ctx, sm ? 14 : 60, fy, sm ? 271 : 501, fh, { bg: '#fff', col: INK });
+          wrapText(ctx, (ans === q[1] ? 'Doğru. ' : 'Yanlış. ') + q[2], sm ? 149.5 : 310.5, fy + (sm ? 26 : 28), sm ? 247 : 461, sm ? 15 : 17, { size: sm ? 10.5 : 13, w: 700, color: INK, align: 'center' });
+          const ny = sm ? 352 : 404;
+          pillFit(ctx, qi === Q.length - 1 ? 'SONUCU GÖR →' : 'SONRAKİ →', sm ? 149.5 : 310, ny, 200, { bg: '#ffe066', color: INK, border: INK, size: sm ? 11.5 : 12.5 });
+          geo.push({ k: 'next', 0: (sm ? 149.5 : 310) - 100, 1: ny - 13, 2: 200, 3: 26 });
+        } else label(ctx, 'bu özellik hangi grupta?', sm ? 149.5 : 310, sm ? 236 : 340, { size: sm ? 10.5 : 12, w: 800, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+
+/* =====================================================================
+   OYUNLAR
+   ===================================================================== */
+/* eşleştirme: tanım → kavram */
+(() => {
+      const PAIRS = [
+  [
+    "Kütikula",
+    "Epidermisin salgıladığı kütinden oluşan, su kaybını engelleyen apolar mumsu katman."
+  ],
+  [
+    "Metagenez",
+    "Eşeyli ve eşeysiz üremenin birbirini takip etmesi (döl almaşı)."
+  ],
+  [
+    "Nasti",
+    "Uyarıcının yönünden bağımsız olan ırganım hareketi."
+  ],
+  [
+    "Tropizma",
+    "Uyarıcının yönüne bağlı yönelim hareketi."
+  ],
+  [
+    "Kambiyum",
+    "Enine büyümeyi sağlayan doku; açık tohumlularda ve çift çeneklilerde bulunur."
+  ],
+  [
+    "Kozalak",
+    "Açık tohumluların tohumlarını açıkta taşıyan yapısı; çiçek değildir."
+  ],
+  [
+    "Sürgün",
+    "Toprak üstü sistemleri oluşturan yapı."
+  ],
+  [
+    "Damarsız tohumsuz",
+    "Gerçek kökü, gövdesi ve yaprağı olmayan bitki grubu (kara yosunu, ciğer otu)."
+  ]
+];;
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1971c2', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-ortak", "sc-kutikula", "sc-hareket", "sc-grup", "sc-acik", "sc-cekirdek"];
+  const SCENE_AD = ["1 · Bütün bitkilerde mi?", "2 · Kütikula ve ortama uyum", "3 · İki tür hareket", "4 · Bitki grupları", "5 · Açık tohumlular", "6 · Tek mi, çift çenekli mi?"];
+  const QS = [
+  [
+    "Bitkilerin tamamı çok hücrelidir; tek hücreli üyesi bulunmaz.",
+    1,
+    "İfade doğru. Bitkiler aleminin tamamı çok hücrelidir.",
+    0
+  ],
+  [
+    "Dünyadaki bütün bitkiler fotosentez yapar.",
+    0,
+    "İfade yanlış. Bazı türleri parazittir ve fotosentez yapamayabilir.",
+    0
+  ],
+  [
+    "Bazı bitkilerde tohum ve meyve oluşur.",
+    1,
+    "İfade doğru. Tohum ve meyve yalnız tohumlu bitkilerde görülür; ortak özellik değildir.",
+    0
+  ],
+  [
+    "Bitkilerde toprak üstü sistemlere kök, toprak altına sürgün denir.",
+    0,
+    "İfade yanlış. Toprak üstü sistemler sürgün, toprak altı köktür.",
+    0
+  ],
+  [
+    "Kütikula, epidermisin salgıladığı mumsu katmandır ve su kaybını engeller.",
+    1,
+    "İfade doğru. Kütin denen apolar, mumsu maddeden oluşur.",
+    1
+  ],
+  [
+    "Kütikula polar yapılıdır ve suyu kolayca geçirir.",
+    0,
+    "İfade yanlış. Kütikula apolar ve mumsudur; su kaybını engeller.",
+    1
+  ],
+  [
+    "Kurak bölge bitkilerinde yapraklar diken şeklini alabilir, gövde su depolayabilir.",
+    1,
+    "İfade doğru. Bu, bitkilerin bulundukları ortama uyumudur.",
+    1
+  ],
+  [
+    "Tropizma, uyarıcının yönünden bağımsız olan hareket türüdür.",
+    0,
+    "İfade yanlış. Tropizmada uyarıcının yönü belirleyicidir; yönün önemsiz olduğu hareket ırganımdır (nasti).",
+    2
+  ],
+  [
+    "Bitkilerde ırganım (nasti) ve tropizma olmak üzere iki tür hareket görülür.",
+    1,
+    "İfade doğru. Nasti ırganım, tropizma yönelim hareketidir.",
+    2
+  ],
+  [
+    "Kara yosunu ve ciğer otunda gerçek kök, gövde ve yaprak bulunur.",
+    0,
+    "İfade yanlış. Bunlar damarsız tohumsuz bitkilerdir; gerçek kök, gövde, yaprak yoktur.",
+    3
+  ],
+  [
+    "Tohumsuz bitkiler metagenezle ürer ve spor oluşturur.",
+    1,
+    "İfade doğru. Metagenez (döl almaşı), eşeyli ve eşeysiz üremenin birbirini takip etmesidir.",
+    3
+  ],
+  [
+    "Açık tohumluların tamamı otsu formdadır.",
+    0,
+    "İfade yanlış. Açık tohumluların tamamı odunsudur; otsu formu yoktur.",
+    4
+  ],
+  [
+    "Kozalak bir çiçek değildir.",
+    1,
+    "İfade doğru. Kozalak, açık tohumluların tohumlarını taşıyan yapısıdır.",
+    4
+  ],
+  [
+    "Tek çeneklilerde kambiyum bulunduğu için iletim demetleri düzenli dağılır.",
+    0,
+    "İfade yanlış. Tek çeneklilerde kambiyum yoktur; bu yüzden iletim demetleri dağınıktır (kapalı iletim).",
+    5
+  ],
+  [
+    "Çift çeneklilerde kazık kök ve ağsı damarlanma görülür.",
+    1,
+    "İfade doğru. Ayrıca yaprak sapı ve kambiyum bulunur; iletim açıktır.",
+    5
+  ],
+  [
+    "Kapalı tohumluların tamamında kambiyum bulunur.",
+    0,
+    "İfade yanlış. Kapalı tohumluların bazılarında kambiyum var, bazılarında yoktur.",
+    5
+  ]
+];;
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Bitkiler konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
