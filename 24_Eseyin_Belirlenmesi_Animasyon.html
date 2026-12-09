@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a61e4d">
+<title>Eşeyin Belirlenmesi — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fff5f9; --card:#fff; --accent:#a61e4d; --accent-dk:#86133d; --tint:#fcc2d7; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#fbd0dd 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(255,245,249,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(44px,10.5vw,118px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #f7a8c4; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #f7b8cd;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#f7b8cd; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #ffe3cc; }
+.card.life p b.bag { color:#d9480f; }
+.card.exam { background:#fdeef4; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#fdeef4; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#fdeef4; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#fdeef4; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #f9d3e0; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #f9d3e0; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#fcc2d7; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · KALITIM 4 · EŞEYİN BELİRLENMESİ</span>
+  <h1>EŞEYİN<em>BELİRLENMESİ</em></h1>
+  <p class="lead">Eşeyi <b>kromozomlar</b> belirler; X ve Y kromozomları tam homolog değildir.</p>
+  <canvas class="sim" aria-label="Anne XX ve baba XY kromozomludur; her tıklamada babanın X ya da Y gametiyle kız ya da erkek bir çocuk oluşur"></canvas>
+  <p class="hint">Tuvale tıkla: yeni bir çocuk oluştur (babanın verdiği kromozom eşeyi belirler)</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-esey">
+  <div class="head"><span class="num">1</span><h2>Eşey nasıl belirlenir?</h2>
+    <p class="sub">Genotipik eşeyi kromozom çeşidi ya da sayısı, fenotipik eşeyi çevre belirler.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="İnsan, kuş, çekirge ve arıda dişi ile erkeğin eşey kromozomları; ayrıca deniz solucanında yumurtanın kalacağı yere göre eşeyin oluşması"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="tip"><button data-v="gen" class="on">Genotipik (kromozom)</button><button data-v="fen">Fenotipik (çevre)</button></div></label>
+      <label data-hc>Canlı <div class="seg" data-ctl="canli"><button data-v="insan" class="on">İnsan</button><button data-v="kus">Kuş</button><button data-v="cekirge">Çekirge</button><button data-v="ari">Arı</button></div></label>
+      <label data-hy hidden>Yumurtalar <div class="seg" data-ctl="yer"><button data-v="serbest" class="on">Serbest</button><button data-v="uzerinde">Dişinin üzerinde</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bir kovandaki erkek arıların babası yoktur. Peki bir arının eşeyini ne belirler?</b>
+        Erkek arı döllenmemiş yumurtadan gelişir ve tek kromozom takımı (n) taşır. Döllenmiş yumurta iki takım (2n) alır ve dişi olur.
+        Yani arıda eşeyi kromozom sayısı belirler. İnsan, kuş ve bazı böceklerde de eşeyi kromozomların çeşidi belirler.
+        <b class="bag">Genotipik eşey: kromozom çeşidi ya da sayısı. Fenotipik eşey: çevre faktörleri.</b></p></div>
+    <div class="check" data-yes="Doğru. Arılarda 2n kromozomlu birey dişi, n kromozomlu (döllenmemiş yumurtadan gelen) birey erkektir: eşeyi kromozom sayısı belirler." data-no="Arılarda eşeyi kromozom sayısı belirler: 2n dişi, n erkek. Yumurtanın nerede kaldığının eşeyi belirlemesi ise deniz solucanı Bonellia’da görülen fenotipik eşey belirlenmesidir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir arının eşeyini ne belirler?</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Kromozom sayısı: 2n dişi, n erkek</button>
+        <button data-l="B">Yumurtanın döşendiği mevsimin sıcaklığı</button>
+        <button data-l="C">Yumurtanın anne tarafından tutulup tutulmaması</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Genotipik eşey:</b> kromozom <b>çeşidi ya da sayısı</b>. İnsan dişi <b>XX</b>, erkek <b>XY</b> · Kuş erkek <b>ZZ</b>, dişi <b>ZW</b> ·
+        Bazı böcekler (çekirge) erkek <b>tek X</b>, dişi <b>XX</b> · Arı <b>2n dişi, n erkek</b>.
+        <b>Fenotipik eşey:</b> <b>çevre</b> etki eder (<i>Bonellia viridis</i>: yumurtalar serbestse dişi, dişinin üzerinde kalırsa erkek).</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-bolge">
+  <div class="head"><span class="num">2</span><h2>X ve Y kromozomunun üç bölgesi</h2>
+    <p class="sub">X ve Y birbirinin tam homoloğu değildir: hem homolog hem homolog olmayan bölgeleri vardır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="X ve Y kromozomları üzerinde X'e bağlı kalıtım, Y'ye bağlı kalıtım ve homolog kısım bölgeleri; SRY geni"></canvas></div>
+    <div class="ctl">
+      <label>Bölge <div class="seg" data-ctl="bolge"><button data-v="x" class="on">1 · X’e bağlı</button><button data-v="y">2 · Y’ye bağlı</button><button data-v="h">3 · Homolog</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kulak memesi kıllı bir babanın oğulları da kıllı, kızları değil. Sınav sorularındaki bu örnek hangi bölgeyle açıklanır?</b>
+        Özellik, Y’nin X ile homolog olmayan kısmında taşınıyor kabul edilir. Y’yi yalnız erkekler taşır ve baba onu tüm oğullarına verir; kızları babadan X alır.
+        Bu yüzden özellik her kuşakta, tüm erkeklerde görünür; baskın ya da çekinik olduğuna bakılmaz. (Gerçekte kalıtımı daha karmaşıktır; TYT’de Y’ye bağlı kalıtım örneği olarak böyle kullanılır.)
+        <b class="bag">Y’nin homolog olmayan kısmı = Y’ye bağlı kalıtım: yalnız erkeklerde, babadan tüm oğullara.</b></p></div>
+    <div class="check" data-yes="Doğru. SRY geni, Y kromozomunun X ile homolog olmayan kısmındadır; bu yüzden eşeyi baba belirler." data-no="SRY geni (eşeyi belirleyen bölge) Y kromozomunun X ile homolog olmayan kısmındadır: Y’ye bağlı kalıtım bölgesi.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">SRY geni (eşeyi belirleyen bölge) nerededir?</p>
+      <div class="opts">
+        <button data-l="A">X kromozomunun Y ile homolog olmayan kısmında</button>
+        <button data-l="B" data-ok>Y kromozomunun X ile homolog olmayan kısmında</button>
+        <button data-l="C">X ile Y’nin homolog kısmında</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>X’in Y ile homolog olmayan kısmı → <b>X’e bağlı kalıtım</b>. Y’nin X ile homolog olmayan kısmı → <b>Y’ye bağlı kalıtım</b> (<b>SRY</b> geni: eşeyi belirleyen bölge).
+        Homolog kısım → buradaki özellik erkek ve dişide <b>eşit</b> kabul edilir. X, Y’den <b>daha büyüktür</b>; tam homolog değillerdir.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-xr">
+  <div class="head"><span class="num">3</span><h2>X’e bağlı çekinik: erkek taşıyıcı olmaz</h2>
+    <p class="sub">Erkek tek X taşır: ya hastadır ya sağlamdır. Kadın hastadır, sağlamdır ya da taşıyıcıdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="X kromozomunda çekinik taşınan bir hastalıkta kadının üç (sağlam, taşıyıcı, hasta) ve erkeğin iki (sağlam, hasta) olası genotipi"></canvas></div>
+    <div class="ctl">
+      <label>Eşey <div class="seg" data-ctl="cins"><button data-v="k" class="on">Kadın</button><button data-v="e">Erkek</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kırmızı-yeşil renk körlüğü neden erkeklerde kadınlardan çok daha sık görülür?</b>
+        Renk körlüğü geni X kromozomundadır ve çekiniktir. Erkek tek X taşır; o X’te gen varsa hastalık ortaya çıkar.
+        Kadın iki X taşır; sağlam bir X çekinik geni gizler ve kadın taşıyıcı olur. Bu yüzden hastalık erkeklerin yaklaşık %8’inde,
+        kadınların %0,5’inden azında görülür.
+        <b class="bag">Erkekte 2 olası genotipten 1’i, kadında 3 olası genotipten yalnız 1’i hasta.</b></p></div>
+    <div class="check" data-yes="Doğru. Erkek tek X taşır; o X’te çekinik gen varsa hastadır, yoksa sağlamdır. Taşıyıcı olamaz." data-no="Erkek tek X taşır: o X’te çekinik gen varsa hastadır, yoksa sağlamdır. Taşıyıcı olmak için ikinci bir X gerekir; bu yüzden erkek taşıyıcı olamaz.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">X’e bağlı çekinik bir hastalıkta erkek birey “taşıyıcı” olabilir mi?</p>
+      <div class="opts">
+        <button data-l="A">Evet; heterozigot olur ama hastalanmaz</button>
+        <button data-l="B" data-ok>Hayır; tek X’inde gen varsa hastadır</button>
+        <button data-l="C">Evet; ama yalnız geni babasından aldıysa</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>X üzerinde çekinik: <b>hemofili</b>, <b>kırmızı-yeşil renk körlüğü</b>. Kadın: X<sup>R</sup>X<sup>R</sup> sağlam, X<sup>R</sup>X<sup>r</sup> taşıyıcı,
+        X<sup>r</sup>X<sup>r</sup> hasta. Erkek: X<sup>R</sup>Y sağlam, X<sup>r</sup>Y hasta; <b>taşıyıcı olmaz</b>.
+        Hocanın oranı: erkekte hastalık olasılığı <b>1/2</b>, kadında <b>1/3</b> → erkeklerde daha sık.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-cap">
+  <div class="head"><span class="num">4</span><h2>X’e bağlı çekinikte dört çaprazlama</h2>
+    <p class="sub">Soyağacı çıkarımlarının kaynağı: annede varsa oğullarda var; kızda varsa baba da var.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="X kromozomunda çekinik taşınan bir hastalık için anne ve baba genotiplerine göre Punnett karesi"></canvas></div>
+    <div class="ctl">
+      <label>Çaprazlama <div class="seg" data-ctl="cap"><button data-v="c1" class="on">Taşıyıcı × sağlam</button><button data-v="c2">Taşıyıcı × hasta</button><button data-v="c3">Hasta anne × sağlam</button><button data-v="c4">Sağlam × hasta baba</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Avrupa kraliyet ailelerinde hemofiliye “kraliyet hastalığı” denirdi. Gen nasıl kraldan krala değil, kraliçeden torunlara geçti?</b>
+        Kraliçe Victoria hemofili genini taşıyordu: bizzat hasta değildi ama oğlu Leopold hastaydı. Kızlarından bazıları da taşıyıcıydı ve
+        evlilikleriyle gen Rus ve İspanyol kraliyet ailelerine taşındı. Gen X kromozomunda çekinik olduğu için hastalık, taşıyıcı kadınların oğullarında ortaya çıktı.
+        <b class="bag">Taşıyıcı annenin oğullarının yarısı hasta, kızlarının yarısı taşıyıcı olur.</b></p></div>
+    <div class="check" data-yes="Doğru. Hasta anne (iki çekinik X) oğullarına çekinik X’ten başka bir şey veremez; oğulların tamamı hastadır." data-no="Erkek çocuğun tek X’i annesinden gelir. Hasta anne iki çekinik X taşıdığı için oğullarının tamamı hastadır; kızları ise babalarından sağlam X alarak taşıyıcı olur.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Hasta bir anne ile sağlam bir babadan doğacak erkek çocuklar nasıl olur?</p>
+      <div class="opts">
+        <button data-l="A">Yarısı hasta, yarısı sağlam</button>
+        <button data-l="B" data-ok>Tamamı hasta</button>
+        <button data-l="C">Tamamı taşıyıcı</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Taşıyıcı anne × sağlam baba: <b>oğulların yarısı hasta</b>, kızlar sağlam (yarısı taşıyıcı). Hasta anne × sağlam baba: <b>tüm oğullar hasta</b>, kızlar taşıyıcı.
+        Sağlam anne × hasta baba: <b>kimse hasta değil</b>, kızlar taşıyıcı. Taşıyıcı anne × hasta baba: oğulların ve kızların <b>yarısı</b> hasta.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-y">
+  <div class="head"><span class="num">5</span><h2>Y’ye bağlı kalıtım: Y hattını izle</h2>
+    <p class="sub">Y’yi yalnız erkekler taşır; baba onu tüm oğullarına verir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Üç kuşaklı bir soyağacında Y kromozomunun dededen babaya ve oğullara geçişi"></canvas></div>
+    <div class="ctl">
+      <label>Göster <div class="seg" data-ctl="sec"><button data-v="hat" class="on">Y hattı</button><button data-v="anne">Y almayanlar</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Soyadın amcalarda da var, dayında yok. Y kromozomu neden aynı yolu izler?</b>
+        Soyadı babadan çocuklara geçer; anne tarafındaki akrabalar farklı bir soyadı taşır. Y kromozomu da tıpkı soyadı gibidir: dede → baba → oğullar.
+        Amca da aynı Y’yi taşır, çünkü aynı babadan gelir. Dayın ise anne tarafından akrabadır; onun Y’si seninkinin aynası olamaz.
+        <b class="bag">Y’ye bağlı özellik babada varsa dede ve amcalarda da vardır; dayın hakkında karar verilemez.</b></p></div>
+    <div class="check" data-yes="Doğru. Oğullar babadan Y alır ve hepsi etkilenir; kızlar babadan X alır, etkilenmez." data-no="Baba oğullarına Y’yi, kızlara X’i verir. Y’ye bağlı bir özellik bu yüzden tüm oğullarda görünür, kızlarda hiç görünmez.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Y’ye bağlı bir özelliği taşıyan babanın çocukları nasıl olur?</p>
+      <div class="opts">
+        <button data-l="A">Oğullarının ve kızlarının yarısı etkilenir</button>
+        <button data-l="B">Tamamı etkilenir</button>
+        <button data-l="C" data-ok>Tüm oğulları etkilenir, kızları etkilenmez</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Y’ye bağlı kalıtım: <b>yalnız erkeklerde</b> görünür; <b>baskın / çekinikliğine bakılmaz</b>. BABA → <b>tüm oğullar</b>.
+        Babada varsa <b>dede ve amcalarda</b> da vardır. <b>Dayın</b> anne tarafı: hakkında karar verilemez. Soruda mutasyon belirtilmedikçe mutasyon varsayılmaz.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-soya">
+  <div class="head"><span class="num">6</span><h2>Soyağacı dedektörü: hangi kalıtım tipi olabilir?</h2>
+    <p class="sub">Kopyaların peşine düş: hastanın alellerini anne ve babasında ara.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Seçilen soyağacının seçilen kalıtım tipiyle uyumlu olup olmadığını genotiplerle gösteren çözücü"></canvas></div>
+    <div class="ctl">
+      <label>Soyağacı <div class="seg" data-ctl="soy"><button data-v="A" class="on">A</button><button data-v="B">B</button><button data-v="C">C</button><button data-v="D">D</button><button data-v="E">E</button><button data-v="F">F</button></div></label>
+      <label>Kalıtım <div class="seg wrap" data-ctl="tip"><button data-v="ar" class="on">Otozomal çekinik</button><button data-v="ad">Otozomal baskın</button><button data-v="xr">X’e bağlı çekinik</button><button data-v="xd">X’e bağlı baskın</button><button data-v="y">Y’ye bağlı</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Ailesinde hemofili olan bir çift genetik danışmana gidiyor. Danışman tek bir soyağacına bakıp ne söyleyebilir?</b>
+        Soyağacında hasta bir kız varsa ve babası sağlıysa hastalık X’e bağlı çekinik olamaz; çünkü kızın X’lerinden biri mutlaka babasından gelir.
+        Sağlam anne-babanın hastalıklı çocuğu varsa hastalık otozomal baskın olamaz; çünkü baskın geni çocuğa bir ebeveynin vermesi gerekirdi.
+        <b class="bag">Soyağacındaki tek bir birey bile bir kalıtım tipini eleyebilir.</b></p></div>
+    <div class="check" data-yes="Doğru. Baskın geni taşıyan hasta çocuğun, o geni en az bir ebeveynden almış olması gerekirdi; anne ve baba sağlam." data-no="Otozomal baskında hasta olmak için en az bir baskın alel gerekir ve bu alel bir ebeveynden gelir. Sağlam anne-babanın böyle çocuğu olamaz (mutasyon yoksa).">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Sağlam anne ve sağlam babanın, otozomal baskın bir hastalığı olan çocuğu olabilir mi? (mutasyon yok)</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Olamaz; baskın geni en az bir ebeveynden almalıydı</button>
+        <button data-l="B">Olur; anne ve baba taşıyıcıdır</button>
+        <button data-l="C">Olur; ama yalnız kız çocuklarında</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>X’e bağlı çekinik olamaz:</b> hasta kız + sağlam baba · hasta anne + sağlam oğul. <b>Otozomal çekinik olamaz:</b> hasta anne + hasta baba → sağlam çocuk.
+        <b>Otozomal baskın olamaz:</b> sağlam anne-baba → hasta çocuk. <b>X’e bağlı baskın olamaz:</b> hasta baba → sağlam kız · sağlam anne → hasta oğul.
+        <b>Y’ye bağlı olamaz:</b> hasta kadın · sağlam baba → hasta oğul · hasta baba → sağlam oğul.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tablolar</h2>
+    <p class="sub">Eşeyin Belirlenmesi videosunun kuralları ve soyağacı çıkarımları üç tabloda.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Eşey belirlenmesi</h3>
+      <table>
+        <tr><th>Canlı</th><th>Dişi</th><th>Erkek</th></tr>
+        <tr><td>İnsan</td><td>XX</td><td>XY</td></tr>
+        <tr><td>Kuş</td><td>ZW</td><td>ZZ</td></tr>
+        <tr><td>Çekirge (bazı böcekler)</td><td>XX</td><td>Tek X</td></tr>
+        <tr><td>Arı (partenogenez)</td><td>2n</td><td>n</td></tr>
+      </table>
+      <p>Genotipik eşey: kromozom çeşidi ya da sayısı. Fenotipik eşey: çevre (Bonellia: yumurtalar serbestse dişi, dişinin üzerinde kalırsa erkek).</p></div>
+    <div class="tbl"><h3>X ve Y’nin bölgeleri</h3>
+      <table>
+        <tr><th>Bölge</th><th>Adı</th><th>Özellik</th></tr>
+        <tr><td>X’in Y ile homolog olmayan kısmı</td><td>X’e bağlı kalıtım</td><td>Her iki eşeyde; çekinikse erkeklerde daha sık (hemofili, renk körlüğü)</td></tr>
+        <tr><td>Y’nin X ile homolog olmayan kısmı</td><td>Y’ye bağlı kalıtım</td><td>Yalnız erkeklerde; babadan tüm oğullara (SRY geni)</td></tr>
+        <tr><td>X ile Y’nin homolog kısmı</td><td>—</td><td>Özellik erkek ve dişide eşit kabul edilir</td></tr>
+      </table>
+      <p>Cinsiyeti babanın verdiği gonozom belirler: X verirse kız, Y verirse erkek.</p></div>
+    <div class="tbl"><h3>Soyağacında çıkarımlar</h3>
+      <table>
+        <tr><th>Görülen durum</th><th>Sonuç</th></tr>
+        <tr><td>Hasta kız, baba sağlam</td><td>X’e bağlı çekinik olamaz</td></tr>
+        <tr><td>Hasta anne, oğul sağlam</td><td>X’e bağlı çekinik olamaz</td></tr>
+        <tr><td>Hasta anne + hasta baba, çocuk sağlam</td><td>Otozomal çekinik olamaz</td></tr>
+        <tr><td>Sağlam anne + sağlam baba, çocuk hasta</td><td>Otozomal baskın olamaz</td></tr>
+        <tr><td>Hasta baba, oğul hasta, anne sağlam</td><td>X’e bağlı baskın olamaz</td></tr>
+        <tr><td>Kadın hasta</td><td>Y’ye bağlı olamaz</td></tr>
+      </table>
+      <p>Erkek: ya hasta ya sağlam. Kadın: hasta, sağlam ya da taşıyıcı. X’e bağlı çekinik: annede varsa erkek çocuklarda, kızda varsa babada var.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Eşeyin Belirlenmesi · TYT Biyoloji · Dr. Biyoloji Eşeyin Belirlenmesi X ve Y Kromozomları videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Eşeyin Belirlenmesi — çekirdek yardımcılar, çizim birimleri ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#a61e4d', ACC_DK = '#86133d';
+/* kromozom renkleri: X mor, Y sarı, kuşlarda Z yeşil / W pembe */
+const COL_X = '#845ef7', COL_Y = '#f59f00', COL_Z = '#0ca678', COL_W = '#e64980';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- üst simgeli gen yazımı: "X^R X^r" (^ sonrası karakter üst simge) ---- */
+function geneParts(s) {
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '^') { i++; out.push({ t: s[i] || '', sup: true }); } else out.push({ t: s[i], sup: false });
+  }
+  return out;
+}
+function geneWidth(ctx, s, size, w) {
+  return geneParts(s).reduce((a, p) => { ctx.font = `${w} ${p.sup ? size * 0.62 : size}px ${FONT}`; return a + ctx.measureText(p.t).width; }, 0);
+}
+function geneLabel(ctx, s, x, y, o = {}) {
+  const size = o.size || 13, w = o.w || 800, total = geneWidth(ctx, s, size, w);
+  let px = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
+  ctx.fillStyle = o.color || INK; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  geneParts(s).forEach(p => {
+    ctx.font = `${w} ${p.sup ? size * 0.62 : size}px ${FONT}`;
+    ctx.fillText(p.t, px, p.sup ? y - size * 0.42 : y);
+    px += ctx.measureText(p.t).width;
+  });
+  return total;
+}
+/* üst simgeli etiket (tuval içine oturur) */
+function gpill(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4;
+  let size = o.size || 13;
+  let tw = geneWidth(ctx, s, size, 900) + 18;
+  while (tw > W - 8 && size > 6.5) { size -= 0.5; tw = geneWidth(ctx, s, size, 900) + 18; }
+  const h = size + 12, cx = clamp(x, tw / 2 + 5, W - tw / 2 - 5);
+  rr(ctx, cx - tw / 2, y - h / 2, tw, h, h / 2);
+  ctx.fillStyle = o.bg || INK; ctx.fill();
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  geneLabel(ctx, s, cx, y + size * 0.36, { size, w: 900, color: o.color || '#fff', align: 'center' });
+  return tw;
+}
+
+/* ---- çizim birimleri: kromozom, birey ---- */
+function xShape(ctx, x, y, h, col) {
+  const hw = h * 0.26, lw = Math.max(3.5, h * 0.17);
+  const draw = (c, w) => {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - hw, y - h / 2); ctx.lineTo(x + hw, y + h / 2);
+    ctx.moveTo(x + hw, y - h / 2); ctx.lineTo(x - hw, y + h / 2); ctx.stroke();
+  };
+  draw(INK, lw + 3); draw(col, lw);
+}
+function yShape(ctx, x, y, h, col) {
+  const hw = h * 0.3, lw = Math.max(3.5, h * 0.17), my = y - h / 2 + h * 0.48;
+  const draw = (c, w) => {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - hw, y - h / 2); ctx.lineTo(x, my); ctx.lineTo(x + hw, y - h / 2);
+    ctx.moveTo(x, my); ctx.lineTo(x, y + h / 2); ctx.stroke();
+  };
+  draw(INK, lw + 3); draw(col, lw);
+}
+/* soyağacı sembolü: □ erkek, ○ dişi; st = ok (sağlam) | car (taşıyıcı) | aff (hasta) */
+function person(ctx, x, y, r, sex, st, o = {}) {
+  if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = o.ringW || 3.5; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, TAU); ctx.stroke(); }
+  const bg = st === 'aff' ? INK : (sex === 'F' ? '#fcc2d7' : '#a5d8ff');
+  if (sex === 'F') { dot(ctx, x, y, r, bg); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+  else box(ctx, x - r, y - r, 2 * r, 2 * r, { bg, col: INK, lw: 2.2, r: Math.max(4, r * 0.22) });
+  if (st === 'car') dot(ctx, x, y, r * 0.28, INK);
+}
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* ---- açılış: eşeyi babanın gameti belirler ---- */
+scene('sc-hero', st => {
+  let kids = ['F', 'M', 'M', 'F'], fly = null;
+  const smOf = () => !!(st.g && st.g.w < 440);
+  const cap = () => (smOf() ? 6 : 8);
+  const slot = i => (smOf() ? [68 + (i % 3) * 102, 124 + Math.floor(i / 3) * 52] : [476 + (i % 4) * 128, 114 + Math.floor(i / 4) * 98]);
+  onClick(st, () => { if (fly) return; if (kids.length >= cap()) kids = []; fly = { t: 0, s: Math.random() < 0.5 ? 'F' : 'M' }; });
+  st.update = dt => { if (!fly) return; fly.t += dt / 0.7; if (fly.t >= 1) { kids.push(fly.s); fly = null; } };
+  const fig = (ctx, x, y, s, r, hh, dy) => {
+    person(ctx, x, y, r, s, 'ok');
+    if (s === 'F') { xShape(ctx, x - hh * 0.6, y + dy, hh, COL_X); xShape(ctx, x + hh * 0.6, y + dy, hh, COL_X); }
+    else { xShape(ctx, x - hh * 0.55, y + dy, hh, COL_X); yShape(ctx, x + hh * 0.62, y + dy + 2, hh * 0.75, COL_Y); }
+  };
+  st.draw = g => {
+    g.ctx.clearRect(0, 0, g.w, g.h);
+    const sm = g.w < 440, lay = fit(g, sm ? 340 : 960, sm ? 250 : 320), ctx = g.ctx;
+    ctx.translate(0, Math.max(0, (lay.h - (sm ? 250 : 320)) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const nf = kids.filter(k => k === 'F').length, nm = kids.length - nf, sc = `${nf} : ${nm}`;
+    if (!sm) {
+      box(ctx, 20, 30, 250, 250, { bg: '#fffafc', col: INK, lw: 2.2, r: 22 });
+      label(ctx, 'EBEVEYNLER', 145, 58, { size: 11.5, w: 900, color: COL.muted, align: 'center' });
+      person(ctx, 90, 112, 24, 'F', 'ok');
+      xShape(ctx, 74, 192, 40, COL_X); xShape(ctx, 106, 192, 40, COL_X);
+      label(ctx, 'anne · XX', 90, 244, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, '×', 145, 113, { size: 26, w: 900, color: INK, align: 'center', base: 'middle' });
+      person(ctx, 200, 112, 24, 'M', 'ok');
+      xShape(ctx, 186, 192, 40, COL_X); yShape(ctx, 216, 197, 30, COL_Y);
+      label(ctx, 'baba · XY', 200, 244, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+      arrow(ctx, 284, 155, 384, 155, ACC, 3);
+      pillIn(ctx, 'babadan: X ya da Y', 334, 126, { bg: ACC, size: 10, border: INK, w: lay.w });
+      box(ctx, 396, 30, 544, 250, { bg: '#fffafc', col: INK, lw: 2.2, r: 22 });
+      label(ctx, 'ÇOCUKLAR', 668, 58, { size: 11.5, w: 900, color: COL.muted, align: 'center' });
+      kids.forEach((s, i) => { const p = slot(i); fig(ctx, p[0], p[1] - 12, s, 20, 24, 32); label(ctx, s === 'F' ? 'kız' : 'erkek', p[0], p[1] + 50, { size: 11, w: 800, color: COL.muted, align: 'center' }); });
+      pillIn(ctx, `kız : erkek  →  ${sc}   (beklenen 1 : 1)`, 668, 306, { bg: INK, size: 12, border: INK, w: lay.w });
+    } else {
+      person(ctx, 44, 40, 15, 'F', 'ok'); xShape(ctx, 35, 70, 16, COL_X); xShape(ctx, 53, 70, 16, COL_X);
+      label(ctx, 'anne', 44, 94, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, '×', 82, 41, { size: 18, w: 900, color: INK, align: 'center', base: 'middle' });
+      person(ctx, 120, 40, 15, 'M', 'ok'); xShape(ctx, 113, 70, 16, COL_X); yShape(ctx, 129, 72, 12, COL_Y);
+      label(ctx, 'baba', 120, 94, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+      arrow(ctx, 146, 40, 182, 40, ACC, 3);
+      pillIn(ctx, 'X ya da Y', 252, 40, { bg: ACC, size: 10, border: INK, w: lay.w });
+      label(ctx, 'babadan gelen', 252, 16, { size: 9, w: 800, color: COL.muted, align: 'center' });
+      box(ctx, 14, 98, 312, 116, { bg: '#fffafc', col: INK, lw: 2.2, r: 18 });
+      kids.forEach((s, i) => { const p = slot(i); fig(ctx, p[0], p[1] - 10, s, 13, 15, 26); });
+      pillIn(ctx, `kız : erkek  →  ${sc}`, 170, 232, { bg: INK, size: 10.5, border: INK, w: lay.w });
+    }
+    if (fly) {
+      const u = ease(fly.t), d = slot(kids.length), s0 = sm ? [120, 40] : [200, 112];
+      at(ctx, lerp(s0[0], d[0], u), lerp(s0[1], d[1], u) - Math.sin(u * Math.PI) * (sm ? 36 : 70), 0, back(clamp(fly.t * 1.4, 0, 1)), () => person(ctx, 0, 0, sm ? 13 : 20, fly.s, 'ok'));
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · eşey nasıl belirlenir ---- */
+scene('sc-esey', st => {
+  let tip = 'gen', canli = 'insan', yer = 'serbest';
+  const FB = {
+    insan: 'İnsan: dişi XX, erkek XY. Eşeyi kromozom çeşidi belirler.',
+    kus: 'Kuşlar: erkek ZZ, dişi ZW. Burada farklı kromozomu (W) dişi taşır.',
+    cekirge: 'Bazı böceklerde (çekirge gibi) erkek tek X taşır: dişi XX, erkek X.',
+    ari: 'Arı: 2n kromozomlu birey dişi, n kromozomlu birey erkek. Eşeyi kromozom sayısı belirler.',
+    fen: 'Serbest kalan yumurtalardan dişi, dişinin üzerinde kalanlardan erkek gelişir: eşeyi çevre belirler.',
+  };
+  /* dar ekranda tuvaldeki kısa metinler */
+  const FBS = {
+    insan: 'Dişi XX, erkek XY · eşeyi kromozom çeşidi belirler',
+    kus: 'Kuş: erkek ZZ, dişi ZW · W kromozomunu dişi taşır',
+    cekirge: 'Bazı böceklerde (çekirge): dişi XX, erkek X',
+    ari: 'Arı: 2n dişi, n erkek · eşeyi kromozom sayısı belirler',
+    fen: 'Serbest yumurtadan dişi, dişinin üstündekinden erkek',
+  };
+  const hC = $('[data-hc]', st.el), hY = $('[data-hy]', st.el);
+  const say = () => { hC.hidden = tip !== 'gen'; hY.hidden = tip !== 'fen'; setFb(st, tip === 'gen' ? FB[canli] : FB.fen, 'good'); };
+  const setT = seg(st, 'tip', v => { tip = v; setT(tip); say(); });
+  const setC = seg(st, 'canli', v => { canli = v; setC(canli); say(); });
+  const setY = seg(st, 'yer', v => { yer = v; setY(yer); say(); });
+  setT(tip); setC(canli); setY(yer); say();
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const N = (l, s) => (small ? s : l), fs = small ? 9.5 : 11;
+    if (tip === 'gen') {
+      label(ctx, N('GENOTİPİK EŞEY · eşeyi kromozom çeşidi ya da sayısı belirler', 'GENOTİPİK EŞEY · kromozom çeşidi ya da sayısı'), w / 2, small ? 20 : 28, { size: fs, w: 900, color: COL.muted, align: 'center' });
+      const cw = small ? 132 : 240, chh = small ? 258 : 270, xL = small ? 14 : 52, xR = small ? 153 : 329, y0 = small ? 36 : 50;
+      const cL = xL + cw / 2, cR = xR + cw / 2, py = small ? 92 : 112, pr = small ? 20 : 26, cy = small ? 184 : 215, hs = small ? 44 : 52, dx = small ? 20 : 30;
+      box(ctx, xL, y0, cw, chh, { bg: '#fffafc', col: INK, lw: 2, r: 18 }); box(ctx, xR, y0, cw, chh, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+      label(ctx, 'DİŞİ', cL, y0 + (small ? 22 : 28), { size: fs, w: 900, color: COL.muted, align: 'center' });
+      label(ctx, 'ERKEK', cR, y0 + (small ? 22 : 28), { size: fs, w: 900, color: COL.muted, align: 'center' });
+      person(ctx, cL, py, pr, 'F', 'ok'); person(ctx, cR, py, pr, 'M', 'ok');
+      let gl = 'XX', gr = 'XY', nl = '', nr = '';
+      if (canli === 'ari') {
+        const rod = (x, y, hh) => { rr(ctx, x - 4, y - hh / 2, 8, hh, 4); ctx.fillStyle = COL_X; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); };
+        const rh = small ? 40 : 46, gap = small ? 11 : 17;
+        [-1, 0, 1].forEach(k => { rod(cL + k * (12 + gap) - 3, cy, rh); rod(cL + k * (12 + gap) + 3, cy, rh); });
+        [-1, 0, 1].forEach(k => rod(cR + k * (10 + gap), cy, rh));
+        gl = '2n'; gr = 'n'; nl = N('iki kromozom takımı', '2 kromozom takımı'); nr = N('tek kromozom takımı', '1 kromozom takımı');
+      } else if (canli === 'kus') {
+        xShape(ctx, cL - dx, cy, hs, COL_Z); yShape(ctx, cL + dx, cy + 5, hs * 0.77, COL_W);
+        xShape(ctx, cR - dx, cy, hs, COL_Z); xShape(ctx, cR + dx, cy, hs, COL_Z);
+        gl = 'ZW'; gr = 'ZZ'; nl = N('bir Z, bir W kromozomu', 'bir Z, bir W'); nr = N('iki Z kromozomu', 'iki Z');
+      } else if (canli === 'cekirge') {
+        xShape(ctx, cL - dx, cy, hs, COL_X); xShape(ctx, cL + dx, cy, hs, COL_X); xShape(ctx, cR - dx, cy, hs, COL_X);
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cR + dx, cy, small ? 12 : 14, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        label(ctx, 'yok', cR + dx, cy + 1, { size: small ? 8.5 : 10, w: 800, color: COL.muted, align: 'center', base: 'middle' });
+        gl = 'XX'; gr = 'X'; nl = N('iki X kromozomu', 'iki X'); nr = N('tek X kromozomu', 'tek X');
+      } else {
+        xShape(ctx, cL - dx, cy, hs, COL_X); xShape(ctx, cL + dx, cy, hs, COL_X);
+        xShape(ctx, cR - dx, cy, hs, COL_X); yShape(ctx, cR + dx, cy + 5, hs * 0.77, COL_Y);
+        gl = 'XX'; gr = 'XY'; nl = N('iki X kromozomu', 'iki X'); nr = N('bir X, bir Y kromozomu', 'bir X, bir Y');
+      }
+      const ly = small ? 236 : 276;
+      label(ctx, gl, cL, ly, { size: small ? 16 : 20, w: 900, color: INK, align: 'center' });
+      label(ctx, gr, cR, ly, { size: small ? 16 : 20, w: 900, color: INK, align: 'center' });
+      label(ctx, nl, cL, ly + (small ? 19 : 24), { size: small ? 9 : 11, w: 700, color: COL.muted, align: 'center' });
+      label(ctx, nr, cR, ly + (small ? 19 : 24), { size: small ? 9 : 11, w: 700, color: COL.muted, align: 'center' });
+      pillIn(ctx, N(FB[canli], FBS[canli]), w / 2, small ? 330 : 356, { bg: ACC, size: small ? 10.5 : 12.5, border: INK, w });
+      pillIn(ctx, N('X ve Y: eşey kromozomları (gonozom)', 'X ve Y: gonozom (eşey kromozomu)'), w / 2, small ? 364 : 392, { bg: INK, size: small ? 9.5 : 11, border: INK, w });
+    } else {
+      /* fenotipik eşey: Bonellia viridis */
+      label(ctx, N('FENOTİPİK EŞEY · eşeyi çevre faktörleri belirler', 'FENOTİPİK EŞEY · eşeyi çevre belirler'), w / 2, small ? 20 : 28, { size: fs, w: 900, color: COL.muted, align: 'center' });
+      const on = yer === 'uzerinde';
+      const P0 = small ? [150, 170] : [330, 238], P1 = small ? [110, 110] : [250, 140], P2 = small ? [60, 62] : [170, 70], P3 = small ? [26, 80] : [92, 92];
+      const bez = t => { const u = 1 - t; return [0, 1].map(i => u * u * u * P0[i] + 3 * u * u * t * P1[i] + 3 * u * t * t * P2[i] + t * t * t * P3[i]); };
+      const prob = c => { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.bezierCurveTo(P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]); ctx.stroke(); };
+      const bx = small ? 196 : 400, by = small ? 182 : 252, brx = small ? 58 : 82, bry = small ? 32 : 48;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = small ? 8 : 12; prob(INK); ctx.lineWidth = small ? 5 : 7.5; prob('#69db7c');
+      ctx.beginPath(); ctx.ellipse(bx, by, brx, bry, 0, 0, TAU); ctx.fillStyle = '#69db7c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+      for (let i = -2; i <= 2; i++) {
+        const x = bx + i * brx * 0.3, ey = bry * Math.sqrt(Math.max(0, 1 - (i * 0.3) ** 2));
+        line(ctx, x, by - ey + 3, x, by + ey - 3, 'rgba(38,34,46,.22)', 2);
+      }
+      dot(ctx, bx - brx * 0.45, by - bry * 0.3, small ? 2.8 : 3.5, INK);
+      label(ctx, small ? 'dişi Bonellia' : 'dişi Bonellia viridis', bx, small ? 136 : 326, { size: small ? 9.5 : 11.5, w: 900, color: INK, align: 'center' });
+      const egg = (x, y, r) => { dot(ctx, x, y, r, '#ffe066'); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); };
+      if (on) {
+        [0.3, 0.44, 0.58, 0.72].forEach(t => { const p = bez(t); egg(p[0], p[1] - (small ? 7 : 10), small ? 4.5 : 6); });
+        label(ctx, 'yumurtalar dişinin üzerinde', small ? 92 : 126, small ? 44 : 188, { size: small ? 9 : 10.5, w: 800, color: INK, align: 'center' });
+      } else {
+        (small ? [[22, 150], [46, 190], [20, 226], [52, 236]] : [[70, 190], [104, 232], [60, 262], [120, 182], [96, 292], [150, 252]]).forEach(p => egg(p[0], p[1], small ? 4.5 : 6));
+        label(ctx, 'serbest yumurtalar', small ? 62 : 105, small ? 270 : 326, { size: small ? 9 : 10.5, w: 800, color: INK, align: 'center' });
+      }
+      const rx = small ? 245 : 544, ry0 = small ? 226 : 70, rw = small ? 90 : 104, rh = small ? 96 : 120;
+      arrow(ctx, small ? 150 : 456, small ? 214 : 206, small ? 196 : 498, small ? 250 : 158, ACC, 3);
+      box(ctx, rx - rw / 2, ry0, rw, rh, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      label(ctx, 'SONUÇ', rx, ry0 + (small ? 22 : 26), { size: small ? 9 : 10.5, w: 900, color: COL.muted, align: 'center' });
+      person(ctx, rx, ry0 + (small ? 52 : 62), small ? 17 : 24, on ? 'M' : 'F', 'ok');
+      label(ctx, on ? 'ERKEK' : 'DİŞİ', rx, ry0 + (small ? 84 : 106), { size: small ? 11 : 13, w: 900, color: ACC_DK, align: 'center' });
+      pillIn(ctx, on ? 'Dişinin üzerinde kalan yumurtalardan ERKEK gelişir' : 'Serbest kalan yumurtalardan DİŞİ gelişir', w / 2, small ? 346 : 372, { bg: ACC, size: small ? 10.5 : 12.5, border: INK, w });
+      pillIn(ctx, 'Yumurtanın kaldığı yer (çevre) eşeyi belirler: fenotipik eşey', w / 2, small ? 380 : 404, { bg: INK, size: small ? 9.5 : 11, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · X ve Y kromozomunun bölgeleri ---- */
+scene('sc-bolge', st => {
+  let bolge = 'x';
+  const INFO = {
+    x: { t: "X’E BAĞLI KALITIM", s: ["X’in Y ile homolog olmayan kısmı (1. bölge).", "X hem erkekte hem dişide bulunduğu için buradaki özellik her iki eşeyde görülebilir.", "Çekinikse erkeklerde daha sık: hemofili, kırmızı-yeşil renk körlüğü."],
+      f: "1. bölge: X’in Y ile homolog olmayan kısmı → X’e bağlı kalıtım. Özellik iki eşeyde de görülebilir; çekinikse erkeklerde daha sık.", p: "X’e bağlı: iki eşeyde de; çekinikse erkeklerde daha sık" },
+    y: { t: "Y’YE BAĞLI KALITIM", s: ["Y’nin X ile homolog olmayan kısmı (2. bölge).", "Dişide Y yoktur: özellik yalnız erkeklerde görülür ve babadan tüm oğullara geçer.", "SRY geni (eşeyi belirleyen bölge) buradadır."],
+      f: "2. bölge: Y’nin X ile homolog olmayan kısmı → Y’ye bağlı kalıtım. Yalnız erkeklerde görülür; babadan tüm oğullara geçer. SRY geni buradadır.", p: "Y’ye bağlı: yalnız erkeklerde, babadan tüm oğullara" },
+    h: { t: "HOMOLOG KISIM", s: ["X ile Y’nin birbirine denk gelen bölümü (3. bölge).", "Burada taşınan özelliklerin erkek ve dişide eşit olduğu kabul edilir."],
+      f: "3. bölge: X ile Y’nin homolog kısmı. Burada taşınan özellikler erkek ve dişide eşit kabul edilir.", p: "Homolog kısım: özellik erkek ve dişide eşit" },
+  };
+  const setB = seg(st, 'bolge', v => { bolge = v; setB(bolge); setFb(st, INFO[bolge].f, 'good'); });
+  setB(bolge); setFb(st, INFO[bolge].f, 'good');
+  /* kromozom yerleri: x = X'in merkezi, y = Y'nin merkezi, hx/hy yükseklik, hb homolog bant */
+  const REG = s => (s ? { x: 74, y: 146, top: 34, w: 30, hx: 156, hy: 88, hb: 36 }
+    : { x: 150, y: 290, top: 64, w: 40, hx: 236, hy: 132, hb: 54 });
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420), R = REG(p.small);
+    const inR = (rx, ry, rw, rh) => p.x >= rx - 6 && p.x <= rx + rw + 6 && p.y >= ry - 6 && p.y <= ry + rh + 6;
+    let v = null;
+    if (inR(R.x - R.w / 2, R.top, R.w, R.hb) || inR(R.y - R.w / 2, R.top, R.w, R.hb)) v = 'h';
+    else if (inR(R.x - R.w / 2, R.top + R.hb, R.w, R.hx - R.hb)) v = 'x';
+    else if (inR(R.y - R.w / 2, R.top + R.hb, R.w, R.hy - R.hb)) v = 'y';
+    if (v) { bolge = v; setB(bolge); setFb(st, INFO[bolge].f, 'good'); }
+  });
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const R = REG(small), I = INFO[bolge];
+    ctx.fillStyle = 'rgba(173,181,189,.25)'; ctx.fillRect(R.x + R.w / 2, R.top, R.y - R.x - R.w, R.hb);
+    const caps = (cx, ch, cBot, hi) => {
+      const x = cx - R.w / 2;
+      ctx.save(); rr(ctx, x, R.top, R.w, ch, R.w / 2); ctx.clip();
+      ctx.fillStyle = cBot; ctx.fillRect(x, R.top, R.w, ch); ctx.fillStyle = '#ced4da'; ctx.fillRect(x, R.top, R.w, R.hb);
+      ctx.restore();
+      line(ctx, x, R.top + R.hb, x + R.w, R.top + R.hb, INK, 1.6);
+      rr(ctx, x, R.top, R.w, ch, R.w / 2); ctx.strokeStyle = hi ? ACC : INK; ctx.lineWidth = hi ? 4 : 2.4; ctx.stroke();
+    };
+    const veil = (cx, ch, part) => {
+      const x = cx - R.w / 2, top = part === 'bot' ? R.top + R.hb : R.top, hh = part === 'top' ? R.hb : part === 'bot' ? ch - R.hb : ch;
+      ctx.save(); rr(ctx, x, R.top, R.w, ch, R.w / 2); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.fillRect(x, top, R.w, hh);
+      ctx.restore();
+    };
+    caps(R.x, R.hx, COL_X, bolge === 'h' || bolge === 'x');
+    caps(R.y, R.hy, COL_Y, bolge === 'h' || bolge === 'y');
+    if (bolge === 'x') { veil(R.x, R.hx, 'top'); veil(R.y, R.hy, 'all'); }
+    if (bolge === 'y') { veil(R.y, R.hy, 'top'); veil(R.x, R.hx, 'all'); }
+    if (bolge === 'h') { veil(R.x, R.hx, 'bot'); veil(R.y, R.hy, 'bot'); }
+    label(ctx, 'X', R.x, R.top - (small ? 9 : 13), { size: small ? 15 : 19, w: 900, color: COL_X, align: 'center' });
+    label(ctx, 'Y', R.y, R.top - (small ? 9 : 13), { size: small ? 15 : 19, w: 900, color: COL_Y, align: 'center' });
+    const xb = R.top + R.hb + (R.hx - R.hb) / 2, yb = R.top + R.hb + (R.hy - R.hb) / 2;
+    const num = (n, x, y, on) => { dot(ctx, x, y, small ? 10 : 13, on ? ACC : INK); label(ctx, n, x, y + 1, { size: small ? 10 : 12, w: 900, color: '#fff', align: 'center', base: 'middle' }); };
+    num('1', R.x - R.w / 2 - (small ? 18 : 24), xb, bolge === 'x');
+    num('2', R.y + R.w / 2 + (small ? 18 : 24), yb, bolge === 'y');
+    num('3', (R.x + R.y) / 2, R.top + R.hb / 2, bolge === 'h');
+    const sw = small ? 30 : 38, sh = small ? 13 : 17;
+    box(ctx, R.y - sw / 2, yb - sh / 2, sw, sh, { bg: '#fff', col: INK, lw: 1.6, r: 7 });
+    label(ctx, 'SRY', R.y, yb + 1, { size: small ? 7.5 : 9.5, w: 900, color: INK, align: 'center', base: 'middle' });
+    if (!small) {
+      [[170, 'hemofili'], [250, 'renk körlüğü']].forEach(([yy, t]) => {
+        const ex = R.x + R.w / 2 - 6;
+        dot(ctx, ex, yy, 5, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ex, yy, 5, 0, TAU); ctx.stroke();
+        line(ctx, R.x + R.w / 2, yy, R.x + R.w / 2 + 12, yy, INK, 1.6);
+        label(ctx, t, R.x + R.w / 2 + 18, yy, { size: 10.5, w: 800, color: INK, base: 'middle' });
+      });
+      box(ctx, 400, 56, 192, 318, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      pillFit(ctx, I.t, 496, 88, 176, { bg: ACC, size: 12.5, border: INK });
+      let yy = 126;
+      I.s.forEach(t => { yy = wrapText(ctx, t, 414, yy, 164, 16, { size: 11.5, w: 700, color: INK }) + 8; });
+      wrapText(ctx, 'X ve Y tam homolog değil: X daha büyük, Y giderek küçülen bir kromozom.', 414, 322, 164, 15, { size: 10.5, w: 700, color: COL.muted });
+    } else {
+      box(ctx, 14, 212, 271, 122, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      pillFit(ctx, I.t, 150, 234, 250, { bg: ACC, size: 11, border: INK });
+      let yy = 256;
+      I.s.slice(1).forEach(t => { yy = wrapText(ctx, t, 26, yy, 247, 14.5, { size: 10.5, w: 700, color: INK }); });
+      pillIn(ctx, 'X ve Y tam homolog değil: X daha büyük', 150, 356, { bg: INK, size: 10, border: INK, w });
+    }
+    pillIn(ctx, I.p, w / 2, small ? 388 : 398, { bg: ACC, size: small ? 10.5 : 12, border: INK, w });
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · X’e bağlı çekinik ---- */
+scene('sc-xr', st => {
+  let cins = 'k';
+  const FB = { k: 'Kadın iki X taşır: sağlam, taşıyıcı ya da hasta olabilir. Üç genotipten yalnız biri hasta.', e: 'Erkek tek X taşır: ya hastadır ya sağlamdır. Taşıyıcı olamaz; iki genotipten biri hasta.' };
+  const setC = seg(st, 'cins', v => { cins = v; setC(cins); setFb(st, FB[cins], 'good'); });
+  setC(cins); setFb(st, FB[cins], 'good');
+  const CARDS = { k: [['R', 'R', 'SAĞLAM', COL.grn], ['R', 'r', 'TAŞIYICI', COL.org], ['r', 'r', 'HASTA', COL.red]], e: [['R', '', 'SAĞLAM', COL.grn], ['r', '', 'HASTA', COL.red]] };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const K = cins === 'k', list = CARDS[cins];
+    const tag = (x, y, a) => pillIn(ctx, a, x, y, { bg: a === 'R' ? COL.grn : COL.red, size: small ? 9 : 10, border: INK, w: 999 });
+    const stt = s => (s === 'HASTA' ? 'aff' : s === 'TAŞIYICI' ? 'car' : 'ok');
+    const gtxt = c => (K ? `X^${c[0]} X^${c[1]}` : `X^${c[0]} Y`);
+    pillIn(ctx, K ? 'KADIN · iki X kromozomu' : 'ERKEK · bir X, bir Y kromozomu', w / 2, small ? 20 : 30, { bg: INK, size: small ? 10 : 11.5, border: INK, w });
+    if (!small) {
+      const cw = K ? 180 : 240, gapx = K ? 16 : 53, x0 = K ? 24 : 44, dx = 28;
+      list.forEach((c, i) => {
+        const bx = x0 + i * (cw + gapx), cx = bx + cw / 2;
+        box(ctx, bx, 64, cw, 248, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+        person(ctx, cx, 112, 28, K ? 'F' : 'M', stt(c[2]));
+        xShape(ctx, cx - dx, 198, 58, COL_X); tag(cx - dx + 23, 172, c[0]);
+        if (K) { xShape(ctx, cx + dx, 198, 58, COL_X); tag(cx + dx + 23, 172, c[1]); }
+        else yShape(ctx, cx + dx, 203, 44, COL_Y);
+        geneLabel(ctx, gtxt(c), cx, 268, { size: 19, w: 900, color: INK, align: 'center' });
+        pillIn(ctx, c[2], cx, 294, { bg: c[3], size: 12, border: INK, w: 999 });
+      });
+      pillIn(ctx, K ? '3 olası genotip: 1 sağlam · 1 taşıyıcı · 1 hasta' : '2 olası genotip: 1 sağlam · 1 hasta · taşıyıcı yok', w / 2, 362, { bg: ACC, size: 12.5, border: INK, w });
+      pillIn(ctx, K ? 'İki X’ten biri sağlam olsa hasta olmaz: taşıyıcı' : 'Tek X’inde çekinik gen varsa hastadır → erkeklerde daha sık', w / 2, 398, { bg: INK, size: 11, border: INK, w });
+    } else {
+      const dy = 102, y0 = 36;
+      list.forEach((c, i) => {
+        const by = y0 + i * dy, cy = by + 47;
+        box(ctx, 14, by, 271, 94, { bg: '#fffafc', col: INK, lw: 2, r: 18 });
+        person(ctx, 46, cy, 20, K ? 'F' : 'M', stt(c[2]));
+        xShape(ctx, 104, cy, 44, COL_X); tag(121, cy - 20, c[0]);
+        if (K) { xShape(ctx, 140, cy, 44, COL_X); tag(157, cy - 20, c[1]); } else yShape(ctx, 142, cy + 3, 34, COL_Y);
+        geneLabel(ctx, gtxt(c), 205, cy - 6, { size: 13, w: 900, color: INK, align: 'center' });
+        pillIn(ctx, c[2], 215, cy + 21, { bg: c[3], size: 10, border: INK, w: 999 });
+      });
+      if (!K) {
+        const by = y0 + 2 * dy, cy = by + 47;
+        ctx.save(); ctx.setLineDash([6, 5]); box(ctx, 14, by, 271, 94, { bg: '#fffafc', col: COL.muted, lw: 2, r: 18 }); ctx.restore();
+        label(ctx, 'TAŞIYICI?', 150, cy - 12, { size: 13, w: 900, color: COL.muted, align: 'center' });
+        label(ctx, 'erkekte olmaz', 150, cy + 12, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      }
+      pillIn(ctx, K ? '3 genotip: sağlam · taşıyıcı · hasta' : '2 genotip: sağlam · hasta', 150, 356, { bg: ACC, size: 10.5, border: INK, w });
+      pillIn(ctx, K ? 'İki X’ten biri sağlam olsa hasta olmaz' : 'Tek X’inde gen varsa hastadır → erkeklerde sık', 150, 384, { bg: INK, size: 10, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · X’e bağlı çekinikte çaprazlamalar ---- */
+scene('sc-cap', st => {
+  let cap = 'c1';
+  const CR = {
+    c1: { m: 'Rr', f: 'R', ad: 'Taşıyıcı anne × sağlam baba', son: 'Oğulların yarısı hasta. Kızlar sağlam; yarısı taşıyıcı.', not: 'Taşıyıcı anneden oğulların yarısı X^r Y (hasta) doğar.' },
+    c2: { m: 'Rr', f: 'r', ad: 'Taşıyıcı anne × hasta baba', son: 'Oğulların ve kızların yarısı hasta.', not: 'Kızın hastalanması için babadan da X^r gelmelidir.' },
+    c3: { m: 'rr', f: 'R', ad: 'Hasta anne × sağlam baba', son: 'Oğulların tamamı hasta. Kızlar taşıyıcı.', not: 'Annede varsa erkek çocuklarda da var.' },
+    c4: { m: 'RR', f: 'r', ad: 'Sağlam anne × hasta baba', son: 'Kimse hasta değil. Kızların tamamı taşıyıcı.', not: 'Kız çocuğunda varsa baba da var: baba X^r’yi kızlarına verir.' },
+  };
+  const setC = seg(st, 'cap', v => { cap = v; setC(cap); setFb(st, `${CR[cap].ad}: ${CR[cap].son}`, 'good'); });
+  setC(cap); setFb(st, `${CR[cap].ad}: ${CR[cap].son}`, 'good');
+  const gc = a => (a === 'r' ? COL.red : COL.grn);
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const C = CR[cap], gx = small ? 64 : 150, gy = small ? 100 : 126, cs = small ? 96 : 110, gs = small ? 11.5 : 13;
+    /* ebeveynler */
+    if (!small) {
+      label(ctx, 'anne', gx + cs - 78, 40, { size: 11.5, w: 900, color: INK, align: 'right' }); geneLabel(ctx, `X^${C.m[0]} X^${C.m[1]}`, gx + cs - 66, 40, { size: 15, w: 900, color: INK });
+      label(ctx, 'baba', gx + cs - 78, 68, { size: 11.5, w: 900, color: INK, align: 'right' }); geneLabel(ctx, `X^${C.f} Y`, gx + cs - 66, 68, { size: 15, w: 900, color: INK });
+    } else {
+      label(ctx, 'anne', 108, 20, { size: 10, w: 900, color: INK, align: 'right' }); geneLabel(ctx, `X^${C.m[0]} X^${C.m[1]}`, 114, 20, { size: 12.5, w: 900, color: INK });
+      label(ctx, 'baba', 108, 42, { size: 10, w: 900, color: INK, align: 'right' }); geneLabel(ctx, `X^${C.f} Y`, 114, 42, { size: 12.5, w: 900, color: INK });
+    }
+    /* gametler */
+    label(ctx, '×', gx - 30, gy - 22, { size: 15, w: 900, color: INK, align: 'center', base: 'middle' });
+    [C.m[0], C.m[1]].forEach((a, c) => gpill(ctx, `X^${a}`, gx + (c + 0.5) * cs, gy - 22, { bg: gc(a), size: gs, border: INK }));
+    gpill(ctx, `X^${C.f}`, gx - 30, gy + cs * 0.5, { bg: gc(C.f), size: gs, border: INK });
+    gpill(ctx, 'Y', gx - 30, gy + cs * 1.5, { bg: COL_Y, size: gs, border: INK, color: INK });
+    /* Punnett: üst sıra kızlar (babadan X), alt sıra oğullar (babadan Y) */
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+      const x = gx + c * cs, y = gy + r * cs, a = C.m[c], als = r === 0 ? [a, C.f] : [a];
+      const s2 = als.every(z => z === 'r') ? 'aff' : als.includes('r') ? 'car' : 'ok';
+      const gt = r === 0 ? `X^${als.includes('R') ? 'R' : 'r'} X^${als.includes('r') ? 'r' : 'R'}` : `X^${a} Y`;
+      box(ctx, x + 4, y + 4, cs - 8, cs - 8, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+      person(ctx, x + cs / 2, y + cs / 2 - (small ? 13 : 14), small ? 17 : 24, r === 0 ? 'F' : 'M', s2);
+      geneLabel(ctx, gt, x + cs / 2, y + cs - (small ? 16 : 18), { size: small ? 11.5 : 14, w: 900, color: INK, align: 'center' });
+    }
+    if (!small) {
+      box(ctx, 382, 70, 212, 264, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      label(ctx, 'SONUÇ', 488, 100, { size: 11, w: 900, color: COL.muted, align: 'center' });
+      wrapText(ctx, C.son, 398, 128, 180, 18, { size: 12.5, w: 800, color: INK });
+      label(ctx, 'Üst sıra: KIZLAR · Alt sıra: OĞULLAR', 488, 206, { size: 10, w: 800, color: COL.muted, align: 'center' });
+      person(ctx, 420, 244, 11, 'F', 'ok'); label(ctx, 'sağlam', 440, 248, { size: 12, w: 800, color: INK });
+      person(ctx, 420, 276, 11, 'F', 'car'); label(ctx, 'taşıyıcı', 440, 280, { size: 12, w: 800, color: INK });
+      person(ctx, 420, 308, 11, 'M', 'aff'); label(ctx, 'hasta', 440, 312, { size: 12, w: 800, color: INK });
+    } else {
+      box(ctx, 14, 306, 271, 62, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+      wrapText(ctx, C.son, 26, 326, 247, 15, { size: 10.5, w: 800, color: INK });
+    }
+    gpill(ctx, C.not, w / 2, small ? 388 : 384, { bg: ACC, size: small ? 10 : 12.5, border: INK, w });
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · Y’ye bağlı kalıtım ---- */
+scene('sc-y', st => {
+  let sec = 'hat';
+  const FB = { hat: 'Y’yi dededen alanlar: baba, amca, sen ve kardeşin. Y hattı babadan oğullara akar.', anne: 'Kız çocukları Y almaz. Dayın da anne tarafından akrabadır: onun Y’si bu hattın devamı değil.' };
+  const setS = seg(st, 'sec', v => { sec = v; setS(sec); setFb(st, FB[sec], 'good'); });
+  setS(sec); setFb(st, FB[sec], 'good');
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const hat = sec === 'hat';
+    const P = small
+      ? { y1: 70, r1: 15, mx: 124, hx: 48, y2: 168, r2: 13, xs: [62, 126, 190, 246], ys: 104, y3: 258, r3: 11, x3: [52, 108, 172], yd: 206, fs: 8.5 }
+      : { y1: 96, r1: 22, mx: 265, hx: 65, y2: 220, r2: 20, xs: [130, 215, 310, 420], ys: 146, y3: 330, r3: 18, x3: [105, 180, 255], yd: 272, fs: 11 };
+    const dx = P.mx - P.hx, bx = P.mx + P.hx, bb = P.xs[0], an = P.xs[1], hl = P.xs[2], am = P.xs[3];
+    const sn = P.x3[0], kr = P.x3[1], kz = P.x3[2], km = (bb + an) / 2;
+    /* soyağacı çizgileri */
+    const L = [
+      [dx, P.y1, bx, P.y1], [P.mx, P.y1, P.mx, P.ys], [bb, P.ys, am, P.ys],
+      [bb, P.ys, bb, P.y2 - P.r2], [an, P.ys, an, P.y2 - P.r2], [hl, P.ys, hl, P.y2 - P.r2], [am, P.ys, am, P.y2 - P.r2],
+      [bb + P.r2, P.y2, an - P.r2, P.y2], [km, P.y2, km, P.yd], [sn, P.yd, kz, P.yd],
+      [sn, P.yd, sn, P.y3 - P.r3], [kr, P.yd, kr, P.y3 - P.r3], [kz, P.yd, kz, P.y3 - P.r3],
+    ];
+    L.forEach(q => line(ctx, q[0], q[1], q[2], q[3], INK, small ? 1.8 : 2.4));
+    if (hat) {
+      /* Y hattı: dede → baba, amca → sen, kardeşin */
+      const YL = [
+        [dx, P.y1, P.mx, P.y1], [P.mx, P.y1, P.mx, P.ys], [P.mx, P.ys, bb, P.ys], [bb, P.ys, bb, P.y2 - P.r2],
+        [P.mx, P.ys, am, P.ys], [am, P.ys, am, P.y2 - P.r2], [bb + P.r2, P.y2, km, P.y2], [km, P.y2, km, P.yd],
+        [sn, P.yd, kr, P.yd], [sn, P.yd, sn, P.y3 - P.r3], [kr, P.yd, kr, P.y3 - P.r3],
+      ];
+      ctx.save(); ctx.globalAlpha = 0.9;
+      YL.forEach(q => line(ctx, q[0], q[1], q[2], q[3], COL_Y, small ? 4 : 5.5));
+      ctx.restore();
+    }
+    const guys = [
+      { x: dx, y: P.y1, r: P.r1, s: 'M', nm: 'dede', ly: P.y1 - P.r1 - 9, hi: hat },
+      { x: bx, y: P.y1, r: P.r1, s: 'F', nm: 'büyükanne', ly: P.y1 - P.r1 - 9, hi: !hat },
+      { x: bb, y: P.y2, r: P.r2, s: 'M', nm: 'baba', ly: P.y2 + P.r2 + 15, hi: hat },
+      { x: an, y: P.y2, r: P.r2, s: 'F', nm: 'anne', ly: P.y2 + P.r2 + 15, hi: !hat },
+      { x: hl, y: P.y2, r: P.r2, s: 'F', nm: 'hala', ly: P.y2 + P.r2 + 15, hi: !hat },
+      { x: am, y: P.y2, r: P.r2, s: 'M', nm: 'amca', ly: P.y2 + P.r2 + 15, hi: hat },
+      { x: sn, y: P.y3, r: P.r3, s: 'M', nm: 'sen', ly: P.y3 + P.r3 + 15, hi: hat },
+      { x: kr, y: P.y3, r: P.r3, s: 'M', nm: 'kardeşin', ly: P.y3 + P.r3 + 15, hi: hat },
+      { x: kz, y: P.y3, r: P.r3, s: 'F', nm: 'kız kardeşin', ly: P.y3 + P.r3 + 15, hi: !hat },
+    ];
+    guys.forEach(q => {
+      ctx.save(); if (!q.hi) ctx.globalAlpha = small ? 0.55 : 0.45;
+      person(ctx, q.x, q.y, q.r, q.s, q.s === 'M' ? 'aff' : 'ok', { ring: q.hi ? (hat ? COL_Y : ACC) : null, ringW: small ? 3 : 4 });
+      label(ctx, q.nm, q.x, q.ly, { size: P.fs, w: 800, color: q.hi ? INK : COL.muted, align: 'center' });
+      ctx.restore();
+    });
+    if (hat) guys.filter(q => q.hi).forEach(q => yShape(ctx, q.x + q.r + (small ? 7 : 10), q.y - q.r - (small ? 6 : 9), small ? 13 : 18, COL_Y));
+    if (!small) {
+      box(ctx, 474, 100, 130, 236, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      label(ctx, hat ? 'Y HATTI' : 'Y ALMAYANLAR', 539, 128, { size: 11, w: 900, color: ACC_DK, align: 'center' });
+      if (hat) {
+        yShape(ctx, 539, 168, 34, COL_Y);
+        [['dede', 224], ['baba, amca', 250], ['sen, kardeşin', 276]].forEach(a => label(ctx, a[0], 539, a[1], { size: 11, w: 800, color: INK, align: 'center' }));
+      } else {
+        person(ctx, 539, 168, 18, 'F', 'ok');
+        [['büyükanne, anne', 220], ['hala, kız kardeşin', 244], ['dayın', 274]].forEach(a => label(ctx, a[0], 539, a[1], { size: 11, w: 800, color: INK, align: 'center' }));
+      }
+      pillIn(ctx, hat ? 'Y’yi babadan alan: dede → baba, amca → sen, kardeşin · babadan TÜM oğullara geçer' : 'Y almayanlar: büyükanne, anne, hala, kız kardeşin · dayın anne tarafı', w / 2, 394, { bg: ACC, size: 12, border: INK, w });
+    } else {
+      pillIn(ctx, hat ? 'Y’yi babadan alan: dede → baba, amca → sen, kardeşin' : 'Y almayanlar: büyükanne, anne, hala, kız kardeşin', w / 2, 322, { bg: ACC, size: 10, border: INK, w });
+      pillIn(ctx, 'Y’ye bağlı özellik babadan TÜM oğullara geçer', 150, 352, { bg: INK, size: 9.5, border: INK, w });
+      pillIn(ctx, 'Dayın anne tarafı: onun Y’si bu hattın devamı değil', 150, 380, { bg: INK, size: 9.5, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · soyağacı dedektörü ---- */
+scene('sc-soya', st => {
+  /* 0 = sağlam, 1 = hasta; ch: [cinsiyet, hasta] */
+  const PEDS = [
+    { ad: 'A', anne: 0, baba: 0, ch: [['M', 1], ['F', 0]] },
+    { ad: 'B', anne: 1, baba: 0, ch: [['M', 1], ['F', 0]] },
+    { ad: 'C', anne: 1, baba: 0, ch: [['M', 0], ['F', 1]] },
+    { ad: 'D', anne: 0, baba: 1, ch: [['M', 1], ['F', 0]] },
+    { ad: 'E', anne: 0, baba: 1, ch: [['M', 0], ['F', 1]] },
+    { ad: 'F', anne: 1, baba: 1, ch: [['M', 0], ['F', 1]] },
+  ];
+  const TYP = [['ar', 'Otozomal çekinik'], ['ad', 'Otozomal baskın'], ['xr', 'X’e bağlı çekinik'], ['xd', 'X’e bağlı baskın'], ['y', 'Y’ye bağlı']];
+  const RULE = {
+    ar: ['Otozomal çekinik: hasta = aa, sağlam = A_', 'Otozomal çekinik: hasta = aa'],
+    ad: ['Otozomal baskın: en az bir A taşıyan hasta', 'Otozomal baskın: en az bir A'],
+    xr: ["X’e bağlı çekinik: hasta erkek X^a Y, hasta kadın X^a X^a", "X’e bağlı çekinik: hasta X^a Y, X^a X^a"],
+    xd: ["X’e bağlı baskın: X^A taşıyan herkes hasta", "X’e bağlı baskın: X^A taşıyan hasta"],
+    y: ["Y’ye bağlı: yalnız erkeklerde, babadan tüm oğullara", "Y’ye bağlı: yalnız erkeklerde"],
+  };
+  const TN = t => TYP.find(x => x[0] === t)[1];
+  const kn = c => (c[0] === 'M' ? 'oğul' : 'kız');
+  /* fenotiple ve cinsiyetle uyumlu olası genotipler */
+  const cand = (t, sex, aff) => {
+    if (t === 'ar') return aff ? ['aa'] : ['Aa', 'AA'];
+    if (t === 'ad') return aff ? ['Aa', 'AA'] : ['aa'];
+    if (t === 'xr') return sex === 'F' ? (aff ? ['aa'] : ['Aa', 'AA']) : (aff ? ['a'] : ['A']);
+    if (t === 'xd') return sex === 'F' ? (aff ? ['Aa', 'AA'] : ['aa']) : (aff ? ['A'] : ['a']);
+    return sex === 'F' ? (aff ? [] : ['']) : (aff ? ['Y+'] : ['Y']);
+  };
+  const same = (a, b) => a.slice().sort().join() === b.slice().sort().join();
+  /* çocuk bu ebeveynlerden doğabilir mi */
+  const kidOk = (t, c, mg, fg) => {
+    if (t === 'ar' || t === 'ad') return [[0, 0], [0, 1], [1, 0], [1, 1]].some(([i, j]) => same([mg[i], fg[j]], c.split('')));
+    if (t === 'xr' || t === 'xd') return c.length === 2 ? [0, 1].some(i => same([mg[i], fg], c.split(''))) : [0, 1].some(i => mg[i] === c);
+    return c.length === 0 ? true : c === fg;
+  };
+  const solve = (p, t) => {
+    for (const mg of cand(t, 'F', p.anne)) for (const fg of cand(t, 'M', p.baba)) {
+      const g = { 0: mg, 1: fg }; let ok = true;
+      p.ch.forEach((c, k) => {
+        if (!ok) return;
+        const o = cand(t, c[0], c[1]).filter(x => kidOk(t, x, mg, fg));
+        if (!o.length) ok = false; else g[k + 2] = o[0];
+      });
+      if (ok) return { ok: true, g };
+    }
+    return { ok: false, g: null };
+  };
+  /* olanaksızsa gerekçe ve çelişen bireyler */
+  const why = (p, t) => {
+    const out = [], bad = new Set(), both = p.anne && p.baba;
+    p.ch.forEach((c, k) => {
+      const n = kn(c), i = k + 2;
+      if (t === 'ad' && c[1] && !p.anne && !p.baba) { out.push(`Hasta ${n} baskın aleli (A) bir ebeveynden almalıydı; anne ve baba sağlam.`); bad.add(i); }
+      if (t === 'ar' && both && !c[1]) { out.push(`Hasta anne ve baba (aa) çocuklarına yalnız a verir; ${n} da hasta olmalıydı.`); bad.add(i); }
+      if (t === 'xr' && c[0] === 'F' && c[1] && !p.baba) { out.push('Hasta kız çekinik X’ini babasından da almalıydı; oysa baba sağlam.'); bad.add(i); bad.add(1); }
+      if (t === 'xr' && c[0] === 'M' && !c[1] && p.anne) { out.push('Hasta anne oğullarına çekinik X’ten başka X veremez; oysa oğul sağlam.'); bad.add(i); bad.add(0); }
+      if (t === 'xd' && c[1] && c[0] === 'M' && !p.anne) { out.push('Oğul X’ini annesinden alır; baskın alel anneden gelmeliydi, oysa anne sağlam.'); bad.add(i); bad.add(0); }
+      if (t === 'xd' && c[1] && c[0] === 'F' && !p.anne && !p.baba) { out.push('Hasta kız için baskın alel bir ebeveynden gelmeliydi; anne ve baba sağlam.'); bad.add(i); }
+      if (t === 'xd' && c[0] === 'F' && !c[1] && p.baba) { out.push('Hasta baba X’ini tüm kızlarına verir; oysa kız sağlam.'); bad.add(i); bad.add(1); }
+      if (t === 'y' && c[0] === 'F' && c[1]) { out.push('Kız çocuğu Y taşımaz; hastalık Y’ye bağlı olamaz.'); bad.add(i); }
+      if (t === 'y' && c[0] === 'M' && c[1] !== p.baba) { out.push(c[1] ? 'Oğul Y’yi babasından alır; sağlam babanın oğlu hasta olamaz.' : 'Hasta baba Y’yi tüm oğullarına verir; oysa oğul sağlam.'); bad.add(i); bad.add(1); }
+    });
+    if (t === 'y' && p.anne) { out.unshift('Dişi bireyde Y kromozomu yoktur; Y’ye bağlı özellik kadınlarda görülmez.'); bad.add(0); }
+    return { out, bad };
+  };
+  /* mümkünse nasıl açıklanır */
+  const HOW = (t, p) => {
+    const dAff = p.ch.some(c => c[0] === 'F' && c[1]), sAff = p.ch.some(c => c[0] === 'M' && c[1]);
+    if (t === 'ar') return (p.anne || p.baba) ? 'Hasta ebeveyn (aa) çocuklarına her zaman bir a verir; sağlam çocuk (Aa) diğer a’yı almamıştır.' : 'Sağlam anne ve baba taşıyıcı (Aa) olabilir; hasta çocuk aa’yı ikisinden de almıştır.';
+    if (t === 'ad') return 'Hasta çocuk baskın aleli (A) hasta ebeveynden almıştır.';
+    if (t === 'xr') return dAff ? 'Hasta kız çekinik X’i hem annesinden (taşıyıcı ya da hasta) hem babasından almıştır.' : sAff ? 'Hasta oğul çekinik X’ini annesinden almıştır; anne taşıyıcı ya da hastadır.' : 'Taşıyıcı ya da hasta anne, çekinik X’ini oğullarının yalnız yarısına vermiş olabilir.';
+    if (t === 'xd') return p.baba ? 'Hasta baba X’ini tüm kızlarına verir; oğulları babadan Y alır.' : 'Hasta anne X’ini çocukların yaklaşık yarısına verir; sağlam çocuklar onu almamıştır.';
+    return p.baba ? 'Hasta baba Y’yi tüm oğullarına verir; kızlar Y almaz.' : 'Ailede Y’ye bağlı hasta erkek yok; çelişki de yok.';
+  };
+  const gtext = (t, sex, g) => (t === 'ar' || t === 'ad') ? g
+    : t === 'y' ? (sex === 'F' ? '—' : (g === 'Y+' ? 'Y^+' : 'Y'))
+    : sex === 'F' ? `X^${g.includes('A') ? 'A' : 'a'} X^${g.includes('a') ? 'a' : 'A'}` : `X^${g} Y`;
+  let pi = 0, ty = 'xr';
+  const say = () => {
+    const p = PEDS[pi], r = solve(p, ty);
+    if (r.ok) setFb(st, `${p.ad} soyağacı · ${TN(ty)} → GÖSTEREBİLİR. ${HOW(ty, p)}`, 'good');
+    else setFb(st, `${p.ad} soyağacı · ${TN(ty)} → GÖSTEREMEZ. ${why(p, ty).out[0] || 'Genotipler uyuşmuyor.'}`, 'bad');
+  };
+  const setP = seg(st, 'soy', v => { pi = PEDS.findIndex(p => p.ad === v); setP(PEDS[pi].ad); say(); });
+  const setT = seg(st, 'tip', v => { ty = v; setT(ty); say(); });
+  setP(PEDS[0].ad); setT(ty); say();
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p = PEDS[pi], r = solve(p, ty), vv = r.ok ? null : why(p, ty), bad = vv ? vv.bad : new Set();
+    const S = small
+      ? { px: [100, 200], py: 84, pr: 19, kx: [100, 200], ky: 196, kr: 17, ys: 128, gy: 48, ny: 118, cny: 228, cgy: 248, fs: 9, gs: 12 }
+      : { px: [150, 300], py: 110, pr: 24, kx: [150, 300], ky: 250, kr: 22, ys: 164, gy: 66, ny: 150, cny: 296, cgy: 320, fs: 11, gs: 13.5 };
+    const mid = (S.px[0] + S.px[1]) / 2;
+    line(ctx, S.px[0] + S.pr, S.py, S.px[1] - S.pr, S.py, INK, 2.4);
+    line(ctx, mid, S.py, mid, S.ys, INK, 2.4); line(ctx, S.kx[0], S.ys, S.kx[1], S.ys, INK, 2.4);
+    S.kx.forEach(x => line(ctx, x, S.ys, x, S.ky - S.kr, INK, 2.4));
+    const ind = [
+      { x: S.px[0], y: S.py, r: S.pr, sex: 'F', aff: p.anne, nm: 'anne', gy: S.gy, ny: S.ny },
+      { x: S.px[1], y: S.py, r: S.pr, sex: 'M', aff: p.baba, nm: 'baba', gy: S.gy, ny: S.ny },
+      ...p.ch.map((c, k) => ({ x: S.kx[k], y: S.ky, r: S.kr, sex: c[0], aff: c[1], nm: kn(c), gy: S.cgy, ny: S.cny })),
+    ];
+    ind.forEach((q, i) => {
+      person(ctx, q.x, q.y, q.r, q.sex, q.aff ? 'aff' : 'ok', { ring: bad.has(i) ? COL.red : null });
+      label(ctx, q.nm, q.x, q.ny, { size: S.fs, w: 800, color: COL.muted, align: 'center' });
+      if (r.ok) geneLabel(ctx, gtext(ty, q.sex, r.g[i]), q.x, q.gy, { size: S.gs, w: 900, color: INK, align: 'center' });
+    });
+    if (!small) {
+      box(ctx, 372, 40, 230, 330, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+      pillFit(ctx, r.ok ? 'MÜMKÜN ✓' : 'OLMAZ ✗', 487, 72, 190, { bg: r.ok ? COL.grn : COL.red, size: 14, border: INK });
+      const yy = 110;
+      label(ctx, r.ok ? 'Uyumlu genotipler sembollerin üzerinde' : 'Kırmızı halka = bu kalıtımla çelişen kişi', 487, yy, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      if (r.ok) wrapText(ctx, HOW(ty, p), 388, 138, 198, 16, { size: 11.5, w: 700, color: INK });
+      else { let y2 = 138; vv.out.forEach(t => { y2 = wrapText(ctx, '✗ ' + t, 388, y2, 198, 16, { size: 11.5, w: 700, color: INK }) + 8; }); }
+      label(ctx, 'A: baskın alel · a: çekinik alel · dolu: hasta', 487, 350, { size: 10, w: 700, color: COL.muted, align: 'center' });
+    } else {
+      box(ctx, 14, 266, 271, 98, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+      pillFit(ctx, r.ok ? 'MÜMKÜN ✓' : 'OLMAZ ✗', 150, 286, 230, { bg: r.ok ? COL.grn : COL.red, size: 11, border: INK });
+      let yy = 310;
+      if (r.ok) wrapText(ctx, HOW(ty, p), 26, yy, 247, 13.5, { size: 10, w: 700, color: INK });
+      else vv.out.forEach(t => { yy = wrapText(ctx, '✗ ' + t, 26, yy, 247, 13.5, { size: 10, w: 700, color: INK }); });
+    }
+    gpill(ctx, RULE[ty][small ? 1 : 0], w / 2, small ? 386 : 394, { bg: ACC, size: small ? 10 : 12, border: INK, w });
+    ctx.restore();
+  };
+});
+
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+
+/* =====================================================================
+   OYUNLAR
+   ===================================================================== */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    ['SRY geni', 'Y kromozomunun X ile homolog olmayan kısmında bulunan, erkek eşeyini başlatan bölge.'],
+    ['X’e bağlı kalıtım', 'X kromozomunun Y ile homolog olmayan kısmında taşınan özellikler (hemofili, renk körlüğü).'],
+    ['Y’ye bağlı kalıtım', 'Yalnız erkeklerde görülen; babadan tüm oğullara geçen kalıtım.'],
+    ['Genotipik eşey', 'Eşeyin kromozom çeşidi ya da sayısıyla belirlenmesi.'],
+    ['Fenotipik eşey', 'Eşeyin çevre faktörlerinin etkisiyle belirlenmesi (Bonellia).'],
+    ['Taşıyıcı', 'Çekinik aleli heterozigot taşıdığı hâlde hasta olmayan kadın.'],
+    ['Homolog kısım', 'X ve Y’nin birbirine denk gelen; özelliklerin erkek ve dişide eşit sayıldığı bölümü.'],
+    ['Otozomal çekinik', 'Hasta bireyin iki çekinik alel taşıdığı; sağlam ebeveynlerin taşıyıcı olabildiği kalıtım.'],
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#a61e4d', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ['sc-esey', 'sc-bolge', 'sc-xr', 'sc-cap', 'sc-y', 'sc-soya'];
+  const SCENE_AD = ['1 · Eşey belirlenmesi', '2 · X ve Y bölgeleri', '3 · X’e bağlı çekinik', '4 · Çaprazlamalar', '5 · Y’ye bağlı', '6 · Soyağacı'];
+  const QS = [
+    ['İnsanda çocuğun eşeyini babanın verdiği gonozom belirler.', 1, 'İfade doğru. Baba X verirse çocuk kız (XX), Y verirse erkek (XY) olur.', 1],
+    ['Kuşlarda erkek ZW, dişi ZZ kromozomludur.', 0, 'İfade yanlış. Kuşlarda erkek ZZ, dişi ZW’dir; farklı kromozomu (W) dişi taşır.', 0],
+    ['Arılarda döllenmemiş yumurtadan, n kromozomlu erkek birey oluşur.', 1, 'İfade doğru. n kromozomlu arı erkek, 2n kromozomlu arı dişidir: eşeyi kromozom sayısı belirler.', 0],
+    ['X ve Y kromozomları birbirinin tam homoloğu değildir.', 1, 'İfade doğru. X daha büyüktür; homolog olmayan bölgeleri vardır.', 1],
+    ['SRY geni X kromozomu üzerinde bulunur.', 0, 'İfade yanlış. SRY geni Y kromozomunun X ile homolog olmayan kısmındadır.', 1],
+    ['X ile Y kromozomlarının homolog kısmında taşınan özellikler erkek ve dişide eşit kabul edilir.', 1, 'İfade doğru. Homolog kısım her iki eşeyde aynı şekilde bulunur.', 1],
+    ['X’e bağlı çekinik hastalıklarda erkekler taşıyıcı olamaz.', 1, 'İfade doğru. Erkek tek X taşır: o X’te gen varsa hastadır, yoksa sağlamdır.', 2],
+    ['X’e bağlı çekinik bir hastalık kadınlarda erkeklerden daha sık görülür.', 0, 'İfade yanlış. Erkekte 2 genotipten 1’i, kadında 3 genotipten 1’i hasta olduğundan erkeklerde daha sıktır.', 2],
+    ['X’e bağlı çekinik bir hastalığı olan bir kadının babası da hastadır.', 1, 'İfade doğru. Kızın çekinik X’lerinden biri mutlaka babasından gelir.', 3],
+    ['X’e bağlı çekinik bir hastalığı olan annenin tüm oğulları hastadır.', 1, 'İfade doğru. Anne oğullarına çekinik X’ten başka X veremez.', 3],
+    ['Y’ye bağlı bir özellik babadan tüm oğullara aktarılır.', 1, 'İfade doğru. Oğullar babadan Y alır; kızlar X alır.', 4],
+    ['Y’ye bağlı bir özellik babadan kızlarına da aktarılabilir.', 0, 'İfade yanlış. Kızlar babadan X alır; Y’ye bağlı özellik yalnız erkeklerde görülür.', 4],
+    ['Sağlam anne ve sağlam babanın, otozomal baskın bir hastalığı olan çocuğu olabilir.', 0, 'İfade yanlış. Baskın geni taşıyan hasta çocuk, o geni en az bir ebeveynden almalıdır.', 5],
+    ['Otozomal çekinik bir hastalığı taşıyan çocuk, sağlam anne ve babadan doğabilir.', 1, 'İfade doğru. Sağlam ebeveynler taşıyıcı (Aa) olabilir; çocuk aa genotipini onlardan alır.', 5],
+    ['Otozomal çekinik bir hastalığı taşıyan anne ve babanın tüm çocukları hastadır.', 1, 'İfade doğru. aa × aa çaprazlamasında tüm çocuklar aa olur.', 5],
+    ['Hemofili, kanın pıhtılaşma mekanizmasındaki bir bozukluktur.', 1, 'İfade doğru. Kan pıhtılaşmaz; eklemlere kanama ya da damar dışına sızıntı olur.', 2],
+  ];
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Eşeyin belirlenmesi konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>

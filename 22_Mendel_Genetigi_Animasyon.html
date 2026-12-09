@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f8a4c">
+<title>Mendel Genetiği — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#6f6a7d; --bg:#f6fbf8; --card:#fff; --accent:#1f8a4c; --accent-dk:#176b3a; --tint:#d3f2df; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#d7ece0 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(246,251,248,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(48px,11.5vw,126px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #bfead0; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:780px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,32vw,370px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #c8e7d5;
+  opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#bfead0; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.acts { margin-left:auto; display:flex; gap:8px; }
+.btn { border:var(--bw) solid var(--ink); border-radius:999px; padding:8px 16px; font:inherit; font-weight:900; font-size:14px; cursor:pointer; background:var(--accent); color:#fff;
+  box-shadow:0 4px 0 var(--ink); transition:.15s; }
+.btn.go { background:var(--ok); }
+.btn.light { background:#fff; color:var(--ink); }
+.btn:hover:not(:disabled) { transform:translateY(-2px) rotate(-1.5deg); box-shadow:0 6px 0 var(--ink); }
+.btn:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #ffe3cc; }
+.card.life p b.bag { color:#d9480f; }
+.card.exam { background:#eaf7ef; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#eaf7ef; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#eaf7ef; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#eaf7ef; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #dceddf; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #dceddf; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#d3f2df; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:260px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · KALITIM 2 · MENDEL GENETİĞİ</span>
+  <h1>MENDEL<em>GENETİĞİ</em></h1>
+  <p class="lead">İki saf bezelyeden yola çıkıp kalıtımın matematiğini kurdu: <b>izotipi</b>, <b>ayrılma</b> ve <b>bağımsız açılım</b>.</p>
+  <canvas class="sim" aria-label="Sarı ve yeşil bezelyelerin çaprazlanmasıyla F1 ve F2 dölleri oluşur; her tıklamada yeni bir F2 bezelyesi çıkar"></canvas>
+  <p class="hint">Tuvale tıkla: F₂ dölünden yeni bezelye çıkar (3 : 1 oranını izle)</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-ilkeler">
+  <div class="head"><span class="num">1</span><h2>Mendel’in üç ilkesi</h2>
+    <p class="sub">İsimler ağır durur ama üçünün de söylediği şey çok somut.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Mendel'in izotipi, ayrılma ve bağımsız açılım ilkelerini bezelyelerle gösteren animasyon"></canvas></div>
+    <div class="ctl">
+      <label>İlke <div class="seg" data-ctl="ilke"><button data-v="izo" class="on">İzotipi</button><button data-v="ayril">Ayrılma</button><button data-v="bagimsiz">Bağımsız açılım</button></div></label>
+      <div class="acts"><button class="btn light" data-k="tekrar">Tekrar izle</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Uzun boylu annenin çocuğu neden annesinin saç rengini de almak zorunda değil?</b>
+        Boy ve saç rengi gibi farklı karakterler ayrı kromozomlardaki genlerle aktarılır. Gametler oluşurken bu genler birbirine yapışık hareket etmez;
+        çocuk anneden uzun boy alelini alırken saç renginde babadan gelen aleli alabilir.
+        <b class="bag">Bağımsız açılım ilkesi, farklı özelliklerin yavrularda özgürce yeniden birleşmesini anlatır.</b></p></div>
+    <div class="check" data-yes="Doğru. Yeşil rengin yanında hem düzgün hem buruşuk çıkması, renk ve şekil genlerinin birbirine bağlı olmadığını gösterir." data-no="Renkle şekil birbirine bağlı olsaydı yeşilin yanında hep aynı şekil çıkardı. Yeşil-düzgün de yeşil-buruşuk da çıkması, bu iki genin bağımsız dağıldığını kanıtlar.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">F₂ dölünde yeşil rengin yanında hem düzgün hem de buruşuk bezelyeler çıkıyor. Bu neyi kanıtlar?</p>
+      <div class="opts">
+        <button data-l="A">Sarı renk çekiniktir.</button>
+        <button data-l="B" data-ok>Renk ve şekil genleri gametlere birbirinden bağımsız dağılıyor.</button>
+        <button data-l="C">Çaprazlamada mutasyon oluşmuştur.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>İzotipi (tek tip):</b> Farklı homozigot iki birey (<b>AA × aa</b>) çaprazlanınca F₁ yavrularının tamamı aynı fenotipte (<b>%100 Aa</b>) olur.
+        <b>Ayrılma:</b> İki alel gametlere <b>eşit olasılıkla</b> (%50–%50) ayrılır. <b>Bağımsız açılım:</b> Farklı karakterler birbirinden bağımsız dağılır (Mendel bağlı genlerden söz etmez).</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-gamet">
+  <div class="head"><span class="num">2</span><h2>Bağımsız genlerde gamet çeşidi: 2ⁿ</h2>
+    <p class="sub">Formüldeki n karakter sayısı değil, heterozigot sayısıdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Bağımsız kromozomlar üzerindeki genlere göre 2 üzeri n formülüyle gamet çeşitlerini hesaplayan etkileşimli görünüm"></canvas></div>
+    <div class="ctl">
+      <label>A <div class="seg" data-ctl="ga"><button data-v="0">AA</button><button data-v="1" class="on">Aa</button></div></label>
+      <label>B <div class="seg" data-ctl="gb"><button data-v="0">BB</button><button data-v="1" class="on">Bb</button></div></label>
+      <label>C <div class="seg" data-ctl="gc"><button data-v="-1" class="on">Yok</button><button data-v="0">CC</button><button data-v="1">Cc</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İki çekmeceden kıyafet seçmekle gamet sayısının ne ilgisi var?</b>
+        Üst çekmecede yalnız siyah tişört varsa (<b>AA</b>) tek seçeneğin olur (1). Alt çekmecede kot ve eşofman varsa (<b>Bb</b>) 1 × 2 = 2 kombinasyon çıkar.
+        İki çekmecede de ikişer seçenek olunca (<b>AaBb</b>) olasılık 2 × 2 = 4’e katlanır.
+        <b class="bag">Homozigot gen çeşidi artırmaz; her heterozigot gen gamet çeşidini 2 ile çarpar (2ⁿ).</b></p></div>
+    <div class="check" data-yes="Doğru. AA, CC ve dd homozigot olduğu için tek seçenek verir; yalnızca Bb heterozigot olduğu için 2¹ = 2 çeşit gamet oluşur." data-no="Formüldeki n toplam harf sayısı değil, heterozigot sayısıdır. AABbCCdd içinde yalnızca Bb heterozigot olduğu için 2¹ = 2 çeşit gamet oluşur.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bağımsız genli AABbCCdd genotipli bir canlı kaç çeşit gamet oluşturabilir?</p>
+      <div class="opts">
+        <button data-l="A">2⁴ = 16 çeşit (4 karakter var)</button>
+        <button data-l="B" data-ok>2¹ = 2 çeşit (yalnızca Bb heterozigot)</button>
+        <button data-l="C">2³ = 8 çeşit</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Bağımsız genlerde gamet çeşidi = <b>2ⁿ</b> (<b>n = heterozigot sayısı</b>). Homozigotlar (<b>AA, bb</b>) tek tip alel verir, çeşidi değiştirmez.
+        <b>Dikkat:</b> Bağımsız genlerde her kromozomda tek gen bulunduğu için <b>crossing-over düşünülmez</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-bagli">
+  <div class="head"><span class="num">3</span><h2>Bağlı genler ve crossing-over</h2>
+    <p class="sub">Genleri aynı kromozoma bağladığında, crossing-over yoksa gamet çeşidi azalır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Bağımsız genler ile aynı kromozomda bağlı genlerin crossing-over varken ve yokken oluşturduğu gamet çeşitlerini karşılaştıran animasyon"></canvas></div>
+    <div class="ctl">
+      <label>Genler <div class="seg" data-ctl="diz"><button data-v="bagimsiz">Bağımsız</button><button data-v="bagli" class="on">Bağlı</button></div></label>
+      <label data-hg>Crossing-over <div class="seg" data-ctl="co"><button data-v="0" class="on">Yok</button><button data-v="1">Var</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İki bileti birbirine zımbalarsan seçenek sayın neden düşer?</b>
+        Sinema ve yemek kuponları ayrı ayrı dururken (bağımsız) 4 farklı akşam planı yapabilirsin. Ama kuponları birbirine zımbalarsan (<b>A</b> ile <b>B</b> bağlı),
+        artık yalnız zımbalı paketleri seçebilirsin: seçenek 2’ye iner. Zımbayı söküp değiştirmek (<b>crossing-over</b>) tekrar 4 seçeneği açar.
+        <b class="bag">Bağlı gen durumu, crossing-over olmadığı sürece gamet çeşidini azaltır.</b></p></div>
+    <div class="check" data-yes="Doğru. Crossing-over yoksa AB kromozomu ve ab kromozomu blok halinde ayrılır; bağlı heterozigotlar tek sayılır (2¹ = 2 çeşit)." data-no="Bağlı genlerde crossing-over yoksa genler aynı kromozomda birlikte taşınır: ya AB ya ab gameti oluşur (2¹ = 2 çeşit). 4 çeşit ancak crossing-over olursa çıkar.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">A ve B genleri aynı kromozomda bağlı (AB // ab) olan bir bireyde crossing-over gerçekleşmezse kaç çeşit gamet oluşur?</p>
+      <div class="opts">
+        <button data-l="A">4 çeşit (AB, Ab, aB, ab)</button>
+        <button data-l="B" data-ok>2 çeşit (yalnızca AB ve ab)</button>
+        <button data-l="C">1 çeşit (AB)</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Bağlı genlerde <b>crossing-over yoksa</b> bağlı heterozigotların tamamı <b>1</b> sayılır (<b>2¹ = 2</b>). <b>Crossing-over varsa</b> bağımsızmış gibi tüm heterozigotlar sayılır (<b>2ⁿ</b>).
+        MEB yorum cümlesi: <b>Bağlı gen durumu gamet çeşidini azaltabilir</b> (çünkü crossing-over zorunlu değildir).</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-mono">
+  <div class="head"><span class="num">4</span><h2>Monohibrit çaprazlama: 3 : 1 ve 1 : 2 : 1</h2>
+    <p class="sub">Tek karakter bakımından iki melezin (Aa × Aa) kendileştirilmesi.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Monohibrit çaprazlama için 2x2 Punnett karesi, bezelyeler ve fenotip ile genotip ayrışım oranları"></canvas></div>
+    <div class="ctl">
+      <label>Çaprazlama <div class="seg" data-ctl="cap"><button data-v="Aa_Aa" class="on">Aa × Aa</button><button data-v="AA_aa">AA × aa</button><button data-v="Aa_aa">Aa × aa</button></div></label>
+      <div class="acts"><button class="btn light" data-k="tekrar">Tekrar doldur</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İkisi de kahverengi gözlü anne-babanın nasıl yeşil gözlü çocuğu olur?</b>
+        Anne ve baba dıştan baskın özelliği (kahverengi) gösterse de çekinik aleli gizlice taşıyor olabilir (<b>Aa × Aa</b>).
+        Gametler eşit olasılıkla ayrıldığında ikisinin de çekinik aleli (<b>a</b>) aynı çocukta buluşabilir (%25 olasılık) ve açık renk göz ortaya çıkar.
+        <b class="bag">Gizli kalan çekinik özellik, iki melez çaprazlandığında 1/4 olasılıkla yeniden görünür.</b></p></div>
+    <div class="check" data-yes="Doğru. Dış görünüş (fenotip) 3 sarı : 1 yeşil (3 : 1); gen dizilimi (genotip) 1 AA : 2 Aa : 1 aa (1 : 2 : 1) oranındadır." data-no="Karıştırma: dış görünüşte AA ve Aa aynı (baskın) göründüğü için fenotip 3 : 1 olur; genotip ise AA, Aa ve aa ayrı sayıldığı için 1 : 2 : 1’dir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aa × Aa (monohibrit) çaprazlamasında fenotip ve genotip ayrışım oranları sırasıyla nasıldır?</p>
+      <div class="opts">
+        <button data-l="A">Fenotip 1 : 2 : 1 · Genotip 3 : 1</button>
+        <button data-l="B" data-ok>Fenotip 3 : 1 · Genotip 1 : 2 : 1</button>
+        <button data-l="C">İkisi de 1 : 1</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Monohibrit:</b> Tek karakter bakımından heterozigot (<b>Aa</b>). <b>Kendileştirme:</b> Aynı genotipteki bireyleri çaprazlamak (<b>F₁ × F₁</b>).
+        Fenotip ayrışım oranı <b>3 : 1</b>, genotip ayrışım oranı <b>1 : 2 : 1</b>. Dikkat: bunlar tane sayısı değil, <b>oran</b> (olasılık) ifadesidir.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-di">
+  <div class="head"><span class="num">5</span><h2>Dihibrit çaprazlama: 9 : 3 : 3 : 1 nereden gelir?</h2>
+    <p class="sub">İki karakter bakımından melez (AaBb × AaBb): 4 × 4 = 16 kutu.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="AaBb x AaBb dihibrit çaprazlaması için 4x4 Punnett karesi ve 9:3:3:1 fenotip grupları"></canvas></div>
+    <div class="ctl">
+      <label>Vurgula <div class="seg" data-ctl="grp"><button data-v="all" class="on">Tümü</button><button data-v="AB">9 · A_B_</button><button data-v="Ab">3 · A_bb</button><button data-v="aB">3 · aaB_</button><button data-v="ab">1 · aabb</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">9 : 3 : 3 : 1 ezberlenecek sihirli bir şifre mi?</b>
+        Hayır! İki zar attığında 6–6 gelmesi nasıl tek yolla oluyorsa, iki karakterde birden çekinik kalmak (hem yeşil hem buruşuk: <b>aabb</b>) 16 kutunun yalnızca <b>1</b> tanesinde gerçekleşir.
+        İki baskının birden görünmesi ise 9 farklı genotip kutusuyla sağlanır. Yukarıdaki düğmelere basıp kutuların nasıl yandığına bak.
+        <b class="bag">9 + 3 + 3 + 1 = 16: her sayı, 16 kutuluk tablodaki kendi fenotip grubunun payıdır.</b></p></div>
+    <div class="check" data-yes="Doğru. Hem yeşil hem buruşuk (aabb) yalnızca sağ alt köşedeki tek kutuda çıkar: 1/16." data-no="İki çekinik karakterin birlikte görünmesi yalnızca aabb genotipiyle olur; 4×4 = 16 kutuluk tabloda bu yalnız 1 kutudur (1/16).">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">AaBb × AaBb çaprazlamasında oluşturulan 16 kutuluk Punnett karesinde hem yeşil hem buruşuk (aabb) bezelye kaç kutuda çıkar?</p>
+      <div class="opts">
+        <button data-l="A">9 kutuda</button>
+        <button data-l="B">3 kutuda</button>
+        <button data-l="C" data-ok>Yalnızca 1 kutuda (1/16)</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Dihibrit</b> (AaBb × AaBb) çaprazlamada her birey <b>4 çeşit gamet</b> (AB, Ab, aB, ab) üretir → <b>4 × 4 = 16</b> kombinasyon.
+        Fenotip ayrışım oranı <b>9 : 3 : 3 : 1</b>: 9 <b>A_B_</b>, 3 <b>A_bb</b>, 3 <b>aaB_</b>, 1 <b>aabb</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-pratik">
+  <div class="head"><span class="num">6</span><h2>Pratik hesap: tablo çizmeden olasılık bul</h2>
+    <p class="sub">A’ları kendi arasında, B’leri kendi arasında çaprazla; olasılıkları çarp.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Aa x Aa ve Bb x Bb olasılıklarını ayrı ayrı bulup çarparak dihibrit sonuçlarına ulaşan hesaplayıcı"></canvas></div>
+    <div class="ctl">
+      <label>A hedefi <div class="seg" data-ctl="ta"><button data-v="A_" class="on">A_ (baskın)</button><button data-v="aa">aa</button><button data-v="Aa">Aa</button></div></label>
+      <label>B hedefi <div class="seg" data-ctl="tb"><button data-v="B_">B_ (baskın)</button><button data-v="bb" class="on">bb</button><button data-v="Bb">Bb</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İki parayı aynı anda attığında ikisinin de tura gelme olasılığını tablo çizerek mi bulursun?</b>
+        Hayır: birinci paranın tura gelmesi <b>1/2</b>, ikincinin tura gelmesi <b>1/2</b>, ikisi birlikte <b>1/2 × 1/2 = 1/4</b>.
+        Bağımsız karakterler de iki ayrı para atışı gibidir; 16 hatta 64 kutuluk tablo çizmeye hiç gerek yoktur.
+        <b class="bag">Bağımsız olayların olasılıkları çarpılır: A’yı çöz, B’yi çöz, ikisini çarp!</b></p></div>
+    <div class="check" data-yes="Doğru. Aa × Aa’dan A_ gelmesi 3/4, Bb × Bb’den bb gelmesi 1/4; bağımsız oldukları için çarpılır: 3/4 × 1/4 = 3/16." data-no="Bağımsız iki olayın birlikte gerçekleşme olasılığı toplanmaz, çarpılır! A_ gelme olasılığı 3/4, bb gelme olasılığı 1/4 → 3/4 × 1/4 = 3/16.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">AaBb × AaBb çaprazlamasında A_bb (sarı ve buruşuk) fenotipli bir yavrunun oluşma olasılığı nasıl hesaplanır?</p>
+      <div class="opts">
+        <button data-l="A">3/4 + 1/4 = 1 (olasılıklar toplanır)</button>
+        <button data-l="B" data-ok>3/4 × 1/4 = 3/16 (bağımsız olasılıklar çarpılır)</button>
+        <button data-l="C">1/2 × 1/2 = 1/4</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Sınavda zaman kazan: her harfi kendi içinde çaprazla ve sonuçları <b>çarp</b>.
+        Örnekler (AaBb × AaBb): <b>aabb</b> = 1/4 × 1/4 = <b>1/16</b> · <b>A_bb</b> = 3/4 × 1/4 = <b>3/16</b> · <b>A_B_</b> = 3/4 × 3/4 = <b>9/16</b>.
+        Bu kural <b>bağımsız genlerde</b> geçerlidir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 -->
+<section class="scene" id="sc-kontrol">
+  <div class="head"><span class="num">7</span><h2>Kontrol (geri) çaprazlaması: AA mı, Aa mı?</h2>
+    <p class="sub">Dıştan baskın görünen bireyin gizli genotipini çekinik (aa) ile test et.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Genotipi bilinmeyen sarı bezelyenin çekinik yeşil (aa) bezelye ile çaprazlanarak AA mı Aa mı olduğunun anlaşılması"></canvas></div>
+    <div class="ctl">
+      <label>Gizli birey <div class="seg" data-ctl="gizli"><button data-v="AA">AA (saf)</button><button data-v="Aa" class="on">Aa (melez)</button></div></label>
+      <div class="acts"><button class="btn go" data-k="caprazla">Çaprazla</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Tohum üreticisi elindeki sarı bezelyenin gerçekten “saf tohum” olduğunu nasıl garanti eder?</b>
+        Sadece dış görünüşe bakarak <b>AA</b> ile <b>Aa</b> ayırt edilemez; ikisi de sapsarıdır. Üretici bu bitkiyi saf yeşil (<b>aa</b>) bezelyeyle çaprazlar.
+        Yavruların arasında tek bir yeşil bezelye bile çıkarsa, o sarı bitkinin içinde gizli bir <b>a</b> aleli taşıdığı (<b>Aa</b>) hemen ortaya çıkar.
+        <b class="bag">Kontrol çaprazlaması, baskın görünüşün arkasına saklanan çekinik aleli yakalar.</b></p></div>
+    <div class="check" data-yes="Doğru. Çekinik (aa) birey yalnız a gameti verdiği için, bilinmeyen bireyde gizli bir a varsa yavruda aa hemen görünür olur." data-no="AA ile çaprazlarsan her yavru yine baskın görünür, hiçbir şey anlayamazsın! Gizli aleli ortaya çıkarmanın tek yolu homozigot çekinik (aa) ile çaprazlamaktır.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Dış görünüşü baskın (A_) olan bir bireyin AA mı yoksa Aa mı olduğunu anlamak için kiminle çaprazlamak gerekir?</p>
+      <div class="opts">
+        <button data-l="A">Homozigot baskın (AA) bir bireyle</button>
+        <button data-l="B">Heterozigot (Aa) bir bireyle</button>
+        <button data-l="C" data-ok>Homozigot çekinik (aa) bir bireyle</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Kontrol (geri) çaprazlaması:</b> Genotipi bilinmeyen baskın fenotipli (<b>A_</b>) bireyi <b>homozigot çekinik (aa)</b> ile çaprazlamak.
+        Çekinik yavru (<b>aa</b>) <b>çıkarsa</b> birey kesinlikle <b>Aa</b> (heterozigot); hiç <b>çıkmazsa</b> <b>AA</b> (homozigot) kabul edilir.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">8</span><h2>Özet tablolar</h2>
+    <p class="sub">Mendel Genetiği videosunun tüm ilkeleri, formülleri ve oranları üç tabloda.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Mendel’in 3 ilkesi</h3>
+      <table>
+        <tr><th>İlke</th><th>Ne der?</th><th>Örnek</th></tr>
+        <tr><td>İzotipi (tek tip)</td><td>Farklı iki homozigot çaprazlanınca F₁’in tamamı tek tip olur.</td><td>AA × aa → %100 Aa (sarı)</td></tr>
+        <tr><td>Ayrılma</td><td>Bir karakterin iki aleli gametlere eşit olasılıkla ayrılır.</td><td>Aa → %50 A, %50 a</td></tr>
+        <tr><td>Bağımsız açılım</td><td>Farklı karakterlerin alelleri birbirinden bağımsız dağılır.</td><td>Yeşil-düzgün ve yeşil-buruşuk birlikte çıkar</td></tr>
+      </table>
+      <p>Mendel bu ilkeleri bağımsız genler üzerinden kurmuştur; bağlı genlerden söz etmez.</p></div>
+    <div class="tbl"><h3>Gamet çeşidi (2ⁿ)</h3>
+      <table>
+        <tr><th>Durum</th><th>n ne sayılır?</th><th>AaBb örneği</th></tr>
+        <tr><td>Bağımsız genler</td><td>Her heterozigot 1 sayılır</td><td>2² = 4 çeşit</td></tr>
+        <tr><td>Bağlı gen (C.O. yok)</td><td>Bağlı heterozigotların hepsi 1 sayılır</td><td>2¹ = 2 çeşit</td></tr>
+        <tr><td>Bağlı gen (C.O. var)</td><td>Bağımsızmış gibi her heterozigot sayılır</td><td>2² = 4 çeşit</td></tr>
+      </table>
+      <p>Bağlı gen durumu gamet çeşidini azaltabilir; bağımsız genlerde crossing-over düşünülmez.</p></div>
+    <div class="tbl"><h3>Temel çaprazlamalar</h3>
+      <table>
+        <tr><th>Çaprazlama</th><th>Fenotip oranı</th><th>Genotip / sonuç</th></tr>
+        <tr><td>İzotipi (AA × aa)</td><td>%100 baskın</td><td>%100 Aa</td></tr>
+        <tr><td>Monohibrit (Aa × Aa)</td><td>3 : 1</td><td>1 AA : 2 Aa : 1 aa</td></tr>
+        <tr><td>Dihibrit (AaBb × AaBb)</td><td>9 : 3 : 3 : 1</td><td>16 kutu (aabb = 1/16)</td></tr>
+        <tr><td>Kontrol (A_ × aa)</td><td>aa çıkarsa Aa</td><td>aa çıkmazsa AA</td></tr>
+      </table>
+      <p>Bağımsız karakterlerde tek tek çaprazla, çıkan olasılıkları çarp.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">9</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Mendel Genetiği · TYT Biyoloji · Dr. Biyoloji Mendel Genetiği videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Mendel Genetiği — çekirdek yardımcılar, çizim birimleri ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#6f6a7d', ok: '#2f9e44', bad: '#d9455a', yel: '#ffd43b', grn: '#69db7c', vio: '#7950f2', blu: '#1c7ed6', org: '#f76707', pnk: '#d6336c' };
+const ACC = '#1f8a4c', ACC_DK = '#176b3a';
+
+/* ---- çizim birimleri ---- */
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+function pillIn(ctx, s, x, y, o = {}) {
+  ctx.font = `800 ${o.size || 12}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, W = o.w || 1e4;
+  return pill(ctx, s, clamp(x, w / 2 + 5, W - w / 2 - 5), y, o);
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- konfeti ---- */
+const CONF = ['#1f8a4c', '#ffd43b', '#f76707', '#1c7ed6', '#d6336c', '#7950f2'];
+function rnd(a = 0, b = 1) { return a + Math.random() * (b - a); }
+function confetti(st, x, y, n = 22) {
+  st.conf = st.conf || [];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.3, 1.3), v = rnd(140, 340);
+    st.conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, TAU), vr: rnd(-8, 8), col: CONF[i % CONF.length], life: rnd(0.8, 1.4), w: rnd(6, 10) });
+  }
+}
+function stepConf(st, dt) {
+  if (!st.conf) return;
+  for (const p of st.conf) { p.life -= dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.vx *= 0.99; }
+  st.conf = st.conf.filter(p => p.life > 0);
+}
+function drawConf(ctx, st) {
+  for (const p of st.conf) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = clamp(p.life / 0.35, 0, 1);
+    ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.w * 0.3, p.w, p.w * 0.6); ctx.restore();
+  }
+}
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, dw = small ? 299 : 621, dh = small ? hs : hw;
+  const k = Math.min(g.w / dw, g.h / dh);
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+
+/* =====================================================================
+   Mendel Genetiği ortak çizim birimleri (bezelye ve kromozom)
+   ===================================================================== */
+function pea(ctx, x, y, r, yellow, wrinkled = false, o = {}) {
+  const fill = yellow ? '#ffd43b' : '#51cf66';
+  const lw = o.lw || Math.max(1.5, r * 0.09);
+  ctx.save();
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.beginPath();
+  if (wrinkled) {
+    const N = 36;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU, rr2 = r * (0.9 + 0.12 * Math.cos(a * 7));
+      const px = x + Math.cos(a) * rr2, py = y + Math.sin(a) * rr2;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else {
+    ctx.arc(x, y, Math.max(1, r), 0, TAU);
+  }
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = o.stroke || INK; ctx.lineWidth = lw; ctx.stroke();
+  if (wrinkled) {
+    ctx.strokeStyle = 'rgba(38,34,46,.35)'; ctx.lineWidth = Math.max(1, r * 0.06); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.12, r * 0.28, 0.3, 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r * 0.22, y + r * 0.14, r * 0.24, 3.2, 4.9); ctx.stroke();
+  } else {
+    dot(ctx, x - r * 0.32, y - r * 0.32, r * 0.22, 'rgba(255,255,255,.52)');
+  }
+  if (o.face && r >= 13) {
+    const both = !!o.txt;
+    const ex = r * (both ? 0.25 : 0.28), ey = y - r * (both ? 0.28 : 0.08);
+    dot(ctx, x - ex, ey, Math.max(1.4, r * (both ? 0.085 : 0.1)), INK);
+    dot(ctx, x + ex, ey, Math.max(1.4, r * (both ? 0.085 : 0.1)), INK);
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, r * 0.075); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y + r * (both ? -0.18 : 0.08), r * (both ? 0.14 : 0.24), 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  if (o.txt) {
+    const ts = o.face ? Math.min(o.ts || r * 0.48, r * 0.46) : (o.ts || Math.max(9, r * 0.56));
+    label(ctx, o.txt, x, y + (o.face ? r * 0.36 : 1), { size: ts, w: 900, color: INK, align: 'center', base: 'middle' });
+  }
+  ctx.restore();
+}
+
+/* dikey kromozom çubuğu + gen bantları (bands: [{u, lbl, bg, side}]) */
+function chrom(ctx, x, y, h, bands, col, o = {}) {
+  const w = o.w || 14, hw = w / 2, hh = h / 2, gap = 3;
+  ctx.save();
+  // üst ve alt kollar
+  rr(ctx, x - hw, y - hh, w, hh - gap, hw);
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  rr(ctx, x - hw, y + gap, w, hh - gap, hw);
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  // sentromer düğümü
+  dot(ctx, x, y, hw * 0.62, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+  // gen bantları
+  for (const b of bands) {
+    const by = y + b.u * h;
+    ctx.fillStyle = b.bg || '#ff922b';
+    ctx.fillRect(x - hw + 1.5, by - 4, w - 3, 8);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+    ctx.strokeRect(x - hw + 1.5, by - 4, w - 3, 8);
+    if (b.lbl) {
+      const side = b.side || 1;
+      label(ctx, b.lbl, x + side * (hw + 6), by + 1, { size: o.fs || 13, w: 900, color: INK, align: side > 0 ? 'left' : 'right', base: 'middle' });
+    }
+  }
+  ctx.restore();
+}
+
+/* ---- açılış: P -> F1 -> F2 (tıkladıkça 3:1 oranı belirir) ---- */
+scene('sc-hero', st => {
+  const POOL = ['AA', 'Aa', 'Aa', 'aa'];
+  let f2 = ['AA', 'Aa', 'Aa', 'aa'], fly = null;
+  onClick(st, () => {
+    if (fly) return;
+    const g = pickOf(POOL);
+    fly = { t: 0, g, burst: false };
+  });
+  st.update = dt => {
+    stepConf(st, dt);
+    if (!fly) return;
+    fly.t += dt / 0.8;
+    if (!fly.burst && fly.t >= 0.85) {
+      fly.burst = true;
+      const sm = st.g && st.g.w < 440;
+      confetti(st, sm ? 170 : 700, sm ? 176 : 155, 14);
+    }
+    if (fly.t >= 1) {
+      const max = st.g && st.g.w < 440 ? 8 : 12;
+      f2.push(fly.g);
+      if (f2.length > max) f2.shift();
+      fly = null;
+    }
+  };
+  st.draw = g => {
+    g.ctx.clearRect(0, 0, g.w, g.h);
+    const sm = g.w < 440, lay = fit(g, sm ? 340 : 960, sm ? 250 : 320), ctx = g.ctx;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const yel = f2.filter(x => x !== 'aa').length, grn = f2.length - yel;
+
+    if (!sm) {
+      // P: AA x aa
+      pea(ctx, 84, 92, 32, true, false, { txt: 'AA', ts: 16 });
+      label(ctx, 'saf sarı (P)', 84, 140, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, '×', 84, 166, { size: 22, w: 900, color: INK, align: 'center', base: 'middle' });
+      pea(ctx, 84, 224, 32, false, false, { txt: 'aa', ts: 16 });
+      label(ctx, 'saf yeşil (P)', 84, 272, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+
+      // P -> F1 okları
+      arrow(ctx, 126, 114, 232, 150, ACC, 2.8);
+      arrow(ctx, 126, 204, 232, 168, ACC, 2.8);
+      pillIn(ctx, 'izotipi', 180, 159, { bg: ACC, size: 10.5, border: INK, w: lay.w });
+
+      // F1: %100 Aa
+      pea(ctx, 286, 159, 40, true, false, { txt: 'Aa', ts: 18, face: true });
+      label(ctx, 'F₁ · %100 sarı', 286, 218, { size: 12.5, w: 900, color: ACC_DK, align: 'center' });
+
+      // F1 -> F2
+      arrow(ctx, 336, 159, 456, 159, COL.org, 3);
+      pillIn(ctx, 'F₁ × F₁', 396, 138, { bg: COL.org, size: 11, border: INK, w: lay.w });
+
+      // F2 kutusu (4x3 ızgara)
+      box(ctx, 472, 28, 460, 240, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 22 });
+      label(ctx, 'F₂ DÖLÜ (yaklaşık 3 : 1)', 702, 52, { size: 11.5, w: 900, color: COL.muted, align: 'center' });
+      const slot = i => [532 + (i % 4) * 112, 98 + Math.floor(i / 4) * 66];
+      f2.forEach((gt, i) => {
+        const [px, py] = slot(i);
+        pea(ctx, px, py, 24, gt !== 'aa', false, { txt: gt, ts: 13 });
+      });
+      if (fly) {
+        const u = ease(fly.t), dst = slot(Math.min(f2.length, 11));
+        const fx = lerp(286, dst[0], u), fy = lerp(159, dst[1], u) - Math.sin(u * Math.PI) * 44;
+        pea(ctx, fx, fy, 24 * back(clamp(fly.t * 1.4, 0, 1)), fly.g !== 'aa', false, { txt: fly.g, ts: 13 });
+      }
+      pillIn(ctx, `Sarı: ${yel}  ·  Yeşil: ${grn}`, 702, 294, { bg: INK, size: 12, border: INK, w: lay.w });
+    } else {
+      // Mobil kompakt yerleşim
+      pea(ctx, 46, 48, 22, true, false, { txt: 'AA', ts: 12 });
+      label(ctx, '×', 84, 49, { size: 17, w: 900, color: INK, align: 'center', base: 'middle' });
+      pea(ctx, 122, 48, 22, false, false, { txt: 'aa', ts: 12 });
+      arrow(ctx, 152, 48, 212, 48, ACC, 2.5);
+      pea(ctx, 250, 48, 26, true, false, { txt: 'Aa', ts: 13, face: true });
+      label(ctx, 'F₁', 294, 50, { size: 12, w: 900, color: ACC_DK, align: 'left', base: 'middle' });
+
+      arrow(ctx, 250, 80, 250, 108, COL.org, 2.4);
+      pillIn(ctx, 'F₁ × F₁', 186, 94, { bg: COL.org, size: 9.5, border: INK, w: lay.w });
+
+      box(ctx, 14, 114, 312, 106, { bg: '#fbfdfb', col: INK, lw: 2, r: 16 });
+      const slot = i => [56 + (i % 4) * 76, 142 + Math.floor(i / 4) * 48];
+      f2.slice(-8).forEach((gt, i) => {
+        const [px, py] = slot(i);
+        pea(ctx, px, py, 17, gt !== 'aa', false, { txt: gt, ts: 10.5 });
+      });
+      if (fly) {
+        const u = ease(fly.t), dst = slot(Math.min(f2.length, 7));
+        pea(ctx, lerp(250, dst[0], u), lerp(48, dst[1], u), 17, fly.g !== 'aa', false, { txt: fly.g, ts: 10.5 });
+      }
+      pillIn(ctx, `F₂ · Sarı: ${yel} · Yeşil: ${grn}`, 170, 236, { bg: INK, size: 10, border: INK, w: lay.w });
+    }
+    if (st.conf && st.conf.length) drawConf(ctx, st);
+    ctx.restore();
+  };
+});
+
+/* =====================================================================
+   Sahneler 01–03
+   ===================================================================== */
+
+/* ---- 01 · Mendel'in üç ilkesi ---- */
+scene('sc-ilkeler', st => {
+  let ilke = 'izo', prog = 0;
+  const FB = {
+    izo: 'İzotipi (tek tip): Farklı iki homozigot (AA × aa) çaprazlanınca F₁ yavrularının tamamı aynı fenotipte (Aa · sarı) çıkar.',
+    ayril: 'Ayrılma ilkesi: Aa bireyinin iki aleli mayozla farklı gametlere eşit olasılıkla (%50 A, %50 a) gider.',
+    bagimsiz: 'Bağımsız açılım: Renk ve şekil genleri bağımsız dağılır → yeşilin yanında hem düzgün hem buruşuk çıkar!',
+  };
+  const setI = seg(st, 'ilke', v => { ilke = v; prog = 0; setI(ilke); setFb(st, FB[ilke], 'good'); });
+  $('[data-k=tekrar]', st.el).addEventListener('click', () => { prog = 0; });
+  setI(ilke); setFb(st, FB[ilke], 'good');
+  st.update = dt => { prog = Math.min(2.4, prog + dt); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p1 = ease(clamp(prog / 0.9, 0, 1));
+    const p2 = ease(clamp((prog - 0.85) / 1.0, 0, 1));
+
+    if (ilke === 'izo') {
+      if (!small) {
+        pea(ctx, 88, 120, 34, true, false, { txt: 'AA', ts: 16 });
+        label(ctx, 'saf sarı', 88, 172, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+        pea(ctx, 88, 272, 34, false, false, { txt: 'aa', ts: 16 });
+        label(ctx, 'saf yeşil', 88, 324, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+
+        arrow(ctx, 130, 120, 212, 120, COL.org, 2.6);
+        arrow(ctx, 130, 272, 212, 272, COL.org, 2.6);
+        pillIn(ctx, 'gametler', 172, 196, { bg: COL.org, size: 10.5, border: INK, w });
+
+        if (p1 > 0.02) {
+          const s = back(p1);
+          at(ctx, 250, 120, 0, s, () => { dot(ctx, 0, 0, 24, '#fff3bf'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); label(ctx, 'A', 0, 1, { size: 16, w: 900, color: INK, align: 'center', base: 'middle' }); });
+          at(ctx, 250, 272, 0, s, () => { dot(ctx, 0, 0, 24, '#d3f9d8'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); label(ctx, 'a', 0, 1, { size: 16, w: 900, color: INK, align: 'center', base: 'middle' }); });
+        }
+        if (p2 > 0.02) {
+          arrow(ctx, 282, 134, 376, 184, ACC, 2.8);
+          arrow(ctx, 282, 258, 376, 208, ACC, 2.8);
+          box(ctx, 392, 74, 206, 244, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 20 });
+          label(ctx, 'F₁ YAVRULARI', 495, 100, { size: 11.5, w: 900, color: ACC_DK, align: 'center' });
+          const s = back(p2);
+          [[452, 158], [538, 158], [452, 248], [538, 248]].forEach(([px, py]) => {
+            at(ctx, px, py, 0, s, () => pea(ctx, 0, 0, 28, true, false, { txt: 'Aa', ts: 14, face: true }));
+          });
+        }
+        pillIn(ctx, 'F₁: %100 tek tip (hepsi sarı Aa)', 310, 378, { bg: ACC, size: 11.5, border: INK, w });
+      } else {
+        pea(ctx, 74, 62, 24, true, false, { txt: 'AA', ts: 13 });
+        pea(ctx, 225, 62, 24, false, false, { txt: 'aa', ts: 13 });
+        label(ctx, '×', 150, 63, { size: 18, w: 900, color: INK, align: 'center', base: 'middle' });
+        arrow(ctx, 74, 92, 74, 130, COL.org, 2.4); arrow(ctx, 225, 92, 225, 130, COL.org, 2.4);
+        if (p1 > 0.02) {
+          dot(ctx, 74, 156, 18 * back(p1), '#fff3bf'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); label(ctx, 'A', 74, 157, { size: 13, w: 900, color: INK, align: 'center', base: 'middle' });
+          dot(ctx, 225, 156, 18 * back(p1), '#d3f9d8'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); label(ctx, 'a', 225, 157, { size: 13, w: 900, color: INK, align: 'center', base: 'middle' });
+        }
+        if (p2 > 0.02) {
+          arrow(ctx, 94, 174, 136, 218, ACC, 2.4); arrow(ctx, 205, 174, 164, 218, ACC, 2.4);
+          box(ctx, 20, 226, 259, 98, { bg: '#fbfdfb', col: INK, lw: 2, r: 16 });
+          label(ctx, 'F₁ YAVRULARI', 150, 246, { size: 10, w: 900, color: ACC_DK, align: 'center' });
+          [60, 120, 180, 240].forEach(x => at(ctx, x, 286, 0, back(p2), () => pea(ctx, 0, 0, 20, true, false, { txt: 'Aa', ts: 11 })));
+        }
+        pillIn(ctx, 'F₁: %100 tek tip (Aa · sarı)', 150, 362, { bg: ACC, size: 10.5, border: INK, w });
+      }
+    } else if (ilke === 'ayril') {
+      if (!small) {
+        // diploid hücre içinde A ve a kromozomları
+        dot(ctx, 146, 192, 76, '#f8f9fa'); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+        label(ctx, 'Aa hücresi (2n)', 146, 98, { size: 12.5, w: 900, color: INK, align: 'center' });
+        chrom(ctx, 122, 192, 86, [{ u: -0.22, lbl: 'A', bg: '#ffd43b', side: -1 }], '#d0ebff', { w: 14 });
+        chrom(ctx, 170, 192, 86, [{ u: -0.22, lbl: 'a', bg: '#69db7c', side: 1 }], '#e5dbff', { w: 14 });
+
+        arrow(ctx, 232, 162, 336, 118, COL.org, 2.8);
+        arrow(ctx, 232, 222, 336, 266, COL.org, 2.8);
+        pillIn(ctx, 'mayoz', 280, 192, { bg: COL.org, size: 11, border: INK, w });
+
+        if (p1 > 0.02) {
+          const s = back(p1);
+          at(ctx, 404, 116, 0, s, () => {
+            dot(ctx, 0, 0, 48, '#fff9db'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+            chrom(ctx, 0, 0, 62, [{ u: -0.22, lbl: 'A', bg: '#ffd43b', side: 1 }], '#d0ebff', { w: 12 });
+          });
+          at(ctx, 404, 268, 0, s, () => {
+            dot(ctx, 0, 0, 48, '#ebfbee'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+            chrom(ctx, 0, 0, 62, [{ u: -0.22, lbl: 'a', bg: '#69db7c', side: 1 }], '#e5dbff', { w: 12 });
+          });
+        }
+        if (p2 > 0.02) {
+          pillIn(ctx, '%50 olasılık (A)', 536, 116, { bg: '#e67700', size: 11.5, border: INK, w });
+          pillIn(ctx, '%50 olasılık (a)', 536, 268, { bg: ACC, size: 11.5, border: INK, w });
+        }
+        pillIn(ctx, 'İki alel eşit olasılıkla farklı gametlere ayrılır', 310, 376, { bg: INK, size: 11.5, border: INK, w });
+      } else {
+        dot(ctx, 150, 92, 54, '#f8f9fa'); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+        label(ctx, 'Aa hücresi (2n)', 150, 26, { size: 11, w: 900, color: INK, align: 'center' });
+        chrom(ctx, 132, 92, 66, [{ u: -0.22, lbl: 'A', bg: '#ffd43b', side: -1 }], '#d0ebff', { w: 11, fs: 11 });
+        chrom(ctx, 168, 92, 66, [{ u: -0.22, lbl: 'a', bg: '#69db7c', side: 1 }], '#e5dbff', { w: 11, fs: 11 });
+        arrow(ctx, 126, 152, 82, 200, COL.org, 2.4); arrow(ctx, 174, 152, 218, 200, COL.org, 2.4);
+        pillIn(ctx, 'mayoz', 150, 174, { bg: COL.org, size: 9.5, border: INK, w });
+        if (p1 > 0.02) {
+          const s = back(p1);
+          at(ctx, 78, 250, 0, s, () => {
+            dot(ctx, 0, 0, 38, '#fff9db'); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+            chrom(ctx, 0, 0, 48, [{ u: -0.22, lbl: 'A', bg: '#ffd43b', side: 1 }], '#d0ebff', { w: 10, fs: 11 });
+          });
+          at(ctx, 222, 250, 0, s, () => {
+            dot(ctx, 0, 0, 38, '#ebfbee'); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+            chrom(ctx, 0, 0, 48, [{ u: -0.22, lbl: 'a', bg: '#69db7c', side: 1 }], '#e5dbff', { w: 10, fs: 11 });
+          });
+          pillIn(ctx, '%50', 78, 308, { bg: '#e67700', size: 10, border: INK, w });
+          pillIn(ctx, '%50', 222, 308, { bg: ACC, size: 10, border: INK, w });
+        }
+        pillIn(ctx, 'Eşit olasılıkla farklı gametlere', 150, 364, { bg: INK, size: 10, border: INK, w });
+      }
+    } else {
+      // bağımsız açılım: 4 renk × şekil kombinasyonu
+      const COMB = [
+        { y: true, wr: false, nm: 'Sarı · Düzgün', gt: 'AB' },
+        { y: true, wr: true, nm: 'Sarı · Buruşuk', gt: 'Ab' },
+        { y: false, wr: false, nm: 'Yeşil · Düzgün', gt: 'aB' },
+        { y: false, wr: true, nm: 'Yeşil · Buruşuk', gt: 'ab' },
+      ];
+      if (!small) {
+        box(ctx, 28, 108, 152, 166, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 18 });
+        label(ctx, 'AaBb (2 karakter)', 104, 134, { size: 11.5, w: 900, color: INK, align: 'center' });
+        chrom(ctx, 64, 202, 76, [{ u: -0.2, lbl: 'A', bg: '#ffd43b', side: -1 }], '#d0ebff', { w: 10, fs: 11 });
+        chrom(ctx, 88, 202, 76, [{ u: -0.2, lbl: 'a', bg: '#69db7c', side: 1 }], '#d0ebff', { w: 10, fs: 11 });
+        chrom(ctx, 128, 202, 76, [{ u: 0.2, lbl: 'B', bg: '#ffa94d', side: -1 }], '#ffd8a8', { w: 10, fs: 11 });
+        chrom(ctx, 152, 202, 76, [{ u: 0.2, lbl: 'b', bg: '#faa2c1', side: 1 }], '#ffd8a8', { w: 10, fs: 11 });
+
+        arrow(ctx, 188, 190, 260, 190, ACC, 2.8);
+        const pos = [[354, 118], [520, 118], [354, 258], [520, 258]];
+        COMB.forEach((c, i) => {
+          const u = ease(clamp((prog - 0.35 - i * 0.22) / 0.55, 0, 1));
+          if (u <= 0.02) return;
+          const [px, py] = pos[i];
+          at(ctx, px, py, 0, back(u), () => {
+            box(ctx, -70, -48, 140, 96, { bg: '#fff', col: INK, lw: 2, r: 16 });
+            pea(ctx, 0, -10, 24, c.y, c.wr, { txt: c.gt, ts: 12 });
+            label(ctx, c.nm, 0, 32, { size: 10.5, w: 900, color: INK, align: 'center' });
+          });
+        });
+        pillIn(ctx, 'Yeşilin yanında hem düzgün hem buruşuk var → genler bağımsız!', 310, 376, { bg: ACC, size: 11, border: INK, w });
+      } else {
+        pillIn(ctx, 'AaBb · Renk + Şekil', 150, 32, { bg: INK, size: 10.5, border: INK, w });
+        const pos = [[80, 118], [220, 118], [80, 236], [220, 236]];
+        COMB.forEach((c, i) => {
+          const u = ease(clamp((prog - 0.2 - i * 0.22) / 0.55, 0, 1));
+          if (u <= 0.02) return;
+          const [px, py] = pos[i];
+          at(ctx, px, py, 0, back(u), () => {
+            box(ctx, -60, -46, 120, 92, { bg: '#fff', col: INK, lw: 2, r: 15 });
+            pea(ctx, 0, -10, 21, c.y, c.wr, { txt: c.gt, ts: 11 });
+            label(ctx, c.nm, 0, 30, { size: 9.5, w: 900, color: INK, align: 'center' });
+          });
+        });
+        pillIn(ctx, 'Renk ve şekil birbirinden bağımsız!', 150, 356, { bg: ACC, size: 10, border: INK, w });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 02 · bağımsız genlerde gamet çeşidi: 2^n ---- */
+scene('sc-gamet', st => {
+  let ga = 1, gb = 1, gc = -1; // -1: yok, 0: homozigot, 1: heterozigot
+  const setA = seg(st, 'ga', v => { ga = +v; setA(ga); sync(); });
+  const setB = seg(st, 'gb', v => { gb = +v; setB(gb); sync(); });
+  const setC = seg(st, 'gc', v => { gc = +v; setC(gc); sync(); });
+  function calc() {
+    const ch = [
+      { L: 'A', l: 'a', het: ga === 1, col: '#d0ebff', b1: '#ffd43b', b2: '#69db7c' },
+      { L: 'B', l: 'b', het: gb === 1, col: '#ffe8cc', b1: '#ffa94d', b2: '#faa2c1' },
+    ];
+    if (gc >= 0) ch.push({ L: 'C', l: 'c', het: gc === 1, col: '#e5dbff', b1: '#74c0fc', b2: '#b197fc' });
+    const n = ch.filter(c => c.het).length;
+    let gms = [''];
+    for (const c of ch) {
+      const opts = c.het ? [c.L, c.l] : [c.L];
+      const next = [];
+      for (const p of gms) for (const o of opts) next.push(p + o);
+      gms = next;
+    }
+    const geno = ch.map(c => c.L + (c.het ? c.l : c.L)).join('');
+    return { ch, n, gms, geno };
+  }
+  const sync = () => {
+    const { n, gms, geno } = calc();
+    setFb(st, `Genotip ${geno}: ${n} heterozigot var → 2^${n} = ${gms.length} çeşit gamet. Bağımsız genlerde crossing-over düşünülmez.`, n > 0 ? 'good' : '');
+  };
+  setA(ga); setB(gb); setC(gc); sync();
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    const { ch, n, gms, geno } = calc();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    pillIn(ctx, `Genotip: ${geno}`, w / 2, small ? 28 : 34, { bg: INK, size: small ? 11 : 13, border: INK, w });
+
+    // kromozom çiftleri
+    const k = ch.length;
+    const xs = k === 2 ? (small ? [88, 211] : [202, 419]) : (small ? [54, 150, 246] : [132, 310, 488]);
+    const cy = small ? 116 : 144, chH = small ? 74 : 96;
+    ch.forEach((c, i) => {
+      const x = xs[i], dx = small ? 15 : 22;
+      chrom(ctx, x - dx, cy, chH, [{ u: -0.22, lbl: c.L, bg: c.b1, side: -1 }], c.col, { w: small ? 10 : 13, fs: small ? 11 : 13 });
+      chrom(ctx, x + dx, cy, chH, [{ u: -0.22, lbl: c.het ? c.l : c.L, bg: c.het ? c.b2 : c.b1, side: 1 }], c.col, { w: small ? 10 : 13, fs: small ? 11 : 13 });
+      pillIn(ctx, c.het ? '× 2 (melez)' : '× 1 (saf)', x, cy + chH / 2 + (small ? 22 : 26), {
+        bg: c.het ? ACC : '#adb5bd', size: small ? 8.5 : 10.5, border: INK, w
+      });
+    });
+
+    // 2^n formül çubuğu
+    const fy = small ? 224 : 260;
+    const sup = ['⁰', '¹', '²', '³'][n] || `^${n}`;
+    pillIn(ctx, `2${sup} = ${gms.length} çeşit gamet  (n = ${n} heterozigot)`, w / 2, fy, {
+      bg: n === 0 ? COL.muted : COL.org, size: small ? 10 : 12.5, border: INK, w
+    });
+
+    // oluşan gametler kutusu
+    const by = small ? 256 : 292, bh = small ? 124 : 106;
+    box(ctx, small ? 12 : 34, by, w - (small ? 24 : 68), bh, { bg: '#fbfdfb', col: INK, lw: 2, r: 18 });
+    label(ctx, 'Oluşabilecek gamet çeşitleri:', w / 2, by + (small ? 20 : 22), { size: small ? 9.5 : 11, w: 900, color: COL.muted, align: 'center' });
+
+    const cols = Math.min(4, gms.length);
+    const rows = Math.ceil(gms.length / 4);
+    gms.forEach((gm, idx) => {
+      const r2 = Math.floor(idx / 4), c2 = idx % 4;
+      const inRow = r2 === rows - 1 ? gms.length - r2 * 4 : 4;
+      const span = small ? 64 : 116;
+      const gx = w / 2 + (c2 - (inRow - 1) / 2) * span;
+      const gy = by + (rows === 1 ? (small ? 70 : 64) : (small ? 52 + r2 * 42 : 52 + r2 * 34));
+      pillIn(ctx, gm, gx, gy, { bg: ACC, size: small ? 10.5 : 12.5, border: INK, w });
+    });
+    ctx.restore();
+  };
+});
+
+/* ---- 03 · bağlı genler ve crossing-over ---- */
+scene('sc-bagli', st => {
+  let diz = 'bagli', co = 0, prog = 0;
+  const hCtl = $('[data-hg]', st.el);
+  const say = () => {
+    if (diz === 'bagimsiz') {
+      setFb(st, 'Bağımsız genler (AaBb): 2 ayrı kromozom çifti → 2² = 4 çeşit gamet (crossing-over düşünülmez).', 'good');
+    } else if (!co) {
+      setFb(st, 'Bağlı gen + crossing-over YOK: A–B ve a–b birlikte gider → 2¹ = 2 çeşit gamet! Gamet çeşidi azaldı.', 'bad');
+    } else {
+      setFb(st, 'Bağlı gen + crossing-over VAR: Parça değişimiyle yeni kombinasyonlar (Ab, aB) doğar → 2² = 4 çeşit gamet!', 'good');
+    }
+  };
+  const setD = seg(st, 'diz', v => { diz = v; prog = 0; hCtl.hidden = diz !== 'bagli'; setD(diz); say(); });
+  const setC = seg(st, 'co', v => { co = +v; prog = 0; setC(co); say(); });
+  hCtl.hidden = false; setD(diz); setC(co); say();
+
+  st.update = dt => { prog = Math.min(1.6, prog + dt); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, u = ease(clamp(prog / 1.1, 0, 1));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const isLinked = diz === 'bagli', hasCO = isLinked && co === 1;
+    const gms = !isLinked || hasCO ? ['AB', 'Ab', 'aB', 'ab'] : ['AB', 'ab'];
+    const nVal = gms.length === 4 ? 2 : 1;
+
+    const drawChromArea = (cx, cy, chH, cw) => {
+      if (!isLinked) {
+        chrom(ctx, cx - 52, cy, chH, [{ u: -0.22, lbl: 'A', bg: '#ffd43b', side: -1 }], '#d0ebff', { w: cw, fs: small ? 11 : 13 });
+        chrom(ctx, cx - 22, cy, chH, [{ u: -0.22, lbl: 'a', bg: '#69db7c', side: 1 }], '#d0ebff', { w: cw, fs: small ? 11 : 13 });
+        chrom(ctx, cx + 24, cy, chH, [{ u: 0.22, lbl: 'B', bg: '#ffa94d', side: -1 }], '#ffe8cc', { w: cw, fs: small ? 11 : 13 });
+        chrom(ctx, cx + 54, cy, chH, [{ u: 0.22, lbl: 'b', bg: '#faa2c1', side: 1 }], '#ffe8cc', { w: cw, fs: small ? 11 : 13 });
+        label(ctx, 'Ayrı kromozomlarda', cx, cy - chH / 2 - 14, { size: small ? 9.5 : 11.5, w: 900, color: COL.muted, align: 'center' });
+      } else if (!hasCO) {
+        const dx = small ? 24 : 34;
+        chrom(ctx, cx - dx, cy, chH, [
+          { u: -0.24, lbl: 'A', bg: '#ffd43b', side: -1 },
+          { u: 0.24, lbl: 'B', bg: '#ffa94d', side: -1 },
+        ], '#d0ebff', { w: cw, fs: small ? 11 : 13 });
+        chrom(ctx, cx + dx, cy, chH, [
+          { u: -0.24, lbl: 'a', bg: '#69db7c', side: 1 },
+          { u: 0.24, lbl: 'b', bg: '#faa2c1', side: 1 },
+        ], '#e5dbff', { w: cw, fs: small ? 11 : 13 });
+        // kilit parantezi (birlikte taşınır)
+        ctx.strokeStyle = COL.org; ctx.lineWidth = 2.6;
+        const bx = cx - dx - (small ? 28 : 34);
+        ctx.beginPath(); ctx.moveTo(bx + 6, cy - chH * 0.34); ctx.lineTo(bx, cy - chH * 0.34); ctx.lineTo(bx, cy + chH * 0.34); ctx.lineTo(bx + 6, cy + chH * 0.34); ctx.stroke();
+        label(ctx, 'Aynı kromozomda (bağlı)', cx, cy - chH / 2 - 14, { size: small ? 9.5 : 11.5, w: 900, color: COL.org, align: 'center' });
+      } else {
+        // crossing-over parça değişimi animasyonu!
+        const dx = small ? 24 : 34;
+        const swapped = u > 0.55;
+        chrom(ctx, cx - dx, cy, chH, [
+          { u: -0.24, lbl: 'A', bg: '#ffd43b', side: -1 },
+          { u: 0.24, lbl: swapped ? 'b' : 'B', bg: swapped ? '#faa2c1' : '#ffa94d', side: -1 },
+        ], '#d0ebff', { w: cw, fs: small ? 11 : 13 });
+        chrom(ctx, cx + dx, cy, chH, [
+          { u: -0.24, lbl: 'a', bg: '#69db7c', side: 1 },
+          { u: 0.24, lbl: swapped ? 'B' : 'b', bg: swapped ? '#ffa94d' : '#faa2c1', side: 1 },
+        ], '#e5dbff', { w: cw, fs: small ? 11 : 13 });
+        // çapraz parça değişim okları (X)
+        const yB = cy + chH * 0.24;
+        ctx.strokeStyle = COL.pnk; ctx.lineWidth = 2.6;
+        line(ctx, cx - dx + cw / 2 + 2, yB - 10, cx + dx - cw / 2 - 2, yB + 10, COL.pnk, 2.6);
+        line(ctx, cx - dx + cw / 2 + 2, yB + 10, cx + dx - cw / 2 - 2, yB - 10, COL.pnk, 2.6);
+        dot(ctx, cx, yB, 5 + Math.sin(st.t * 6) * 1.2, COL.pnk);
+        label(ctx, 'Parça değişimi (C.O.)', cx, cy - chH / 2 - 14, { size: small ? 9.5 : 11.5, w: 900, color: COL.pnk, align: 'center' });
+      }
+    };
+
+    if (!small) {
+      drawChromArea(152, 186, 134, 15);
+      arrow(ctx, 272, 186, 344, 186, ACC, 2.8);
+      pillIn(ctx, 'mayoz', 308, 166, { bg: ACC, size: 10.5, border: INK, w });
+
+      box(ctx, 358, 52, 240, 266, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 20 });
+      const sup = nVal === 2 ? '²' : '¹';
+      pillIn(ctx, `2${sup} = ${gms.length} çeşit gamet`, 478, 92, { bg: gms.length === 2 ? COL.org : ACC, size: 13, border: INK, w });
+
+      gms.forEach((gm, i) => {
+        const isRecomb = hasCO && (gm === 'Ab' || gm === 'aB');
+        const gx = gms.length === 2 ? 478 : (i % 2 === 0 ? 426 : 530);
+        const gy = gms.length === 2 ? 156 + i * 52 : 158 + Math.floor(i / 2) * 52;
+        pillIn(ctx, gm, gx, gy, { bg: isRecomb ? COL.pnk : ACC, size: 13.5, border: INK, w });
+      });
+
+      const note = !isLinked ? 'Bağımsız: her melez sayılır' : !hasCO ? 'Bağlı + C.O. yok: hepsi 1 sayılır' : 'Pembe olanlar yeni (rekombinant)';
+      label(ctx, note, 478, 294, { size: 11, w: 800, color: !hasCO && isLinked ? COL.org : COL.muted, align: 'center' });
+
+      pillIn(ctx, !isLinked ? 'Bağımsız genlerde 2² = 4 çeşit' : !hasCO ? 'Bağlı gen gamet çeşidini azalttı (4 → 2)!' : 'Crossing-over çeşidi tekrar 4’e çıkardı', 310, 376, {
+        bg: !hasCO && isLinked ? COL.bad : ACC, size: 11.5, border: INK, w
+      });
+    } else {
+      drawChromArea(150, 102, 92, 11);
+      arrow(ctx, 150, 162, 150, 198, ACC, 2.4);
+      box(ctx, 16, 206, 267, 134, { bg: '#fbfdfb', col: INK, lw: 2, r: 16 });
+      const sup = nVal === 2 ? '²' : '¹';
+      pillIn(ctx, `2${sup} = ${gms.length} çeşit gamet`, 150, 234, { bg: gms.length === 2 ? COL.org : ACC, size: 11, border: INK, w });
+      gms.forEach((gm, i) => {
+        const isRecomb = hasCO && (gm === 'Ab' || gm === 'aB');
+        const span = gms.length === 2 ? 84 : 60;
+        const gx = 150 + (i - (gms.length - 1) / 2) * span;
+        pillIn(ctx, gm, gx, 286, { bg: isRecomb ? COL.pnk : ACC, size: 11.5, border: INK, w });
+      });
+      pillIn(ctx, !isLinked ? 'Bağımsız: 4 çeşit' : !hasCO ? 'Gamet çeşidi azaldı (4 → 2)!' : 'Crossing-over: tekrar 4 çeşit', 150, 368, {
+        bg: !hasCO && isLinked ? COL.bad : ACC, size: 10, border: INK, w
+      });
+    }
+    ctx.restore();
+  };
+});
+/* =====================================================================
+   Sahneler 04–07
+   ===================================================================== */
+
+/* ---- 04 · monohibrit çaprazlama: 3 : 1 ve 1 : 2 : 1 ---- */
+scene('sc-mono', st => {
+  const CAPS = {
+    Aa_Aa: { p1: ['A', 'a'], p2: ['A', 'a'], fen: '3 : 1', gen: '1 : 2 : 1', fb: 'Aa × Aa (kendileştirme): Fenotip oranı 3 : 1 (3 sarı : 1 yeşil), genotip oranı 1 : 2 : 1 (1 AA : 2 Aa : 1 aa).' },
+    AA_aa: { p1: ['A', 'A'], p2: ['a', 'a'], fen: '%100 Sarı', gen: '%100 Aa', fb: 'AA × aa (izotipi): Yavruların tamamı Aa (sarı). Çekinik fenotip F₁’de hiç görünmez.' },
+    Aa_aa: { p1: ['A', 'a'], p2: ['a', 'a'], fen: '1 : 1', gen: '1 : 1', fb: 'Aa × aa (kontrol çaprazlaması ön izleme): %50 sarı (Aa), %50 yeşil (aa) → 1 : 1 oranı!' },
+  };
+  let cap = 'Aa_Aa', prog = 0, pickCell = -1;
+  const setC = seg(st, 'cap', v => { cap = v; prog = 0; pickCell = -1; setC(cap); setFb(st, CAPS[cap].fb, 'good'); });
+  $('[data-k=tekrar]', st.el).addEventListener('click', () => { prog = 0; pickCell = -1; });
+
+  const geom = small => (small ? { gx: 68, gy: 58, cs: 84 } : { gx: 90, gy: 82, cs: 112 });
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420), G = geom(p.small);
+    const col = Math.floor((p.x - G.gx) / G.cs), row = Math.floor((p.y - G.gy) / G.cs);
+    if (col >= 0 && col < 2 && row >= 0 && row < 2) {
+      const idx = row * 2 + col;
+      pickCell = pickCell === idx ? -1 : idx;
+    }
+  });
+  setC(cap); setFb(st, CAPS[cap].fb, 'good');
+  st.update = dt => { prog = Math.min(2.0, prog + dt); };
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    const C = CAPS[cap], G = geom(small), { gx, gy, cs } = G;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    const norm = (a, b) => (a === 'A' || b === 'A') ? (a === b ? 'AA' : 'Aa') : 'aa';
+    const cells = [];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) cells.push(norm(C.p1[r], C.p2[c]));
+
+    // üst (baba) ve sol (ana) gamet başlıkları
+    const pr = pickCell >= 0 ? Math.floor(pickCell / 2) : -1;
+    const pc = pickCell >= 0 ? pickCell % 2 : -1;
+    for (let c = 0; c < 2; c++) {
+      const hi = c === pc;
+      pillIn(ctx, C.p2[c], gx + (c + 0.5) * cs, gy - (small ? 22 : 28), { bg: hi ? COL.org : (C.p2[c] === 'A' ? '#e67700' : ACC), size: small ? 11 : 13, border: INK, w });
+    }
+    for (let r = 0; r < 2; r++) {
+      const hi = r === pr;
+      pillIn(ctx, C.p1[r], gx - (small ? 26 : 36), gy + (r + 0.5) * cs, { bg: hi ? COL.org : (C.p1[r] === 'A' ? '#e67700' : ACC), size: small ? 11 : 13, border: INK, w });
+    }
+    label(ctx, '×', gx - (small ? 26 : 36), gy - (small ? 22 : 28), { size: small ? 15 : 19, w: 900, color: COL.muted, align: 'center', base: 'middle' });
+
+    // 2x2 Punnett kutuları
+    cells.forEach((gt, idx) => {
+      const r = Math.floor(idx / 2), c = idx % 2;
+      const x = gx + c * cs, y = gy + r * cs, hi = idx === pickCell;
+      box(ctx, x + 4, y + 4, cs - 8, cs - 8, { bg: hi ? '#fff8e1' : '#fbfdfb', col: hi ? COL.org : INK, lw: hi ? 3 : 2, r: 16 });
+      const u = ease(clamp((prog - idx * 0.25) / 0.45, 0, 1));
+      if (u > 0.02) {
+        at(ctx, x + cs / 2, y + cs / 2 - (small ? 5 : 6), 0, back(u), () => {
+          pea(ctx, 0, 0, small ? 22 : 30, gt !== 'aa', false, { txt: gt, ts: small ? 12 : 15, face: !small });
+        });
+        label(ctx, gt !== 'aa' ? 'sarı' : 'yeşil', x + cs / 2, y + cs - (small ? 11 : 14), { size: small ? 9 : 10.5, w: 800, color: COL.muted, align: 'center' });
+      }
+    });
+
+    // Oran özeti kutusu (sağda / altta)
+    const nYel = cells.filter(x => x !== 'aa').length, nGrn = 4 - nYel;
+    const nAA = cells.filter(x => x === 'AA').length, nAa = cells.filter(x => x === 'Aa').length, naa = cells.filter(x => x === 'aa').length;
+
+    if (!small) {
+      box(ctx, 354, 72, 244, 246, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 20 });
+      label(ctx, 'AYRIŞIM ORANLARI', 476, 98, { size: 11.5, w: 900, color: COL.muted, align: 'center' });
+
+      label(ctx, 'Fenotip (dış görünüş)', 372, 128, { size: 11.5, w: 900, color: INK });
+      pillIn(ctx, C.fen, 558, 124, { bg: ACC, size: 11.5, border: INK, w });
+      // oran çubuğu
+      const bx = 372, bw = 208, by1 = 144;
+      if (nYel) { rr(ctx, bx, by1, bw * nYel / 4 - (nGrn ? 2 : 0), 22, 9); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke(); label(ctx, `${nYel}/4 sarı`, bx + (bw * nYel / 4) / 2, by1 + 11.5, { size: 10.5, w: 900, color: INK, align: 'center', base: 'middle' }); }
+      if (nGrn) { rr(ctx, bx + bw * nYel / 4 + 2, by1, bw * nGrn / 4 - 2, 22, 9); ctx.fillStyle = '#51cf66'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke(); label(ctx, `${nGrn}/4`, bx + bw * nYel / 4 + (bw * nGrn / 4) / 2, by1 + 11.5, { size: 10.5, w: 900, color: INK, align: 'center', base: 'middle' }); }
+
+      label(ctx, 'Genotip (gen dizilimi)', 372, 204, { size: 11.5, w: 900, color: INK });
+      pillIn(ctx, C.gen, 554, 200, { bg: COL.vio, size: 11.5, border: INK, w });
+      const parts = [['AA', nAA, '#ffe066'], ['Aa', nAa, '#ffa94d'], ['aa', naa, '#69db7c']].filter(p => p[1] > 0);
+      let sx = bx;
+      parts.forEach(([nm, cnt, bg], k) => {
+        const pw = bw * cnt / 4 - (k < parts.length - 1 ? 3 : 0);
+        rr(ctx, sx, 220, pw, 24, 9); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+        label(ctx, `${cnt} ${nm}`, sx + pw / 2, 232.5, { size: 10.5, w: 900, color: INK, align: 'center', base: 'middle' });
+        sx += pw + 3;
+      });
+      label(ctx, 'Bir kutuya tıklayıp gametlerini gör', 476, 294, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      pillIn(ctx, 'Not: 3 : 1 tane sayısı değil, olasılık oranıdır', 310, 376, { bg: INK, size: 11, border: INK, w });
+    } else {
+      box(ctx, 16, 246, 267, 134, { bg: '#fbfdfb', col: INK, lw: 2, r: 16 });
+      label(ctx, 'Fenotip:', 30, 278, { size: 11, w: 900, color: INK });
+      pillIn(ctx, `${C.fen}  (${nYel} sarı · ${nGrn} yeşil)`, 184, 274, { bg: ACC, size: 10, border: INK, w });
+      label(ctx, 'Genotip:', 30, 318, { size: 11, w: 900, color: INK });
+      const gtxt = [['AA', nAA], ['Aa', nAa], ['aa', naa]].filter(p => p[1] > 0).map(p => `${p[1]} ${p[0]}`).join(' · ');
+      pillIn(ctx, `${C.gen}  (${gtxt})`, 184, 314, { bg: COL.vio, size: 9.5, border: INK, w });
+      label(ctx, 'Kutulara tıklayıp gamet eşleşmesini gör', 150, 360, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 05 · dihibrit çaprazlama: 9 : 3 : 3 : 1 ---- */
+scene('sc-di', st => {
+  const GMS = ['AB', 'Ab', 'aB', 'ab'];
+  const norm2 = (g1, g2) => {
+    const a = [g1[0], g2[0]].sort().join(''); // 'AA','Aa','aa' ('A' < 'a')
+    const b = [g1[1], g2[1]].sort().join('');
+    return a + b;
+  };
+  const grpOf = gt => (gt.includes('A') ? 'A' : 'a') + (gt.includes('B') ? 'B' : 'b');
+  const INFO = {
+    all: 'AaBb × AaBb: 4 × 4 = 16 kutu. Toplam fenotip dağılımı 9 : 3 : 3 : 1 (9 + 3 + 3 + 1 = 16).',
+    AB: '9 / 16 · A_B_ (Sarı ve Düzgün): İki baskın karakterin birlikte göründüğü 9 kutu.',
+    Ab: '3 / 16 · A_bb (Sarı ve Buruşuk): Renk baskın, şekil çekinik olan 3 kutu.',
+    aB: '3 / 16 · aaB_ (Yeşil ve Düzgün): Renk çekinik, şekil baskın olan 3 kutu.',
+    ab: '1 / 16 · aabb (Yeşil ve Buruşuk): İki çekinik özelliğin buluştuğu tek kutu (sağ alt köşe)!',
+  };
+  let grp = 'all', pick = -1;
+  const setG = seg(st, 'grp', v => { grp = v; pick = -1; setG(grp); setFb(st, INFO[grp], grp === 'all' ? '' : 'good'); });
+
+  const geom = small => (small ? { gx: 36, gy: 34, cw: 62, ch: 64 } : { gx: 64, gy: 52, cw: 84, ch: 82 });
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420), G = geom(p.small);
+    const c = Math.floor((p.x - G.gx) / G.cw), r = Math.floor((p.y - G.gy) / G.ch);
+    if (c >= 0 && c < 4 && r >= 0 && r < 4) {
+      const idx = r * 4 + c;
+      const gt = norm2(GMS[r], GMS[c]);
+      pick = idx;
+      const gr = grpOf(gt);
+      grp = gr; setG(grp);
+      setFb(st, `Seçilen kutu: ${GMS[r]} × ${GMS[c]} → ${gt} (${INFO[gr].split('·')[1].trim()})`, 'good');
+      return;
+    }
+    // sağ paneldeki (wide) veya alttaki (small) özet kartlarına tıklama
+    if (!p.small && p.x >= 418 && p.x <= 604 && p.y >= 106 && p.y <= 346) {
+      const k = Math.floor((p.y - 106) / 60), keys = ['AB', 'Ab', 'aB', 'ab'];
+      if (keys[k]) { grp = grp === keys[k] ? 'all' : keys[k]; pick = -1; setG(grp); setFb(st, INFO[grp], grp === 'all' ? '' : 'good'); }
+    } else if (p.small && p.y >= 302 && p.y <= 388 && p.x >= 10 && p.x <= 288) {
+      const col2 = p.x < 150 ? 0 : 1, row2 = p.y < 346 ? 0 : 1, keys = ['AB', 'Ab', 'aB', 'ab'];
+      const k = row2 * 2 + col2;
+      if (keys[k]) { grp = grp === keys[k] ? 'all' : keys[k]; pick = -1; setG(grp); setFb(st, INFO[grp], grp === 'all' ? '' : 'good'); }
+    }
+  });
+  setG(grp); setFb(st, INFO[grp], '');
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, { gx, gy, cw, ch } = geom(small);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // başlık gametleri
+    for (let i = 0; i < 4; i++) {
+      pillIn(ctx, GMS[i], gx + (i + 0.5) * cw, gy - (small ? 16 : 22), { bg: INK, size: small ? 9 : 11, border: INK, w });
+      pillIn(ctx, GMS[i], gx - (small ? 18 : 28), gy + (i + 0.5) * ch, { bg: INK, size: small ? 9 : 11, border: INK, w });
+    }
+
+    const GCOL = { AB: '#fff3bf', Ab: '#ffe8cc', aB: '#d3f9d8', ab: '#ffdeeb' };
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const idx = r * 4 + c, gt = norm2(GMS[r], GMS[c]), gr = grpOf(gt);
+        const on = grp === 'all' || grp === gr;
+        const x = gx + c * cw, y = gy + r * ch;
+        ctx.globalAlpha = on ? 1 : 0.2;
+        box(ctx, x + 2, y + 2, cw - 4, ch - 4, { bg: GCOL[gr], col: idx === pick ? COL.org : (on && grp !== 'all' ? ACC_DK : INK), lw: idx === pick ? 3 : (on && grp !== 'all' ? 2.4 : 1.5), r: 10 });
+        pea(ctx, x + cw / 2, y + ch / 2 - (small ? 9 : 11), small ? 12 : 17, gr[0] === 'A', gr[1] === 'b', { lw: 1.6 });
+        label(ctx, gt, x + cw / 2, y + ch - (small ? 9 : 11), { size: small ? 9 : 11, w: 900, color: INK, align: 'center' });
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const LEGS = [
+      { k: 'AB', n: 9, nm: 'Sarı · Düzgün', pat: 'A_B_', y: true, wr: false, bg: '#fff3bf' },
+      { k: 'Ab', n: 3, nm: 'Sarı · Buruşuk', pat: 'A_bb', y: true, wr: true, bg: '#ffe8cc' },
+      { k: 'aB', n: 3, nm: 'Yeşil · Düzgün', pat: 'aaB_', y: false, wr: false, bg: '#d3f9d8' },
+      { k: 'ab', n: 1, nm: 'Yeşil · Buruşuk', pat: 'aabb', y: false, wr: true, bg: '#ffdeeb' },
+    ];
+    if (!small) {
+      box(ctx, 418, 52, 188, 328, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 18 });
+      label(ctx, 'FENOTİP ORANI', 512, 76, { size: 11, w: 900, color: COL.muted, align: 'center' });
+      label(ctx, '9 : 3 : 3 : 1', 512, 96, { size: 15, w: 900, color: ACC_DK, align: 'center' });
+      LEGS.forEach((L, i) => {
+        const ly = 110 + i * 60, on = grp === 'all' || grp === L.k;
+        ctx.globalAlpha = on ? 1 : 0.35;
+        box(ctx, 428, ly, 168, 50, { bg: L.bg, col: grp === L.k ? ACC_DK : INK, lw: grp === L.k ? 2.6 : 1.6, r: 12 });
+        pea(ctx, 452, ly + 25, 14, L.y, L.wr, { lw: 1.6 });
+        label(ctx, `${L.n}/16 · ${L.pat}`, 474, ly + 20, { size: 11.5, w: 900, color: INK });
+        label(ctx, L.nm, 474, ly + 38, { size: 10, w: 700, color: COL.muted });
+        ctx.globalAlpha = 1;
+      });
+      label(ctx, 'Kutulara tıkla veya filtrele', 512, 366, { size: 10, w: 800, color: COL.muted, align: 'center' });
+    } else {
+      LEGS.forEach((L, i) => {
+        const lx = 12 + (i % 2) * 140, ly = 304 + Math.floor(i / 2) * 44, on = grp === 'all' || grp === L.k;
+        ctx.globalAlpha = on ? 1 : 0.32;
+        box(ctx, lx, ly, 134, 38, { bg: L.bg, col: grp === L.k ? ACC_DK : INK, lw: grp === L.k ? 2.4 : 1.5, r: 10 });
+        pea(ctx, lx + 18, ly + 19, 10, L.y, L.wr, { lw: 1.4 });
+        label(ctx, `${L.n}/16 ${L.pat}`, lx + 34, ly + 16, { size: 9.5, w: 900, color: INK });
+        label(ctx, L.nm, lx + 34, ly + 30, { size: 8.5, w: 700, color: COL.muted });
+        ctx.globalAlpha = 1;
+      });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 06 · pratik hesap: ayrı çaprazla, çarp ---- */
+scene('sc-pratik', st => {
+  const AOPT = {
+    A_: { nm: 'A_ (sarı)', num: 3, match: g => g !== 'aa' },
+    aa: { nm: 'aa (yeşil)', num: 1, match: g => g === 'aa' },
+    Aa: { nm: 'Aa (melez)', num: 2, match: g => g === 'Aa' },
+  };
+  const BOPT = {
+    B_: { nm: 'B_ (düzgün)', num: 3, match: g => g !== 'bb' },
+    bb: { nm: 'bb (buruşuk)', num: 1, match: g => g === 'bb' },
+    Bb: { nm: 'Bb (melez)', num: 2, match: g => g === 'Bb' },
+  };
+  let ta = 'A_', tb = 'bb';
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const say = () => {
+    const a = AOPT[ta], b = BOPT[tb], num = a.num * b.num, g2 = gcd(num, 16);
+    const simp = g2 > 1 ? ` = ${num / g2}/${16 / g2}` : '';
+    setFb(st, `Aa × Aa → ${a.nm} (${a.num}/4)  ×  Bb × Bb → ${b.nm} (${b.num}/4)  =  ${num}/16${simp}`, 'good');
+  };
+  const setA = seg(st, 'ta', v => { ta = v; setA(ta); say(); });
+  const setB = seg(st, 'tb', v => { tb = v; setB(tb); say(); });
+  setA(ta); setB(tb); say();
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    const a = AOPT[ta], b = BOPT[tb], num = a.num * b.num, g2 = gcd(num, 16);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    const miniBox = (x, y, bw, bh, title, list, opt, col) => {
+      box(ctx, x, y, bw, bh, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 18 });
+      label(ctx, title, x + bw / 2, y + (small ? 20 : 26), { size: small ? 10.5 : 13, w: 900, color: INK, align: 'center' });
+      const cw = (bw - 24) / 4;
+      list.forEach((gt, i) => {
+        const hit = opt.match(gt), cx = x + 12 + i * cw + cw / 2, cy = y + (small ? 54 : 74);
+        box(ctx, cx - cw / 2 + 2, cy - (small ? 18 : 24), cw - 4, small ? 36 : 48, { bg: hit ? col : '#f1f3f5', col: hit ? INK : '#ced4da', lw: hit ? 2.2 : 1.4, r: 10 });
+        label(ctx, gt, cx, cy + 1, { size: small ? 10.5 : 13, w: 900, color: hit ? '#fff' : '#adb5bd', align: 'center', base: 'middle' });
+      });
+      pillIn(ctx, `${opt.nm}  →  ${opt.num} / 4`, x + bw / 2, y + bh - (small ? 22 : 28), { bg: col, size: small ? 9.5 : 11.5, border: INK, w });
+    };
+
+    if (!small) {
+      label(ctx, 'AaBb × AaBb çaprazlamasını iki parçaya böl:', 310, 34, { size: 13, w: 900, color: COL.muted, align: 'center' });
+      miniBox(24, 54, 248, 164, '1. Karakter: Aa × Aa', ['AA', 'Aa', 'Aa', 'aa'], a, ACC);
+      label(ctx, '×', 310, 136, { size: 34, w: 900, color: COL.org, align: 'center', base: 'middle' });
+      miniBox(348, 54, 248, 164, '2. Karakter: Bb × Bb', ['BB', 'Bb', 'Bb', 'bb'], b, COL.blu);
+
+      // çarpım oku ve sonuç kartı
+      arrow(ctx, 148, 226, 232, 266, ACC, 2.6);
+      arrow(ctx, 472, 226, 388, 266, COL.blu, 2.6);
+      box(ctx, 88, 272, 444, 118, { bg: '#fff8e1', col: INK, lw: 2.4, r: 22 });
+      const resStr = g2 > 1 ? `${num} / 16  (= ${num / g2} / ${16 / g2})` : `${num} / 16`;
+      label(ctx, `Hedef: ${ta}${tb}`, 310, 300, { size: 13, w: 900, color: COL.muted, align: 'center' });
+      label(ctx, `${a.num}/4  ×  ${b.num}/4  =  ${resStr}`, 310, 340, { size: 22, w: 900, color: ACC_DK, align: 'center' });
+      label(ctx, 'Bağımsız olayların olasılıkları çarpılır!', 310, 372, { size: 11, w: 800, color: COL.org, align: 'center' });
+    } else {
+      miniBox(14, 16, 271, 112, '1. Karakter: Aa × Aa', ['AA', 'Aa', 'Aa', 'aa'], a, ACC);
+      label(ctx, '×', 150, 142, { size: 22, w: 900, color: COL.org, align: 'center', base: 'middle' });
+      miniBox(14, 156, 271, 112, '2. Karakter: Bb × Bb', ['BB', 'Bb', 'Bb', 'bb'], b, COL.blu);
+      box(ctx, 14, 286, 271, 98, { bg: '#fff8e1', col: INK, lw: 2.2, r: 18 });
+      const resStr = g2 > 1 ? `${num}/16 (= ${num / g2}/${16 / g2})` : `${num}/16`;
+      label(ctx, `Hedef: ${ta}${tb}`, 150, 310, { size: 11, w: 900, color: COL.muted, align: 'center' });
+      label(ctx, `${a.num}/4 × ${b.num}/4 = ${resStr}`, 150, 342, { size: 16, w: 900, color: ACC_DK, align: 'center' });
+      label(ctx, 'Bağımsız olasılıklar çarpılır!', 150, 368, { size: 9.5, w: 800, color: COL.org, align: 'center' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 07 · kontrol (geri) çaprazlaması: AA mı, Aa mı? ---- */
+scene('sc-kontrol', st => {
+  let gizli = 'Aa', prog = 0, kids = ['Aa', 'aa', 'Aa', 'aa'];
+  const roll = () => {
+    prog = 0;
+    if (gizli === 'AA') {
+      kids = ['Aa', 'Aa', 'Aa', 'Aa'];
+      setFb(st, 'Yavruların hepsi sarı (Aa)! Hiç yeşil (aa) çıkmadı → gizli birey AA (homozigot).', 'good');
+    } else {
+      // en az 1 yeşil (aa) garantili gerçekçi 4 yavru
+      kids = ['Aa', 'aa', Math.random() < 0.5 ? 'Aa' : 'aa', 'Aa'].sort(() => Math.random() - 0.5);
+      setFb(st, 'Yeşil (aa) yavru çıktı! Bu yalnızca gizli bireyde “a” aleli varsa olur → birey kesinlikle Aa (heterozigot)!', 'good');
+      const sm = st.g && st.g.w < 440;
+      confetti(st, sm ? 150 : 310, sm ? 248 : 256, 18);
+    }
+  };
+  const setG = seg(st, 'gizli', v => { gizli = v; setG(gizli); roll(); });
+  $('[data-k=caprazla]', st.el).addEventListener('click', roll);
+  setG(gizli); roll();
+  st.update = dt => { prog = Math.min(1.6, prog + dt); stepConf(st, dt); };
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const hasRec = kids.includes('aa');
+
+    if (!small) {
+      // üst ebeveynler: gizli sarı (A?) × yeşil test (aa)
+      pea(ctx, 182, 92, 38, true, false, { txt: 'A?', ts: 19 });
+      label(ctx, 'Genotipi bilinmeyen baskın', 182, 148, { size: 11.5, w: 900, color: INK, align: 'center' });
+      label(ctx, '(AA mı, Aa mı?)', 182, 165, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+
+      label(ctx, '×', 310, 94, { size: 28, w: 900, color: INK, align: 'center', base: 'middle' });
+
+      pea(ctx, 438, 92, 38, false, false, { txt: 'aa', ts: 19 });
+      label(ctx, 'Çekinik test bireyi', 438, 148, { size: 11.5, w: 900, color: ACC_DK, align: 'center' });
+      label(ctx, '(yalnız a gameti verir)', 438, 165, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+
+      arrow(ctx, 310, 128, 310, 198, COL.pnk, 3);
+      pillIn(ctx, 'kontrol çaprazlaması', 310, 168, { bg: COL.pnk, size: 10.5, border: INK, w });
+
+      // 4 yavru kutusu
+      box(ctx, 64, 202, 492, 138, { bg: '#fbfdfb', col: INK, lw: 2.2, r: 20 });
+      label(ctx, 'OLUŞAN YAVRULAR', 310, 224, { size: 11, w: 900, color: COL.muted, align: 'center' });
+      kids.forEach((gt, i) => {
+        const u = ease(clamp((prog - 0.15 - i * 0.18) / 0.45, 0, 1));
+        if (u <= 0.02) return;
+        const px = 148 + i * 108, py = 268, isaa = gt === 'aa';
+        if (isaa) {
+          ctx.strokeStyle = COL.org; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(px, py, 33 * back(u), 0, TAU); ctx.stroke();
+        }
+        at(ctx, px, py, 0, back(u), () => pea(ctx, 0, 0, 27, !isaa, false, { txt: gt, ts: 14, face: true }));
+        if (isaa) pillIn(ctx, 'kanıt!', px, py + 42, { bg: COL.org, size: 9, border: INK, w });
+      });
+
+      const verdict = hasRec ? 'Yeşil (aa) çıktı → gizli birey kesinlikle Aa (heterozigot)!' : 'Hiç yeşil çıkmadı → gizli birey AA (homozigot)';
+      pillIn(ctx, verdict, 310, 378, { bg: hasRec ? COL.org : ACC, size: 11.5, border: INK, w });
+    } else {
+      pea(ctx, 76, 62, 26, true, false, { txt: 'A?', ts: 14 });
+      label(ctx, 'AA mı, Aa mı?', 76, 102, { size: 9, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, '×', 150, 63, { size: 20, w: 900, color: INK, align: 'center', base: 'middle' });
+      pea(ctx, 224, 62, 26, false, false, { txt: 'aa', ts: 14 });
+      label(ctx, 'çekinik test', 224, 102, { size: 9, w: 800, color: ACC_DK, align: 'center' });
+
+      arrow(ctx, 150, 108, 150, 156, COL.pnk, 2.5);
+      pillIn(ctx, 'kontrol çaprazlaması', 150, 132, { bg: COL.pnk, size: 9, border: INK, w });
+
+      box(ctx, 14, 164, 271, 146, { bg: '#fbfdfb', col: INK, lw: 2, r: 16 });
+      label(ctx, 'OLUŞAN YAVRULAR', 150, 184, { size: 9.5, w: 900, color: COL.muted, align: 'center' });
+      kids.forEach((gt, i) => {
+        const u = ease(clamp((prog - 0.15 - i * 0.18) / 0.45, 0, 1));
+        if (u <= 0.02) return;
+        const px = 54 + i * 64, py = 248, isaa = gt === 'aa';
+        if (isaa) { ctx.strokeStyle = COL.org; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(px, py, 25 * back(u), 0, TAU); ctx.stroke(); }
+        at(ctx, px, py, 0, back(u), () => pea(ctx, 0, 0, 20, !isaa, false, { txt: gt, ts: 11 }));
+        if (isaa) pillIn(ctx, 'kanıt!', px, py - 34, { bg: COL.org, size: 8.5, border: INK, w });
+      });
+
+      const verdict = hasRec ? 'aa çıktı → birey kesinlikle Aa!' : 'Hiç aa yok → birey AA';
+      pillIn(ctx, verdict, 150, 356, { bg: hasRec ? COL.org : ACC, size: 10.5, border: INK, w });
+    }
+    if (st.conf && st.conf.length) drawConf(ctx, st);
+    ctx.restore();
+  };
+});
+
+/* =====================================================================
+   “Sence ne olur?” pekiştirme soruları
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.check .opts button');
+  if (!btn || btn.disabled) return;
+  const boxEl = btn.closest('.check');
+  const bs = $$('.opts button', boxEl);
+  const right = bs.find(b => b.hasAttribute('data-ok'));
+  const ok = btn === right;
+  bs.forEach(b => {
+    b.disabled = true;
+    if (b === right) b.classList.add('ok');
+    else if (b === btn) b.classList.add('bad');
+    else b.classList.add('dim');
+  });
+  const fb = $('.cfb', boxEl);
+  fb.textContent = ok ? boxEl.dataset.yes : boxEl.dataset.no;
+  fb.className = 'cfb ' + (ok ? 'ok' : 'bad');
+  fb.hidden = false;
+  const sc = boxEl.closest('.scene');
+  if (sc && sc.__st) sc.__st.done = true;
+});
+
+/* =====================================================================
+   Oyun 1: Tanımı kavramla eşleştir
+   ===================================================================== */
+(() => {
+  const PAIRS = [
+    ['İzotipi kanunu', 'Farklı homozigot iki bireyin çaprazlanmasında tüm F₁ yavrularının tek tip olması.'],
+    ['Ayrılma ilkesi', 'Bir karakterin iki alelinin gametlere eşit olasılıkla ayrılması.'],
+    ['Bağımsız açılım', 'Farklı iki karakterin genlerinin gametlere birbirinden bağımsız dağılması.'],
+    ['Bağlı gen', 'Aynı kromozom üzerinde bulunan ve birlikte taşınan genler.'],
+    ['Kendileştirme', 'Aynı genotipteki bireylerin (F₁ × F₁) kendi aralarında çaprazlanması.'],
+    ['Monohibrit çaprazlama', 'Tek karakter bakımından heterozigot bireylerin çaprazlanması (3 : 1 fenotip).'],
+    ['Dihibrit çaprazlama', 'İki karakter bakımından heterozigot bireylerin çaprazlanması (9 : 3 : 3 : 1).'],
+    ['Kontrol çaprazlaması', 'Baskın fenotipli bireyin genotipini anlamak için çekinik (aa) ile çaprazlanması.'],
+  ];
+  const PAL = ['#1f8a4c', '#f76707', '#1c7ed6', '#d6336c', '#7950f2', '#0ca678', '#e8590c', '#3b5bdb'];
+  const bar = $('#mbar'), dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb');
+  let deck = [], i = 0, score = 0, lock = false;
+
+  const shuf = a => a.slice().sort(() => Math.random() - 0.5);
+  function show() {
+    lock = false;
+    bar.style.width = (i / deck.length * 100) + '%';
+    if (i >= deck.length) {
+      dis.textContent = `${score} / ${deck.length} doğru!`;
+      chips.innerHTML = '';
+      fb.className = 'qfb ok';
+      fb.textContent = score === deck.length ? 'Hepsi tam isabet!' : 'Bir tur daha atıp pekiştirebilirsin.';
+      const rb = document.createElement('button');
+      rb.className = 'btn light'; rb.textContent = 'Bir daha oyna';
+      rb.onclick = start;
+      chips.appendChild(rb);
+      return;
+    }
+    const [ans, def] = deck[i];
+    dis.textContent = def;
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    fb.textContent = ''; fb.className = 'qfb';
+    const opts = shuf([ans, ...shuf(PAIRS.map(p => p[0]).filter(n => n !== ans)).slice(0, 3)]);
+    chips.innerHTML = '';
+    opts.forEach((nm, k) => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = nm; b.style.setProperty('--c', PAL[(i + k) % PAL.length]);
+      b.onclick = () => {
+        if (lock) return; lock = true;
+        if (nm === ans) {
+          score++; b.classList.add('ok'); fb.className = 'qfb ok'; fb.textContent = 'Doğru!';
+          setTimeout(() => { i++; show(); }, 650);
+        } else {
+          b.classList.add('bad');
+          $$('.vchip', chips).forEach(x => { if (x.textContent === ans) x.classList.add('ok'); });
+          fb.className = 'qfb bad'; fb.textContent = `Doğrusu: ${ans}`;
+          setTimeout(() => { i++; show(); }, 1200);
+        }
+      };
+      chips.appendChild(b);
+    });
+  }
+  function start() { deck = shuf(PAIRS); i = 0; score = 0; show(); }
+  start();
+})();
+
+/* =====================================================================
+   Oyun 2: Doğru mu, yanlış mı?
+   ===================================================================== */
+(() => {
+  const SCENE_IDS = ['sc-ilkeler', 'sc-gamet', 'sc-bagli', 'sc-mono', 'sc-di', 'sc-pratik', 'sc-kontrol'];
+  const SCENE_AD = ['1 · İlkeler', '2 · 2ⁿ Gamet', '3 · Bağlı gen', '4 · Monohibrit', '5 · Dihibrit', '6 · Pratik hesap', '7 · Kontrol'];
+  const QS = [
+    ['Farklı homozigot iki birey (AA × aa) çaprazlandığında F₁ dölündeki yavruların hepsi aynı fenotipte olur.', 1, 'Doğru. Bu izotipi (tek tip) kanunudur: tüm F₁ yavruları Aa olur.', 0],
+    ['Ayrılma ilkesine göre bir karakterin iki aleli her zaman aynı gamete gider.', 0, 'Yanlış. İki alel birbirinden ayrılıp eşit olasılıkla farklı gametlere gider.', 0],
+    ['Mendel ilkelerini bağlı genler ve crossing-over üzerinden açıklamıştır.', 0, 'Yanlış. Mendel bağlı genlerden bahsetmemiştir; ilkeleri bağımsız genler içindir.', 0],
+    ['Bağımsız genlerde gamet çeşidi formülündeki (2ⁿ) n, toplam karakter sayısını gösterir.', 0, 'Yanlış. n toplam karakter sayısı değil, heterozigot karakter sayısıdır.', 1],
+    ['AABbCC genotipli (bağımsız genli) bir birey 2¹ = 2 çeşit gamet oluşturur.', 1, 'Doğru. Yalnızca Bb heterozigot olduğu için 2¹ = 2 çeşit gamet (ABC ve AbC) oluşur.', 1],
+    ['Bağımsız genlerde gamet çeşidi hesaplanırken crossing-over ihtimali de dikkate alınır.', 0, 'Yanlış. Bir kromozom üzerinde tek gen olduğu için bağımsız genlerde crossing-over düşünülmez.', 1],
+    ['Bağlı genlerde crossing-over gerçekleşmezse, bağlı heterozigot sayısı kaç olursa olsun 1 sayılır.', 1, 'Doğru. Bağlı genler blok halinde ayrılır → 2¹ = 2 çeşit gamet.', 2],
+    ['Genlerin aynı kromozom üzerinde bağlı olması, oluşacak gamet çeşidi sayısını azaltabilir.', 1, 'Doğru. Crossing-over olmak zorunda olmadığı için 4 yerine 2 çeşit gamet oluşabilir.', 2],
+    ['Bağlı genlerde crossing-over her mayozda kesinlikle gerçekleşmek zorundadır.', 0, 'Yanlış. Crossing-over bir olasılıktır, gerçekleşmek zorunda değildir.', 2],
+    ['Monohibrit çaprazlamada (Aa × Aa) fenotip ayrışım oranı 3 : 1, genotip ayrışım oranı 1 : 2 : 1’dir.', 1, 'Doğru. 3 baskın : 1 çekinik (fenotip); 1 AA : 2 Aa : 1 aa (genotip).', 3],
+    ['Monohibrit çaprazlamada 3 : 1 oranı, her zaman mutlaka 3 baskın ve 1 çekinik yavru doğacağını gösterir.', 0, 'Yanlış. Bu sayı değil, her yavru için geçerli bir oran (olasılık) ifadesidir.', 3],
+    ['Dihibrit çaprazlamada (AaBb × AaBb) 16 kutuluk Punnett karesinde aabb bireyi 1/16 oranında çıkar.', 1, 'Doğru. 9 : 3 : 3 : 1 dağılımındaki “1”, sağ alt köşedeki aabb kutusudur.', 4],
+    ['AaBb × AaBb çaprazlamasında A_bb fenotipli yavru olasılığı 3/4 + 1/4 diye toplanarak bulunur.', 0, 'Yanlış. Bağımsız olaylar toplanmaz, çarpılır: 3/4 × 1/4 = 3/16.', 5],
+    ['Kontrol çaprazlamasında genotipi bilinmeyen baskın birey homozigot çekinik (aa) ile çaprazlanır.', 1, 'Doğru. Çekinik birey yalnız a gameti verdiği için gizli aleli ortaya çıkarır.', 6],
+    ['Kontrol çaprazlamasında tek bir çekinik (aa) yavru bile çıkarsa, bilinmeyen birey kesinlikle heterozigottur (Aa).', 1, 'Doğru. AA olsaydı hiç çekinik yavru çıkamazdı.', 6],
+  ];
+  const bar = $('#qbar'), qt = $('#qtext'), fb = $('#qfb'), next = $('#qnext'), bs = $$('.abtn');
+  let i = 0, score = 0, missed = new Set();
+
+  function show() {
+    bar.style.width = (i / QS.length * 100) + '%';
+    if (i >= QS.length) {
+      qt.textContent = `Bitti! ${score} / ${QS.length} doğru.`;
+      bs.forEach(b => { b.disabled = true; b.classList.remove('ok', 'bad'); });
+      if (missed.size) {
+        fb.className = 'qfb review';
+        fb.innerHTML = '<span>Tekrar bak:</span> ' + Array.from(missed).sort((a, b) => a - b)
+          .map(k => `<a href="#${SCENE_IDS[k]}">${SCENE_AD[k]}</a>`).join(' ');
+      } else {
+        fb.className = 'qfb ok'; fb.textContent = 'Hepsini doğru bildin!';
+      }
+      next.textContent = 'Baştan çöz'; next.hidden = false;
+      return;
+    }
+    qt.textContent = `${i + 1}. ${QS[i][0]}`;
+    fb.className = 'qfb'; fb.textContent = '';
+    bs.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    next.textContent = 'Sonraki →'; next.hidden = true;
+  }
+  bs.forEach(b => b.addEventListener('click', () => {
+    const pick = +b.dataset.a, ok = pick === QS[i][1];
+    bs.forEach(x => x.disabled = true);
+    b.classList.add(ok ? 'ok' : 'bad');
+    if (ok) score++; else { missed.add(QS[i][3]); bs.find(x => +x.dataset.a === QS[i][1]).classList.add('ok'); }
+    fb.className = 'qfb ' + (ok ? 'ok' : 'bad');
+    fb.textContent = QS[i][2];
+    next.hidden = false;
+  }));
+  next.addEventListener('click', () => {
+    if (i >= QS.length) { i = 0; score = 0; missed.clear(); } else i++;
+    show();
+  });
+  show();
+})();
+
+/* =====================================================================
+   Gezinti çubuğu, görünürlük gözlemcileri ve ana animasyon döngüsü
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), prog = $('#progress');
+  const sections = $$('.scene');
+  const links = sections.map((sec, idx) => {
+    const a = document.createElement('a');
+    a.href = '#' + sec.id;
+    const last = idx === sections.length - 1;
+    a.textContent = last ? 'Özet' : String(idx + 1);
+    if (last) a.className = 'last';
+    nav.appendChild(a);
+    return a;
+  });
+
+  const seen = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.06 });
+  sections.forEach(s => seen.observe(s));
+
+  const vis = new IntersectionObserver(es => {
+    es.forEach(e => {
+      const st = e.target.__st;
+      if (!st) return;
+      st.on = e.isIntersecting;
+      if (st.on) st.broken = false;
+    });
+  }, { rootMargin: '120px 0px' });
+  stages.forEach(st => vis.observe(st.el));
+
+  function syncNav() {
+    const y = window.scrollY, max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    prog.style.width = clamp(y / max * 100, 0, 100) + '%';
+    let cur = -1;
+    sections.forEach((sec, idx) => {
+      if (sec.getBoundingClientRect().top <= 160) cur = idx;
+      if (sec.__st && sec.__st.done) links[idx].classList.add('done');
+    });
+    links.forEach((a, idx) => a.classList.toggle('on', idx === cur));
+  }
+  window.addEventListener('scroll', syncNav, { passive: true });
+  window.addEventListener('pointerdown', () => setTimeout(syncNav, 60));
+  syncNav();
+
+  const checkVis = () => {
+    const H = window.innerHeight;
+    sections.forEach(sec => { const r = sec.getBoundingClientRect(); if (r.top < H + 80 && r.bottom > -80) sec.classList.add('in'); });
+    stages.forEach(s => {
+      if (s.broken) return;
+      const r = s.el.getBoundingClientRect();
+      s.on = r.top < H + 120 && r.bottom > -120;
+    });
+  };
+  checkVis();
+
+  let last = performance.now(), backup = 0;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    backup += dt;
+    if (backup > 0.4) { backup = 0; checkVis(); }
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        s.t += dt;
+        if (s.update) s.update(dt);
+        const g = sim(s);
+        if (g && s.draw) s.draw(g);
+      } catch (err) {
+        s.on = false; s.broken = true;
+        (window.__errs = window.__errs || []).push(`${s.el.id}: ${err}`);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

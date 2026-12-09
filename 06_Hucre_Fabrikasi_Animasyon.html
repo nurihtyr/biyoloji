@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hücre Fabrikası — Animasyonlu TYT Biyoloji</title>
+<meta name="description" content="Hücre organelleri (1. kısım: zarsız ve tek zarlı yapılar) konusunun animasyonlu, etkileşimli, günlük hayat örnekli ve kodlamalı anlatımı.">
+<style>
+:root {
+  --bg: #fff8ec; --card: #fffdf9; --ink: #2b2420; --muted: #8b7f76; --line: #efe3d3;
+  --accent: #0d9488; --accent-dk: #0b6b63; --sun: #ffcf3f;
+  --kod: #d13f8f; --kod-dk: #a82c72; --kod-sh: #f3cbe3;
+  --vA: #ff8a3d; --vT: #ea5a72; --vG: #4a9be0; --vC: #2fbfa8; --vU: #b073e6;
+  --dna: #7b5cd6; --rna: #3fa9e6; --ok: #3fae6a; --bad: #d9455a;
+  --bw: 2.5px; --r: 24px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--ink); line-height: 1.45;
+  font-family: "Nunito", "Quicksand", "Varela Round", "Noto Sans", "DejaVu Sans", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg);
+  background-image: radial-gradient(#d9efea 1.7px, transparent 1.9px);
+  background-size: 28px 28px;
+}
+h1, h2, h3, p { margin: 0; }
+canvas { display: block; width: 100%; }
+button { font: inherit; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+
+/* üst çubuk */
+.topbar { position: sticky; top: 0; z-index: 30; background: rgba(255, 248, 236, .94); backdrop-filter: blur(10px); border-bottom: var(--bw) solid var(--ink); }
+.progress { height: 5px; background: var(--accent); width: 0; border-radius: 0 4px 4px 0; }
+.nav { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 9px 0; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: var(--ink); text-decoration: none;
+  background: #fff; border: 2px solid var(--ink); box-shadow: 0 2.5px 0 var(--ink); transition: .18s; }
+.nav a:hover { transform: translateY(-2px) rotate(-6deg); }
+.nav a.on { background: var(--accent); color: #fff; transform: rotate(-7deg) scale(1.16); }
+.nav a.last { width: auto; border-radius: 999px; padding: 0 14px; }
+
+/* kahraman */
+.hero { min-height: calc(100vh - 52px); display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 36px 0 20px; }
+.kicker { display: inline-block; align-self: center; font-size: 13px; font-weight: 900; letter-spacing: .16em; color: #fff; background: var(--ink); padding: 5px 14px; border-radius: 999px; transform: rotate(-2deg); }
+.hero h1 { font-size: clamp(52px, 12.5vw, 136px); font-weight: 900; line-height: .9; letter-spacing: -.035em; color: var(--ink); margin: 16px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); display: block; text-shadow: 5px 5px 0 #c9e9e3; }
+.lead { font-size: clamp(18px, 2.6vw, 25px); font-weight: 800; }
+.lead b { color: var(--accent-dk); }
+.legend { list-style: none; padding: 0; margin: 20px 0 0; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.legend li { background: #fff; border: var(--bw) solid var(--ink); border-radius: 14px; padding: 6px 14px; font-size: 15px; font-weight: 900; box-shadow: 3px 3px 0 var(--ink); }
+.legend li:nth-child(odd) { transform: rotate(-3deg); } .legend li:nth-child(even) { transform: rotate(2.5deg); }
+.legend li b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ink); color: #fff; margin: 0 1px; font-size: 13px; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.legend li span { margin: 0 6px 0 10px; font-weight: 800; }
+.legend li span { color: var(--accent-dk); }
+.hero canvas { height: clamp(230px, 33vw, 330px); cursor: pointer; }
+.hint { color: var(--muted); font-size: 14px; font-weight: 700; margin-top: 2px; animation: bob 2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(5px); } }
+
+/* sahne */
+.scene { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr); gap: 32px; padding: 58px 0; border-top: 2px dashed #d2eae5;
+  opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.scene.in { opacity: 1; transform: none; }
+.scene.wide { grid-template-columns: 1fr; }
+.head { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.num { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: 15px;
+  border: var(--bw) solid var(--ink); box-shadow: 2px 3px 0 var(--ink); transform: rotate(-8deg); }
+h2 { font-size: clamp(24px, 3.3vw, 38px); font-weight: 900; letter-spacing: -.015em; text-decoration: underline; text-decoration-color: #bfe6df; text-decoration-thickness: 4px;
+  text-underline-offset: 9px; text-decoration-skip-ink: none; }
+h3 { font-size: 15px; font-weight: 900; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.stage { background: var(--card); border: var(--bw) solid var(--ink); border-radius: 28px; box-shadow: 8px 8px 0 #cfeae4; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel { border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; background-color: #fffdf9;
+  background-image: radial-gradient(#dff0ec 1.3px, transparent 1.5px); background-size: 22px 22px; }
+canvas.sim { height: clamp(300px, 38vw, 400px); }
+canvas.sim.tall { height: clamp(380px, 46vw, 480px); }
+canvas.sim.short { height: clamp(230px, 30vw, 300px); }
+canvas.sim.click { cursor: pointer; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
+.ctl.grow { flex: 1 1 260px; }
+.ctl > span { font-size: 13px; font-weight: 900; color: var(--muted); white-space: nowrap; }
+.ctl > .vchips { margin-left: 9px; flex: none; flex-wrap: nowrap; }
+.btn { border: var(--bw) solid var(--ink); border-radius: 999px; padding: 9px 18px; font-weight: 900; font-size: 14.5px; cursor: pointer; background: var(--accent); color: #fff;
+  box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .2s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px) rotate(-1.5deg); box-shadow: 0 6px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn.light { background: #fff; color: var(--ink); }
+.btn.light.on { background: var(--ink); color: #fff; }
+.btn.go { background: var(--ok); } .btn.warn { background: var(--bad); }
+.btn.dna { background: var(--dna); } .btn.rna { background: var(--rna); }
+.btn:disabled { opacity: .45; cursor: default; box-shadow: 0 4px 0 var(--ink); }
+.seg { display: inline-flex; background: #fff; border: var(--bw) solid var(--ink); border-radius: 999px; padding: 3px; gap: 2px; max-width: 100%; flex-wrap: wrap; box-shadow: 0 3px 0 var(--ink); }
+.seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 900; font-size: 13.5px; color: var(--muted); cursor: pointer; transition: .2s; white-space: nowrap; }
+.seg button.on { background: var(--ink); color: #fff; }
+input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 90px; height: 8px; border-radius: 4px; background: #dff0ec; outline: none; border: 2px solid var(--ink); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--ink); box-shadow: 0 2px 0 var(--ink); cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 19px; height: 19px; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--ink); box-shadow: 0 2px 0 var(--ink); cursor: pointer; }
+.hud { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat { background: #eef8f5; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 14px; min-width: 96px; flex: 1 1 96px; }
+.stat b { display: block; font-size: 24px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); font-weight: 800; }
+.stat.good b { color: var(--ok); } .stat.bad b { color: var(--bad); }
+.stat.long b { font-size: 16px; line-height: 1.25; }
+.fb { min-height: 24px; text-align: center; font-weight: 900; font-size: 15.5px; color: var(--muted); }
+.fb.good { color: var(--ok); } .fb.bad { color: var(--bad); }
+.vchips { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.vchip { width: 52px; height: 52px; border-radius: 50%; border: var(--bw) solid var(--ink); background: var(--c); color: #fff; font-weight: 900; font-size: 23px;
+  box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: .15s; text-shadow: 0 1.5px 0 rgba(0, 0, 0, .28); }
+.vchip:hover { transform: translateY(-3px) rotate(-7deg) scale(1.07); }
+.vchip.on { transform: translateY(-4px) scale(1.14); box-shadow: 0 8px 0 var(--ink), 0 0 0 4px #fff, 0 0 0 7px var(--c); }
+.vchip.wide { width: auto; padding: 0 16px; border-radius: 999px; font-size: 14px; text-shadow: none; }
+.vchip:disabled { cursor: default; opacity: .6; }
+.vchip.ok { background: var(--ok) !important; animation: pop .35s; } .vchip.bad { background: var(--bad) !important; animation: shake .4s; }
+
+/* yan notlar */
+.notes { position: sticky; top: 70px; align-self: start; display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }
+.take { position: relative; font-size: 21px; font-weight: 900; line-height: 1.3; background: var(--sun); border: var(--bw) solid var(--ink); border-radius: 20px; padding: 14px 18px 15px; box-shadow: 5px 5px 0 var(--ink); transform: rotate(-1deg); }
+.take::after { content: ""; position: absolute; left: 34px; bottom: -15px; width: 18px; height: 18px; background: var(--sun); border-right: var(--bw) solid var(--ink); border-bottom: var(--bw) solid var(--ink); transform: rotate(45deg) skew(8deg, 8deg); border-radius: 0 0 6px 0; }
+.note { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; }
+.note .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; border: var(--bw) solid var(--ink); box-shadow: 2px 2px 0 var(--ink); transform: rotate(-5deg); }
+.note.life .ic { background: var(--rna); } .note.exam .ic { background: var(--accent); }
+.note .k { display: block; font-size: 11px; letter-spacing: .12em; font-weight: 900; color: var(--muted); margin-bottom: 2px; }
+.note p { font-size: 16px; }
+.note p b { color: var(--accent-dk); }
+.note.kod .ic { background: var(--kod); } .note.kod p b { color: var(--kod-dk); }
+.num.kod { background: var(--kod); }
+/* kodlama kartları */
+.kods { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.kods li { background: #fff5fa; border: 2px solid var(--ink); border-radius: 18px; padding: 13px 15px; box-shadow: 4px 4px 0 var(--kod-sh); }
+.kods b { display: block; font-size: 17.5px; font-weight: 900; line-height: 1.25; color: var(--kod-dk); margin-bottom: 5px; }
+.kods span { display: block; font-weight: 700; font-size: 14.5px; line-height: 1.42; }
+.bi { width: 20px; height: 20px; fill: currentColor; }
+
+/* özet, oyunlar */
+.rules { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.rules li { background: var(--card); border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px; box-shadow: 4px 4px 0 #cfeae4; font-weight: 700; font-size: 15.5px; display: flex; gap: 12px; align-items: flex-start; line-height: 1.4; }
+.rules b { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; border: 2px solid var(--ink); }
+.games { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.gcard { background: var(--card); border: var(--bw) solid var(--ink); border-radius: 24px; box-shadow: 8px 8px 0 #cfeae4; padding: 20px; display: grid; gap: 14px; align-content: start; }
+.gcard.m { box-shadow: 8px 8px 0 var(--kod-sh); }
+.dis { font-size: clamp(20px, 2.6vw, 30px); font-weight: 900; text-align: center; padding: 14px; border-radius: 16px; background: #fff2c8; border: 2px solid var(--ink); transform: rotate(-1deg); }
+.dis.pop { animation: pop .35s; } .dis.shake { animation: shake .4s; }
+.dis.mid { font-size: clamp(15px, 1.9vw, 19px); line-height: 1.3; min-height: 3.6em; display: grid; place-items: center; }
+.qtext { font-size: clamp(18px, 2.4vw, 23px); font-weight: 900; line-height: 1.35; min-height: 2.7em; }
+.ans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 440px; }
+.abtn { border: var(--bw) solid var(--ink); background: #fff; border-radius: 14px; padding: 12px; font-size: 16px; font-weight: 900; cursor: pointer; transition: .15s; box-shadow: 0 3px 0 var(--ink); }
+.abtn.ok { background: var(--ok); color: #fff; } .abtn.bad { background: var(--bad); color: #fff; animation: shake .4s; }
+.abtn:disabled { cursor: default; }
+.qfb { min-height: 24px; font-weight: 900; font-size: 16px; } .qfb.ok { color: var(--ok); } .qfb.bad { color: var(--bad); }
+.qnext { justify-self: start; }
+.qbar { height: 10px; background: #dff0ec; border-radius: 6px; overflow: hidden; border: 2px solid var(--ink); } .qbar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+.footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; text-align: center; font-weight: 700; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes pop { 50% { transform: scale(1.12); } }
+
+@media (max-width: 860px) {
+  .scene { grid-template-columns: 1fr; gap: 18px; padding: 40px 0; }
+  .notes { position: static; }
+  .games { grid-template-columns: 1fr; }
+  canvas.sim { height: clamp(280px, 70vw, 360px); }
+  canvas.sim.tall { height: clamp(400px, 116vw, 460px); }
+  canvas.sim.short { height: clamp(250px, 64vw, 320px); }
+  .take { font-size: 19px; }
+  .ctl { flex-wrap: wrap; }
+  .ctl > .vchips { flex: 1 1 100%; flex-wrap: wrap; }
+  .hero { min-height: auto; padding-top: 26px; }
+  .legend { padding: 0 6px; }
+  .hero canvas { height: 250px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; } .hint { animation: none; }
+  .scene { transition: none; opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-life" viewBox="0 0 24 24"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></symbol>
+  <symbol id="i-kod" viewBox="0 0 24 24"><path d="M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .5.2 1 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8z"/></symbol>
+</svg>
+
+<div class="topbar">
+  <div class="progress" id="progress"></div>
+  <div class="wrap"><nav class="nav" id="nav" aria-label="Bölümler"></nav></div>
+</div>
+
+<header class="hero wrap" id="sc-hero">
+  <p class="kicker">TYT BİYOLOJİ · HÜCRE ORGANELLERİ 1</p>
+  <h1>HÜCRE<em>FABRİKASI</em></h1>
+  <p class="lead">Hücre bir fabrika, her organel bir departman. Biri protein üretir, biri <b>paketler</b>, biri temizler.</p>
+  <ul class="legend">
+    <li><b style="background:#e8453c">2</b><span>zarsız</span>ribozom, sentrozom</li>
+    <li><b style="background: var(--accent)">5</b><span>tek zarlı</span>ER, Golgi, lizozom, koful, peroksizom</li>
+    <li><b style="background: var(--dna)">3</b><span>çift zarlı</span>mitokondri, plastitler, çekirdek</li>
+  </ul>
+  <canvas class="sim" aria-label="Zıplayan karakterler: ribozom, çekirdek, mitokondri, Golgi, lizozom, koful. Tıklayınca havaya sıçrarlar"></canvas>
+  <p class="hint">Karakterlere tıkla. Sonra aşağı kaydır, düğmelere bas, izle ↓</p>
+</header>
+
+<main class="wrap">
+
+<!-- 01 -->
+<section class="scene" id="sc-temel">
+  <div class="head"><span class="num">01</span><h2>Fabrikanın temeli: hücre tipleri</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Bakteri, bitki ve hayvan hücresi çizimi; çekirdek, zarlı organel, hücre duvarı ve sentrozomun varlığı ya da yokluğu"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span>Hücre</span>
+        <div class="seg"><button data-t="bakteri" class="on">Bakteri</button><button data-t="bitki">Bitki</button><button data-t="hayvan">Hayvan</button></div>
+      </div>
+    </div>
+    <p class="fb" data-h="fb">Bir hücre seç: çekirdeği ve zarlı organelleri say.</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="tip">prokaryot</b><span>hücre tipi</span></div>
+      <div class="stat long bad"><b data-h="cekirdek">yok</b><span>çekirdek</span></div>
+      <div class="stat long bad"><b data-h="organel">zarlı organel yok</b><span>zarlı organel</span></div>
+      <div class="stat long good"><b data-h="ornek">bakteriler, arkeler</b><span>örnekler</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Prokaryotta çekirdek yok, ökaryotta var.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Bakteri tek bir fabrika odası: yönetim ofisi yok, her şey açık alanda. Bitki ve hayvan hücresi ise bölüm bölüm ayrılmış bir fabrika.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Prokaryot</b>: çekirdek ve zarlı organel yok → bakteri, arke. <b>Ökaryot</b>: çekirdek ve zarlı organel var → protista, bitki, mantar, hayvan. <b>Hücre teorisi:</b> bütün canlılar hücreden oluşur, her hücre bir hücrenin bölünmesiyle oluşur, hücre canlılığın en küçük birimidir. Metabolik faaliyetler hücrenin içinde gerçekleşir; hücrelerde <b>nükleik asit</b> bulunur ve yavru hücrelere kalıtılır. <b>Sitoplazma</b> koloidal, yarı akışkan bir ortamdır; iyon, su, mineral, iskelet elemanları, organel ve çekirdek taşır.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>Pro’da çekirdek problemi var:</b> prokaryotta çekirdek ve zarlı organel yok. <b>PBMH:</b> Protista, Bitki, Mantar, Hayvan = ökaryot.</p></div>
+  </aside>
+</section>
+
+<!-- 02 -->
+<section class="scene" id="sc-sinif">
+  <div class="head"><span class="num">02</span><h2>Organel rafı: kaç zarı var?</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim short" aria-label="Yapıların zarsız, tek zarlı ve çift zarlı raflarına ayrılması oyunu"></canvas></div>
+    <p class="dis mid" data-h="ifade">ribozom</p>
+    <div class="controls">
+      <button class="btn light" data-b="z">Zarsız</button>
+      <button class="btn go" data-b="t">Tek zarlı</button>
+      <button class="btn dna" data-b="c">Çift zarlı</button>
+    </div>
+    <p class="fb" data-h="fb">Yapıyı oku, doğru rafı seç.</p>
+    <div class="hud">
+      <div class="stat "><b data-h="sira">1 / 12</b><span>sıra</span></div>
+      <div class="stat good"><b data-h="dogru">0</b><span>doğru</span></div>
+      <div class="stat bad"><b data-h="yanlis">0</b><span>yanlış</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Zarsız 2, tek zarlı 5, çift zarlı 3.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikada bazı işçilerin kendi odası yok (ribozom, sentrozom); bazılarının tek duvarlı, bazılarının çift duvarlı özel odası var.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Zarsız:</b> ribozom, sentrozom. <b>Tek zarlı:</b> endoplazmik retikulum, Golgi, lizozom, koful, peroksizom. <b>Çift zarlı:</b> mitokondri, plastitler (kloroplast, kromoplast, lökoplast) ve çekirdek. Zarlı organellerin zarı <b>hücre zarından köken alır</b>.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>ZaRS:</b> <b>Z</b>arsız = <b>R</b>ibozom + <b>S</b>entrozom. <b>GELKİP:</b> <b>G</b>olgi, <b>E</b>R, <b>L</b>izozom, <b>K</b>oful, <b>P</b>eroksizom = tek zarlı. <b>MPÇ:</b> <b>M</b>itokondri, <b>P</b>lastitler, <b>Ç</b>ekirdek = çift zarlı.</p></div>
+  </aside>
+</section>
+
+<!-- 03 -->
+<section class="scene" id="sc-ribozom">
+  <div class="head"><span class="num">03</span><h2>Ribozom: protein üreten işçi</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Ribozomun alt birimlerinin mRNA üzerinde birleşmesi, protein zinciri büyümesi ve polizom"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span>Sentez</span>
+        <div class="seg"><button data-d="dinlen" class="on">Yok</button><button data-d="sentez">Var</button></div>
+      </div>
+      <button class="btn light" data-k="poli">Polizom kur</button>
+    </div>
+    <p class="fb" data-h="fb">Sentezi aç: alt birimler mRNA üzerinde birleşir. Sonra polizomu kur.</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="birles">ayrık duruyor</b><span>alt birimler</span></div>
+      <div class="stat "><b data-h="sayi">1</b><span>ribozom sayısı</span></div>
+      <div class="stat long good"><b data-h="sonuc">—</b><span>sonuç</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Her hücrede var; proteini o yapar.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın işçisi. Sipariş (mRNA) gelince iki parçası birleşip çalışır; sipariş yoksa parçalar dağılır. Polizom: tek siparişe çok işçi → aynı üründen hızlı ve çok.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Her yerde bulunur</b> (evrensel). Yapısı <b>rRNA + protein</b> → nükleoprotein (kromozom ve virüs gibi). Alt birimleri <b>çekirdekçikte üretilir</b>, <b>sentez sırasında bir araya gelir</b>. Bulunduğu yerler: sitoplazmada serbest, ER ve çekirdek zarı üzerinde, mitokondri ve kloroplast içinde. <b>Çekirdekte protein sentezi olmaz.</b> <b>Polizom:</b> bir mRNA’ya çok sayıda ribozomun bağlanması; amaç aynı proteinden kısa sürede çok üretmek. <b>Sınav bağlantısı:</b> protein sentezi bir <b>dehidrasyon</b> tepkimesidir (n amino asit → n−1 su), enzimle ve ATP harcanarak yapılır; “kendine özgü molekül sentezleme” canlılık örneğidir. Ribozom birçok kaynakta organel sayılmaz, <b>hücresel yapı</b> denir; ÖSYM sınıflandırmadan çok işlevini sorar.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>SER + MK:</b> <b>Ser</b>best, <b>ER</b> üzerinde + <b>M</b>ito<b>k</b>loroplast içinde. <b>Çekirdekçik Çıkartır</b> ribozomu. <b>Ofiste (çekirdekte) üretim olmaz.</b> <b>ZOM + virüs:</b> ribozom, kromozom (ve virüs) nükleoprotein.</p></div>
+  </aside>
+</section>
+
+<!-- 04 -->
+<section class="scene" id="sc-sentro">
+  <div class="head"><span class="num">04</span><h2>Sentrozom: bölünmenin vinç merkezi</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Sentriol çifti, 9 × 3 mikrotübül kesiti ve farklı hücrelerde sentrozomun varlığı; ipliklerin oluşması"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span>Hücre</span>
+        <div class="seg"><button data-t="hayvan" class="on">Hayvan</button><button data-t="bitki">Bitki</button><button data-t="yumurta">Yumurta</button><button data-t="sinir">Sinir</button><button data-t="alyuvar">Alyuvar</button></div>
+      </div>
+      <button class="btn go" data-k="bolun">Bölünmeye hazırla</button>
+    </div>
+    <p class="fb" data-h="fb">Hücreyi değiştir: sentrozom nerede yok? Sonra bölünmeye hazırla.</p>
+    <div class="hud">
+      <div class="stat good"><b data-h="var">VAR</b><span>sentrozom</span></div>
+      <div class="stat long"><b data-h="yapi">bir çift sentriol · 9×3</b><span>yapısı</span></div>
+      <div class="stat long"><b data-h="gorev">i ipliklerini düzenler</b><span>görevi</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Bir çift sentriol; hayvan hücresinin vinçi.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın vinç ve ray sistemi: bölünmede kromozomları iki kutba çeken ipleri o kurar.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Bir çift sentriol</b>den oluşur; sentrioller <b>9’ar üçlü mikrotübül</b>dür. <b>İnterfazda kendine eşlenir</b>; <b>i ipliklerini düzenler</b> (kromozomlar kutuplara çekilir). <b>Bulunmadığı yerler:</b> bitkiler, insan yumurta hücresi, sinir hücresi, olgun alyuvarlar. ÖSYM’de <b>“hayvanlara özgü”</b> ifadesi kullanılmıştır.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>BYSA:</b> <b>B</b>itki, <b>Y</b>umurta, <b>S</b>inir, <b>A</b>lyuvar → sentrozom <b>yok</b>. <b>9 × 3:</b> dokuz üçlü. Vinç hayvana özgü.</p></div>
+  </aside>
+</section>
+
+<!-- 05 -->
+<section class="scene" id="sc-er">
+  <div class="head"><span class="num">05</span><h2>Endoplazmik retikulum: üretim hattı</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Granüllü ve granülsüz ER çizimi; ribozomlar, proteinler, yağ damlaları ve zar köken zinciri"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span>Tür</span>
+        <div class="seg"><button data-t="granullu" class="on">Granüllü</button><button data-t="granulsuz">Granülsüz</button></div>
+      </div>
+      <button class="btn light" data-k="koken">Zar kökenini izle</button>
+    </div>
+    <p class="fb" data-h="fb">Türü değiştir: ribozomlar belirsin. Zar zincirini izle.</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="tur">granüllü ER</b><span>tür</span></div>
+      <div class="stat good"><b data-h="ribozom">ribozomlu</b><span>üzerinde</span></div>
+      <div class="stat long good"><b data-h="is">protein sentezi</b><span>iş</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Ribozomlu protein, ribozomsuz yağ yapar.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın kanallı üretim hattı: bir bölümünde protein, diğerinde yağ üretilir; kanallar madde taşır, bölme bölme ayırır.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Granüllü ER:</b> üzerinde ribozom var → <b>protein sentezi</b> (hücre zarında ya da dışında çalışacak proteinler, lizozom enzimleri). <b>Granülsüz ER:</b> <b>lipit ve karbohidrat sentezi</b> (steroid hormonlar), kaslarda <b>Ca deposu</b> (sarkoplazmik retikulum), <b>ilaç ve zehirlerin etkisinin giderilmesi</b>. İkisinde de: madde iletimi ve depolama, hücreyi bölmelere ayırma, asit–baz tepkimeleri için uygun ortam, mekanik destek.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>Granülsüz = YKD:</b> <b>Y</b>ağ sentezi, <b>K</b>alsiyum deposu, <b>D</b>etoks. <b>Zar zinciri:</b> hücre zarı → ER → çekirdek zarı; ER → Golgi → koful.</p></div>
+  </aside>
+</section>
+
+<!-- 06 -->
+<section class="scene" id="sc-golgi">
+  <div class="head"><span class="num">06</span><h2>Golgi: paketleme ve kargo</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Proteinlerin ER’den Golgi’ye gidip paketlenmesi; hücre zarına, lizozoma ya da glikoprotein olarak yollanması"></canvas></div>
+    <div class="controls">
+      <button class="btn light" data-u="zar">Salgı proteini</button>
+      <button class="btn light" data-u="liz">Sindirim enzimi</button>
+      <button class="btn light" data-u="gliko">Glikoprotein</button>
+    </div>
+    <p class="fb" data-h="fb">Ürünü seç: Golgi onu nereye yollar?</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="urun">salgı proteini</b><span>ürün</span></div>
+      <div class="stat long"><b data-h="hedef">hücre zarı</b><span>hedef</span></div>
+      <div class="stat long good"><b data-h="sonuc">ekzositoz: dışarı çıkar</b><span>sonuç</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Alır, işler, paketler, yollar.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın kargo departmanı: ürüne son şeklini verir, adresler, yollar.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span>ER ile birlikte <b>sentezlenen proteinleri modifiye eder</b> ve paketler; <b>salgı ve paketleme yapan hücrelerde bolca</b> bulunur. <b>Glikolipit ve glikoprotein sentezi</b> (hücre zarının dışında; hücreye kimlik, reseptör, antijenik özellik). <b>Lipit ve karbohidrat sentezi — selüloz hariç</b> (selülozu hücre zarındaki enzimler yapar). <b>Olgun sperm ve olgun alyuvarlarda yok.</b> Bitkilerde bölünmede <b>ara lamel ve orta plak</b>ı oluşturur (merkezden çevreye).</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>Golgi = Kargo.</b> <b>Gliko = Kimlik</b> (glikoprotein, glikolipit → reseptör). <b>Selüloz hariç.</b> Paket sindirim enzimiyse adı <b>lizozom</b> olur.</p></div>
+  </aside>
+</section>
+
+<!-- 07 -->
+<section class="scene" id="sc-lizozom">
+  <div class="head"><span class="num">07</span><h2>Lizozom: temizlik ekibi</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Hücre içinde lizozomlar; otoliz, otofaji ve apoptoz animasyonları"></canvas></div>
+    <div class="controls">
+      <button class="btn warn" data-o="otoliz">Otoliz</button>
+      <button class="btn go" data-o="otofaji">Otofaji</button>
+      <button class="btn light" data-o="apoptoz">Apoptoz</button>
+    </div>
+    <p class="fb" data-h="fb">Bir olayı seç: hangisi kontrolsüz, hangisi planlı?</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="olay">otoliz</b><span>olay</span></div>
+      <div class="stat long bad"><b data-h="kontrol">kontrolsüz</b><span>kontrol</span></div>
+      <div class="stat long"><b data-h="sonuc">hücre zarar görür</b><span>sonuç</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Sindirim kesesi; patlarsa tehlike, planlı çalışırsa temizlik.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın geri dönüşüm ekibi. Çöp öğütücü bozulursa her yana dağılır (otoliz); düzenli toplama ise geri dönüşümdür (otofaji).</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Ribozom, granüllü ER ve Golgi’nin işbirliğiyle oluşur</b>; <b>hidrolitik enzim</b> içerir — enzimleri <b>kendisi üretmez</b>, ER üzerindeki ribozomlar üretir. <b>Hücre içi sindirim.</b> Bulunmaz: memelilerin olgun alyuvarları, bitki ve mantar hücreleri. <b>Otoliz:</b> bütünlük bozulur, enzimler sitoplazmaya yayılır, hücre zarar görür (kontrolsüz). <b>Otofaji:</b> yıpranan yapıların kontrollü parçalanması (geri dönüşüm). <b>Apoptoz:</b> kontrollü hücre ölümü, başrol <b>mitokondri</b> (parmakların açılması, süt bezlerinin yok edilmesi, yüzün şekillenmesi). <b>Lipofuksin:</b> yaşlılık lekeleri. <b>Golgi:</b> kistik fibrozis, Alzheimer; <b>lizozom:</b> Tay-Sachs.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>Liz patlar</b> (otoliz: kontrolsüz). <b>Fagi toplar</b> (otofaji: hücre kendini yer, geri dönüşüm). <b>Ptoz planlar</b> (apoptoz: planlı ölüm, başrol mitokondri). <b>ABM:</b> Alyuvar, Bitki, Mantar → lizozom yok.</p></div>
+  </aside>
+</section>
+
+<!-- 08 -->
+<section class="scene" id="sc-koful">
+  <div class="head"><span class="num">08</span><h2>Koful: depo tankları</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Besin, salgı, kontraktil ve depo kofullarının oluşumu; pH’a göre renk değiştiren merkezi koful"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span>Tür</span>
+        <div class="seg"><button data-k="besin" class="on">Besin</button><button data-k="salgi">Salgı</button><button data-k="kontraktil">Kontraktil</button><button data-k="depo">Depo</button></div>
+      </div>
+      <div class="ctl"><span>pH</span><input type="range" min="0" max="14" step="1" value="7" data-k="ph" aria-label="Koful sıvısının pH’ı"></div>
+    </div>
+    <p class="fb" data-h="fb">Koful türünü seç. Depo kofulunda pH’ı kaydır: renk değişsin.</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="tur">besin kofulu</b><span>tür</span></div>
+      <div class="stat long"><b data-h="yol">endositoz: içerisine alır</b><span>yol</span></div>
+      <div class="stat long good"><b data-h="yer">büyük besinler</b><span>nerede, ne için</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Dört koful, dört iş: al, ver, su at, biriktir.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın tankları: gelen malzemenin tankı, giden ürünün tankı, fazla suyu boşaltan tankı ve atık deposu.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Oluşum:</b> hücre zarı, ER, çekirdek zarı ve Golgi. <b>Besin kofulu:</b> büyük besinler endositozla alınır. <b>Salgı kofulu:</b> ekzositozla dışarı atılır. <b>Kontraktil koful:</b> tatlı suda yaşayan, tek hücreli, çepersiz canlılarda (paramesyum, öglena, amip) fazla suyu <b>ATP harcanarak</b> dışarı atar (bir miktar tuzla). <b>Depo / merkezi koful:</b> <b>bitkiye özgü</b>; artıkları biriktirir; içindeki sıvı (<b>antokyan</b>) pH’a göre renk verir: <b>bazikte mavi–mor, asidikte kırmızı</b> (tozlaşmayı sağlar).</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>Endo içeri, Ekzo dışarı.</b> <b>Kontraktil su atar.</b> <b>Merkezi koful bitkinin merkezi.</b> <b>A kırmızı, B mavi:</b> asidikte kırmızı, bazikte mavi–mor.</p></div>
+  </aside>
+</section>
+
+<!-- 09 -->
+<section class="scene" id="sc-peroks">
+  <div class="head"><span class="num">09</span><h2>Peroksizom: arıtma istasyonu</h2></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim tall" aria-label="Peroksizomda hidrojen peroksitin su ve oksijene parçalanması; peroksizom ile mitokondrinin karşılaştırması"></canvas></div>
+    <div class="controls">
+      <button class="btn go" data-k="parcala">H₂O₂’yi parçala</button>
+    </div>
+    <p class="fb" data-h="fb">Düğmeye bas: peroksit su ve oksijene ayrılsın.</p>
+    <div class="hud">
+      <div class="stat long"><b data-h="enzim">katalaz</b><span>enzim</span></div>
+      <div class="stat long"><b data-h="tepkime">H₂O₂ → su + O₂</b><span>tepkime</span></div>
+      <div class="stat bad"><b data-h="atp">üretemez</b><span>ATP</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p class="take">Oksijen tüketir ama ATP üretemez.</p>
+    <div class="note life"><span class="ic"><svg class="bi"><use href="#i-life"/></svg></span><p><span class="k">GERÇEK HAYATTA</span>Fabrikanın arıtma istasyonu: zehirli atığı zararsız hale getirir.</p></div>
+    <div class="note exam"><span class="ic"><svg class="bi"><use href="#i-exam"/></svg></span><p><span class="k">SINAVDA</span><b>Mikrocisimcik</b> olarak da bilinir; <b>bitki ve hayvanda ortak</b>. <b>Katalaz</b> enzimiyle H₂O₂’yi su ve oksijene çevirir. <b>Uzun zincirli yağ asitlerini kısaltarak</b> mitokondrinin kullanabileceği hale getirir. <b>İlaç ve zehirli maddelerin parçalanmasını</b> sağlar (granülsüz ER gibi). Oksidasyon enzimleri vardır, oksijen tüketir ya da açığa çıkarır ama <b>ATP üretemez</b> (ETS enzimleri yok). Oksijen tüketen iki organel: <b>peroksizom ve mitokondri</b>.</p></div>
+    <div class="note kod"><span class="ic"><svg class="bi"><use href="#i-kod"/></svg></span><p><span class="k">KODLAMA</span><b>PM oksijen tüketir, ATP’yi yalnız M üretir.</b> Peroksizom: <b>Per</b>oksiti <b>Pa</b>rtlar.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">10</span><h2>On altın kural</h2></div>
+  <ul class="rules">
+    <li><b>1</b>Hücre teorisi: bütün canlılar hücreden oluşur; her hücre bir hücrenin bölünmesiyle oluşur; hücre canlılığın en küçük birimidir.</li>
+    <li><b>2</b>Prokaryot: çekirdek ve zarlı organel yok (bakteri, arke). Ökaryot: çekirdek ve zarlı organel var (protista, bitki, mantar, hayvan).</li>
+    <li><b>3</b>Zarsız: ribozom, sentrozom. Tek zarlı: ER, Golgi, lizozom, koful, peroksizom. Çift zarlı: mitokondri, plastitler, çekirdek. Zarlı organellerin zarı hücre zarından köken alır.</li>
+    <li><b>4</b>Ribozom: her yerde bulunur, rRNA + protein (nükleoprotein). Alt birimleri çekirdekçikte üretilir, sentez sırasında birleşir. Çekirdekte protein sentezi olmaz. Polizom: bir mRNA’ya çok ribozom.</li>
+    <li><b>5</b>Sentrozom: bir çift sentriol (9’ar üçlü mikrotübül); interfazda eşlenir, i ipliklerini düzenler. Bitki, insan yumurta, sinir hücresi ve olgun alyuvarda yok.</li>
+    <li><b>6</b>Granüllü ER (ribozomlu): protein. Granülsüz ER: lipit ve karbohidrat sentezi, kasta Ca deposu, detoks. İkisinde de iletim, depolama, bölme, destek.</li>
+    <li><b>7</b>Golgi: proteinleri ER ile modifiye eder ve paketler; ekzositozla dışarı yollar ya da lizozom yapar. Glikolipit ve glikoprotein hücre kimliğidir. Selüloz hariç. Olgun sperm ve olgun alyuvarda yok.</li>
+    <li><b>8</b>Lizozom: ribozom + granüllü ER + Golgi işbirliğiyle oluşur, hidrolitik enzim taşır, hücre içi sindirim yapar. Otoliz kontrolsüz, otofaji kontrollü geri dönüşüm, apoptoz kontrollü hücre ölümüdür (başrol mitokondri).</li>
+    <li><b>9</b>Kofullar: besin (endositoz), salgı (ekzositoz), kontraktil (tatlı su, tek hücreli, çepersiz; ATP ile su atar), depo / merkezi koful (bitkiye özgü; antokyan; asidikte kırmızı, bazikte mavi–mor).</li>
+    <li><b>10</b>Peroksizom: katalaz ile H₂O₂’yi su ve oksijene çevirir, yağ asitlerini kısaltır, ilaç ve zehirleri parçalar. Oksijen tüketir ama ATP üretemez.</li>
+  </ul>
+  <div class="head"><span class="num kod">K</span><h2>Kodlama kartları</h2></div>
+  <ul class="kods">
+    <li><b>ZaRS</b><span>Zarsız = Ribozom + Sentrozom. Fabrikada odası olmayan iki işçi.</span></li>
+    <li><b>GELKİP</b><span>Golgi, ER, Lizozom, Koful, Peroksizom = tek zarlı beşli.</span></li>
+    <li><b>MPÇ</b><span>Mitokondri, Plastitler, Çekirdek = çift zarlı. Plastitler: kloroplast, kromoplast, lökoplast.</span></li>
+    <li><b>Pro’da çekirdek problemi var</b><span>Prokaryotta çekirdek ve zarlı organel yok: bakteri, arke. Ökaryot dörtlüsü: PBMH (Protista, Bitki, Mantar, Hayvan).</span></li>
+    <li><b>SER + MK</b><span>Ribozom nerede? Serbest, ER üzerinde, MitoKondri ve Kloroplast içinde. Çekirdekte protein sentezi olmaz (ofiste üretim yok). Çekirdekçik Çıkartır ribozomu.</span></li>
+    <li><b>BYSA</b><span>Bitki, Yumurta, Sinir, Alyuvar → sentrozom yok. 9 × 3: dokuz üçlü mikrotübül.</span></li>
+    <li><b>YKD</b><span>Granülsüz ER: Yağ sentezi, Kalsiyum deposu, Detoks. Üzerinde ribozom varsa (granüllü): protein.</span></li>
+    <li><b>Golgi = Kargo</b><span>Alır, işler, paketler, yollar. Gliko = Kimlik (reseptör). Selüloz hariç. Sindirim enzimi paketlenirse adı lizozom olur.</span></li>
+    <li><b>Liz patlar · Fagi toplar · Ptoz planlar</b><span>Otoliz: kontrolsüz, hücre zarar görür. Otofaji: geri dönüşüm. Apoptoz: planlı ölüm, başrol mitokondri. ABM: lizozom yok → Alyuvar, Bitki, Mantar.</span></li>
+    <li><b>Endo içeri · Ekzo dışarı</b><span>Besin kofulu içeri, salgı kofulu dışarı. Kontraktil su atar (ATP ile). Merkezi koful bitkinin. Asit kırmızı, baz mavi–mor.</span></li>
+    <li><b>PM</b><span>Peroksizom ve Mitokondri oksijen tüketir; ATP’yi yalnız M (mitokondri) üretir.</span></li>
+  </ul>
+  <div class="games">
+    <div class="gcard m">
+      <h3>Tanımı organelle eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis" id="mdis">Protein sentezinden sorumludur</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Kendini dene</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext"></p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="footer wrap">Hücre Fabrikası · TYT Biyoloji · Dr. Biyoloji Hücre Organelleri 1. Kısım videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası — çekirdek: yardımcılar, çizim birimleri, konfeti ve sahne motoru
+   ===================================================================== */
+
+/* ---- kısayollar ---- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const ema = (prev, target, dt, tau) => prev + (target - prev) * (1 - Math.exp(-dt / tau));
+/* geri yaylanma: hedefi biraz aşıp oturur */
+const back = t => { t = clamp(t, 0, 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const TAU = Math.PI * 2;
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","DejaVu Sans","Segoe UI",system-ui,sans-serif';
+
+const COL = {
+  ink: '#2b2420', muted: '#8b7f76', line: '#e4dcf1',
+  dna: '#7b5cd6', dnaDk: '#4a3099', dnaLt: '#ece4ff',
+  ok: '#3fae6a', bad: '#d9455a', warn: '#c77a00', sun: '#ffd84a', sunDk: '#d99a00',
+};
+
+/* ---- çizim birimleri ---- */
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+/* hap biçiminde etiket; genişliğini döndürür */
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* hap: kenardan taşmasın diye merkezini tuval içinde tutar; o.w = tuval genişliği */
+function pillIn(ctx, s, x, y, o = {}) {
+  ctx.font = `800 ${o.size || 12}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, W = o.w || 1e4;
+  return pill(ctx, s, clamp(x, w / 2 + 5, W - w / 2 - 5), y, o);
+}
+function mark(ctx, x, y, s, ok, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (ok) { ctx.moveTo(x - s * 0.45, y + s * 0.02); ctx.lineTo(x - s * 0.12, y + s * 0.34); ctx.lineTo(x + s * 0.48, y - s * 0.34); }
+  else { ctx.moveTo(x - s * 0.33, y - s * 0.33); ctx.lineTo(x + s * 0.33, y + s * 0.33); ctx.moveTo(x + s * 0.33, y - s * 0.33); ctx.lineTo(x - s * 0.33, y + s * 0.33); }
+  ctx.stroke();
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+/* yumuşak zemin gölgesi */
+function shadow(ctx, x, y, rx, ry) {
+  ctx.fillStyle = 'rgba(43,36,32,.12)'; ctx.beginPath(); ctx.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU); ctx.fill();
+}
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+/* ok: çizgi + uç */
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s); ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s); ctx.closePath(); ctx.fill();
+}
+/* yumuşak yıldız patlaması (dikkat çekmek için) */
+function burst(ctx, x, y, r, t, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const an = i / 8 * TAU, d1 = r * (0.5 + t * 0.9), d2 = r * (0.8 + t * 1.3);
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * d1, y + Math.sin(an) * d1); ctx.lineTo(x + Math.cos(an) * d2, y + Math.sin(an) * d2); ctx.stroke();
+  }
+}
+
+/* ---- konfeti ---- */
+const CONF = ['#7b5cd6', '#ff8a3d', '#4a9be0', '#ea5a72', '#2fbfa8', '#ffd84a'];
+function confetti(st, x, y, n = 30, cols = CONF) {
+  st.conf = st.conf || [];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.3, 1.3), v = rnd(150, 380);
+    st.conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, TAU), vr: rnd(-8, 8), col: cols[i % cols.length], life: rnd(0.9, 1.6), w: rnd(6, 11) });
+  }
+}
+function stepConf(st, dt) {
+  if (!st.conf) return;
+  for (const p of st.conf) { p.life -= dt; p.vy += 560 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.vx *= 0.99; }
+  st.conf = st.conf.filter(p => p.life > 0);
+}
+function drawConf(ctx, st) {
+  for (const p of st.conf) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = clamp(p.life / 0.4, 0, 1);
+    ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.w * 0.3, p.w, p.w * 0.6); ctx.restore();
+  }
+}
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id);
+  const st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+/* sınıfı sayaç kutusuna (.stat) uygular; geri bildirim gibi kutusuz olanlara kendisine */
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) (n.closest('.stat') || n).classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+/* sahnenin ana tuvali; ölçüleri st.g üzerinde de tutulur */
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+/* yerleşim: dw×dh tasarısı tuvale orantılı ve ortalanmış taşınır (dar tuval 299, geniş tuval 621 genişlik).
+   Döndürülen w, h = çizimde kullanılacak mantıksal boyutlar (h ≥ dh); işin sonunda ctx.restore() */
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+/* tuvale tıklama: tuval koordinatla geri çağırır */
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+
+/* geri bildirim satırı: metin ve iyi/kötü renki */
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+
+'use strict';
+/* =====================================================================
+   Karakterler: bazlar, nükleotit parçaları, DNA defteri, RNA'lar,
+   ribozom aşçı, enzim işçileri ve ortak çizimler
+   ===================================================================== */
+
+const BASE = {
+  A: { col: '#ff8a3d', dk: '#b5531a', pur: 1 }, G: { col: '#4a9be0', dk: '#1f5f98', pur: 1 },
+  T: { col: '#ea5a72', dk: '#a02540' }, C: { col: '#2fbfa8', dk: '#17756a' }, U: { col: '#b073e6', dk: '#6d35a3' },
+};
+const PAIR = { A: 'T', T: 'A', G: 'C', C: 'G' };
+const BONDS = { A: 2, T: 2, G: 3, C: 3 };
+const PH = { A: 0, T: 1, G: 2.2, C: 3.1, U: 4.4 };
+const INK = '#2b2420';
+const RNA_COL = { m: ['#3fae6a', '#1f7a45'], t: ['#3fa9e6', '#1f5f98'], r: ['#e9a30b', '#a9730a'] };
+const RNA_AD = { m: 'mRNA', t: 'tRNA', r: 'rRNA' };
+const ENZ = { helikaz: '#e8453c', polimeraz: '#3fae6a', ligaz: '#e9a30b', nukleaz: '#7f8c99', rnapol: '#2fbfa8' };
+
+/* Yüz: mood = happy | sad | wow | sleep | sick | dizzy | angry */
+function face(ctx, x, y, s, mood = 'happy', t = 0, ph = 0, look = [0, 0]) {
+  const r = s * 0.17, ex = s * 0.36, ey = y - s * 0.1, lw = Math.max(1.4, s * 0.07);
+  const blink = (mood === 'happy') && ((t + ph) % 3.6) < 0.12;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const sg of [-1, 1]) {
+    const cx = x + sg * ex;
+    if (mood === 'sleep' || blink) {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(cx, ey - r * 0.3, r * 0.95, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
+    } else if (mood === 'dizzy') {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.7, ey - r * 0.7); ctx.lineTo(cx + r * 0.7, ey + r * 0.7);
+      ctx.moveTo(cx + r * 0.7, ey - r * 0.7); ctx.lineTo(cx - r * 0.7, ey + r * 0.7); ctx.stroke();
+    } else if (mood === 'sick') {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(cx - r, ey); ctx.lineTo(cx + r, ey); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx, ey, r, r * 1.12, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.045); ctx.stroke();
+      const py = ey + (mood === 'sad' ? r * 0.35 : 0) + look[1] * r * 0.35, px = cx + look[0] * r * 0.35;
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(px, py, r * 0.52, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px - r * 0.2, py - r * 0.25, r * 0.18, 0, TAU); ctx.fill();
+      if (mood === 'angry') {
+        ctx.strokeStyle = INK; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(cx - sg * r * 0.9, ey - r * 1.5); ctx.lineTo(cx + sg * r * 0.8, ey - r * 1.95); ctx.stroke();
+      }
+    }
+  }
+  const my = y + s * 0.36, mw = s * 0.24;
+  ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  ctx.beginPath();
+  if (mood === 'happy' || mood === 'angry') {
+    const f = mood === 'angry' ? -1 : 1;
+    ctx.moveTo(x - mw, my - f * s * 0.06); ctx.quadraticCurveTo(x, my + f * s * 0.26, x + mw, my - f * s * 0.06); ctx.stroke();
+  } else if (mood === 'sad') { ctx.moveTo(x - mw, my + s * 0.1); ctx.quadraticCurveTo(x, my - s * 0.16, x + mw, my + s * 0.1); ctx.stroke(); }
+  else if (mood === 'wow') { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, my, s * 0.1, s * 0.14, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'sleep') { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, my, s * 0.06, 0, TAU); ctx.fill(); }
+  else { ctx.moveTo(x - mw, my); ctx.quadraticCurveTo(x - mw / 2, my - s * 0.12, x, my); ctx.quadraticCurveTo(x + mw / 2, my + s * 0.12, x + mw, my); ctx.stroke(); }
+}
+
+/* Baz karakteri: pürinler (A, G) çift gövde = çift halka; pirimidinler (T, C, U) tek gövde = tek halka */
+function base(ctx, x, y, r, key, o = {}) {
+  const b = BASE[key], t = o.t || 0, pur = !!b.pur;
+  const br = o.still ? 0 : 0.035 * Math.sin(t * 3.1 + PH[key]);
+  const sq = clamp((o.sq || 0) + br, -0.5, 0.5);
+  ctx.save();
+  ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.scale((1 - sq) * (o.sx ?? 1), (1 + sq) * (o.sy ?? 1));
+  const lw = Math.max(2, r * 0.1), col = o.ghost ? '#e6ded6' : b.col, dk = o.ghost ? COL.muted : b.dk, cy0 = pur ? 0.28 : 0;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = dk; ctx.lineWidth = lw;
+  const up = o.arms === 'up';
+  ctx.fillStyle = col;
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(up ? sg * r * 0.85 : sg * r * 0.95, up ? -r * 0.62 : cy0 + r * 0.25, r * 0.19, 0, TAU); ctx.fill(); ctx.stroke(); }
+  /* gövde: önce kalın çizgi, sonra dolgu → birleşen halkaların iç çizgisi silinir */
+  ctx.lineWidth = lw * 2;
+  if (pur) {
+    ctx.beginPath(); ctx.arc(0, 0.28 * r, 0.86 * r, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -0.62 * r, 0.62 * r, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0.28 * r, 0.86 * r, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -0.62 * r, 0.62 * r, 0, TAU); ctx.fill();
+  } else { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.fill(); }
+  if (!o.ghost) {
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.beginPath(); ctx.ellipse(pur ? -r * 0.3 : -r * 0.45, pur ? -r * 0.82 : -r * 0.56, pur ? r * 0.22 : r * 0.24, pur ? r * 0.11 : r * 0.13, -0.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,110,110,.42)';
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sg * r * 0.55, cy0 + r * 0.18, r * 0.13, r * 0.09, 0, 0, TAU); ctx.fill(); }
+  }
+  if (o.mood !== 'none') face(ctx, 0, pur ? 0.36 * r : -r * 0.2, pur ? r * 0.95 : r * 0.8, o.mood || 'happy', t, PH[key], o.look);
+  const by = pur ? 1.16 * r : 0.98 * r;
+  ctx.beginPath(); ctx.arc(0, by, r * 0.36, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.strokeStyle = dk; ctx.lineWidth = lw; ctx.stroke();
+  label(ctx, key, 0, by + 0.5, { size: r * 0.46, w: 900, color: dk, align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* Fosfat (P) ve 5 karbonlu şeker (beşgen). Ribozda fazladan bir oksijen görünür */
+function phos(ctx, x, y, r, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  dot(ctx, x, y, r, '#ffd84a'); ctx.strokeStyle = COL.sunDk; ctx.lineWidth = Math.max(1.6, r * 0.16); ctx.stroke();
+  label(ctx, 'P', x, y + 0.5, { size: r * 1.05, w: 900, color: '#7a5600', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+function sugar(ctx, x, y, r, isRna, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.closePath(); ctx.fillStyle = isRna ? '#bfe6ff' : '#dfe6ee'; ctx.fill();
+  ctx.strokeStyle = isRna ? '#1f7fba' : '#5d6670'; ctx.lineWidth = Math.max(1.8, r * 0.13); ctx.lineJoin = 'round'; ctx.stroke();
+  label(ctx, '5C', 0, 0.5, { size: r * 0.5, w: 900, color: COL.ink, align: 'center', base: 'middle' });
+  if (isRna) {
+    dot(ctx, r * 0.98, -r * 0.62, r * 0.34, '#e8453c'); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke();
+    label(ctx, 'O', r * 0.98, -r * 0.62 + 0.5, { size: r * 0.4, w: 900, color: '#fff', align: 'center', base: 'middle' });
+  }
+  ctx.restore();
+}
+/* Mini nükleotit (raf için): P – şeker – baz */
+function nucMini(ctx, x, y, s, key, isRna, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const py = y + s * 0.12;
+  line(ctx, x - s * 0.72, py, x - s * 0.3, py, '#b9b2ab', 2.5);
+  line(ctx, x + s * 0.3, py, x + s * 0.62, y - s * 0.1, '#b9b2ab', 2.5);
+  phos(ctx, x - s * 0.95, py, s * 0.34);
+  sugar(ctx, x, py, s * 0.36, isRna);
+  const br = s * (BASE[key].pur ? 0.5 : 0.4);
+  dot(ctx, x + s * 0.95, y - s * 0.22, br, BASE[key].col); ctx.strokeStyle = BASE[key].dk; ctx.lineWidth = 1.6; ctx.stroke();
+  label(ctx, key, x + s * 0.95, y - s * 0.22 + 0.5, { size: br * 1.2, w: 900, color: '#fff', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* DNA: kapaklı, spiral ciltli tarif defteri */
+function book(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.03 * Math.sin(t * 2.6);
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.alpha != null) ctx.globalAlpha = o.alpha; ctx.scale(1 + br, 1 - br);
+  const lw = Math.max(2, s * 0.09);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, s * 1.22, s * 1.1, s * 0.15);
+  ctx.fillStyle = '#9d86e6';
+  for (const sg of [-1, 1]) { const up = o.arms === 'up'; ctx.beginPath(); ctx.arc(sg * (up ? 1.05 : 1.12) * s, up ? -0.5 * s : 0.25 * s, s * 0.17, 0, TAU); ctx.fill(); ctx.stroke(); }
+  /* sayfa bloğu */
+  rr(ctx, 0.78 * s, -0.98 * s, 0.34 * s, 1.96 * s, 0.1 * s); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  for (let i = -3; i <= 3; i++) line(ctx, 0.82 * s, i * 0.24 * s, 1.08 * s, i * 0.24 * s, '#d9d2ee', 1.5);
+  /* kapak */
+  rr(ctx, -s, -1.1 * s, 2 * s, 2.2 * s, 0.26 * s); ctx.fillStyle = o.ghost ? '#e6ded6' : COL.dna; ctx.fill(); ctx.stroke();
+  if (!o.ghost) { ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.ellipse(-0.45 * s, -0.85 * s, 0.4 * s, 0.12 * s, -0.2, 0, TAU); ctx.fill(); }
+  /* spiral */
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(-0.74 * s, -0.74 * s + i * 0.37 * s, 0.1 * s, 0, TAU); ctx.fillStyle = '#ffd84a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.8; ctx.stroke(); }
+  /* mini çift sarmal */
+  const hy0 = 0.02 * s, hy1 = 0.84 * s, N = 24, pts = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, yy = lerp(hy0, hy1, u), xx = 0.1 * s + Math.cos(u * 2.6 * Math.PI) * 0.36 * s; pts.push([xx, yy]); }
+  for (const sg of [1, -1]) {
+    ctx.strokeStyle = o.ghost ? '#fff' : '#d9ccff'; ctx.lineWidth = lw * 0.9; ctx.beginPath();
+    pts.forEach(([xx, yy], i) => { const px = 0.1 * s + (xx - 0.1 * s) * sg; i ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); });
+    ctx.stroke();
+  }
+  for (let i = 1; i < N; i += 2) { const [xx, yy] = pts[i], dx = (xx - 0.1 * s); if (Math.abs(dx) > 0.14 * s) line(ctx, 0.1 * s - dx, yy, 0.1 * s + dx, yy, o.ghost ? '#fff' : '#f0e9ff', lw * 0.7); }
+  ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  face(ctx, 0.12 * s, -0.42 * s, s * 0.82, o.mood || 'happy', t, 0.4, o.look);
+  rr(ctx, -0.6 * s, 0.9 * s, 1.2 * s, 0.42 * s, 0.21 * s); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  label(ctx, 'DNA', 0, 1.12 * s, { size: s * 0.3, w: 900, color: COL.dnaDk, align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* RNA'lar: m (şerit, zarflı), t (yonca, amino asit taşır), r (ribozom bloğu, anahtarlı) */
+function rna(ctx, x, y, s, kind, o = {}) {
+  const t = o.t || 0, [col, dk] = RNA_COL[kind];
+  const br = o.still ? 0 : 0.03 * Math.sin(t * 3 + (kind === 'm' ? 0 : kind === 't' ? 2 : 4));
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.alpha != null) ctx.globalAlpha = o.alpha; ctx.scale(1 - br, 1 + br);
+  const lw = Math.max(2, s * 0.09);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, s * 1.24, s * 0.8, s * 0.13);
+  ctx.fillStyle = col;
+  const up = o.arms === 'up', ay = up ? -0.7 * s : 0.25 * s;
+  if (kind !== 't') for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * (kind === 'm' ? 0.5 : 1.02) * s, kind === 'm' ? (up ? -0.55 * s : 0.35 * s) : ay, s * 0.17, 0, TAU); ctx.fill(); ctx.stroke(); }
+  /* gövde: kalın çizgi + dolgu */
+  ctx.lineWidth = lw * 2;
+  if (kind === 'm') { rr(ctx, -0.34 * s, -1.05 * s, 0.68 * s, 2.05 * s, 0.3 * s); ctx.stroke(); ctx.fill(); }
+  else if (kind === 't') {
+    for (const [dx, dy, rr2] of [[-0.5, -0.45, 0.5], [0.5, -0.45, 0.5], [0, 0.3, 0.75]]) { ctx.beginPath(); ctx.arc(dx * s, dy * s, rr2 * s, 0, TAU); ctx.stroke(); }
+    for (const [dx, dy, rr2] of [[-0.5, -0.45, 0.5], [0.5, -0.45, 0.5], [0, 0.3, 0.75]]) { ctx.beginPath(); ctx.arc(dx * s, dy * s, rr2 * s, 0, TAU); ctx.fill(); }
+  } else { rr(ctx, -0.85 * s, -0.6 * s, 1.7 * s, 1.3 * s, 0.35 * s); ctx.stroke(); ctx.fill(); }
+  if (!o.ghost) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse((kind === 'r' ? -0.35 : -0.12) * s, (kind === 't' ? 0.05 : -0.78) * s, s * 0.22, s * 0.1, -0.5, 0, TAU); ctx.fill(); }
+  ctx.lineWidth = lw;
+  /* aksesuar */
+  if (kind === 'm') {
+    rr(ctx, -0.36 * s, -1.52 * s, 0.72 * s, 0.46 * s, 0.07 * s); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    line(ctx, -0.36 * s, -1.52 * s, 0, -1.26 * s, INK, lw * 0.8); line(ctx, 0.36 * s, -1.52 * s, 0, -1.26 * s, INK, lw * 0.8);
+    if (!o.ghost) for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; rr(ctx, -0.2 * s, (0.3 + i * 0.24) * s, 0.4 * s, 0.09 * s, 2); ctx.fill(); }
+  } else if (kind === 't') {
+    /* aa: false ise amino asit bırakılmış demektir */
+    if (o.aa !== false) { line(ctx, 0, -0.95 * s, 0, -1.12 * s, INK, lw * 0.9); aacid(ctx, 0, -1.34 * s, s * 0.26, o.aa || '#ff8a5b', o.aaDk || '#c05a2e'); }
+  } else {
+    ctx.save(); ctx.translate(0.78 * s, -0.82 * s); ctx.rotate(0.6 + Math.sin(t * 3) * 0.12);
+    dot(ctx, 0, 0, s * 0.26, '#cfd6de'); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.8; ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.28); ctx.lineTo(s * 0.1, -s * 0.28); ctx.lineTo(s * 0.06, -s * 0.05); ctx.lineTo(-s * 0.06, -s * 0.05); ctx.closePath(); ctx.fill();
+    rr(ctx, -s * 0.07, s * 0.12, s * 0.14, s * 0.42, s * 0.05); ctx.fillStyle = '#cfd6de'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  if (o.mood !== 'none') face(ctx, 0, kind === 'm' ? -0.42 * s : kind === 't' ? 0.42 * s : 0.02 * s, s * (kind === 't' ? 0.72 : 0.68), o.mood || 'happy', t, kind === 'm' ? 0 : kind === 't' ? 2 : 4, o.look);
+  const by = kind === 'm' ? 1.02 * s : kind === 't' ? 1.22 * s : 0.86 * s;
+  ctx.beginPath(); ctx.arc(0, by, s * 0.3, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  label(ctx, kind, 0, by + 0.5, { size: s * 0.4, w: 900, color: dk, align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* Amino asit (boncuk) ve peptit bağıyla bağlı zincir */
+function aacid(ctx, x, y, s, col = '#ff8a5b', dk = '#c05a2e') {
+  dot(ctx, x, y, s, col); ctx.strokeStyle = dk; ctx.lineWidth = Math.max(1.6, s * 0.22); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(x - s * 0.3, y - s * 0.3, s * 0.3, 0, TAU); ctx.fill();
+}
+const AA_COLS = [['#ff8a5b', '#c05a2e'], ['#4a9be0', '#1f5f98'], ['#86c947', '#447a1c'], ['#b073e6', '#6d35a3'], ['#f8c832', '#a97d06']];
+function chain(ctx, x, y, n, s, o = {}) {
+  const gap = s * 2.3;
+  for (let i = 0; i < n; i++) {
+    const bx = x + i * gap;
+    if (i) line(ctx, bx - gap + s, y, bx - s, y, '#8f8781', Math.max(2, s * 0.3));
+    const [c, d] = AA_COLS[i % AA_COLS.length];
+    aacid(ctx, bx, y - (o.hop === i ? Math.sin(clamp(o.hopT, 0, 1) * Math.PI) * s * 1.6 : 0), s, c, d);
+  }
+}
+
+/* Ribozom: iki alt birimli aşçı */
+function ribo(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.025 * Math.sin(t * 2.4);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 + br, 1 - br); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, s * 0.08);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, s * 0.95, s * 1.2, s * 0.13);
+  /* büyük alt birim */
+  ctx.beginPath(); ctx.moveTo(-1.15 * s, 0.85 * s); ctx.lineTo(-1.15 * s, 0.2 * s); ctx.quadraticCurveTo(-1.15 * s, -0.35 * s, -0.5 * s, -0.35 * s);
+  ctx.lineTo(0.5 * s, -0.35 * s); ctx.quadraticCurveTo(1.15 * s, -0.35 * s, 1.15 * s, 0.2 * s); ctx.lineTo(1.15 * s, 0.85 * s); ctx.closePath();
+  ctx.fillStyle = o.bench ? '#f3c2a8' : '#c98a66'; ctx.fill(); ctx.stroke();
+  if (o.bench) { ctx.fillStyle = 'rgba(255,216,74,.5)'; ctx.fill(); }
+  /* mRNA oluğu */
+  rr(ctx, -0.92 * s, -0.2 * s, 1.84 * s, 0.24 * s, 0.12 * s); ctx.fillStyle = '#5a3d2e'; ctx.fill();
+  /* küçük üst birim */
+  rr(ctx, -0.62 * s, -0.8 * s, 1.24 * s, 0.5 * s, 0.22 * s); ctx.fillStyle = '#e0a988'; ctx.fill(); ctx.stroke();
+  /* şef şapkası */
+  for (const [dx, dy, rr2] of [[-0.4, -1.12, 0.3], [0, -1.26, 0.37], [0.4, -1.12, 0.3]]) { ctx.beginPath(); ctx.arc(dx * s, dy * s, rr2 * s, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+  rr(ctx, -0.52 * s, -1.06 * s, 1.04 * s, 0.24 * s, 0.08 * s); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  face(ctx, 0, 0.22 * s, s * 0.9, o.mood || 'happy', t, 0.9, o.look);
+  ctx.restore();
+}
+
+/* Anahtar (ribozim vurgusu) */
+function wrench(ctx, x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.12);
+  dot(ctx, 0, -s * 0.6, s * 0.34, '#cfd6de'); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-s * 0.13, -s * 0.95); ctx.lineTo(s * 0.13, -s * 0.95); ctx.lineTo(s * 0.1, -s * 0.6); ctx.lineTo(-s * 0.1, -s * 0.6); ctx.closePath(); ctx.fill();
+  rr(ctx, -s * 0.12, -s * 0.3, s * 0.24, s * 0.95, s * 0.08); ctx.fillStyle = '#cfd6de'; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+/* Enzim işçisi: baretli, elinde aletli */
+function tool(ctx, x, y, s, kind, t) {
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.12);
+  if (kind === 'polimeraz' || kind === 'rnapol') {
+    ctx.rotate(-0.7 + Math.sin(t * 14) * 0.12);
+    rr(ctx, -s * 0.16, -s * 0.9, s * 0.32, s * 1.3, s * 0.08); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s * 0.16, s * 0.4); ctx.lineTo(0, s * 0.8); ctx.lineTo(s * 0.16, s * 0.4); ctx.closePath(); ctx.fillStyle = '#f4c79c'; ctx.fill(); ctx.stroke();
+    rr(ctx, -s * 0.16, -s * 1.06, s * 0.32, s * 0.2, s * 0.06); ctx.fillStyle = '#ea5a72'; ctx.fill(); ctx.stroke();
+  } else if (kind === 'helikaz') {
+    ctx.beginPath(); ctx.moveTo(-s * 0.5, -s * 0.55); ctx.lineTo(s * 0.5, -s * 0.55); ctx.lineTo(0, s * 0.65); ctx.closePath(); ctx.fillStyle = '#cfd6de'; ctx.fill(); ctx.stroke();
+    dot(ctx, 0, -s * 0.75, s * 0.22, '#ffd84a'); ctx.stroke();
+  } else if (kind === 'ligaz') {
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, TAU); ctx.fillStyle = '#f6d7a8'; ctx.fill(); ctx.stroke();
+    dot(ctx, 0, 0, s * 0.22, '#fff'); ctx.stroke();
+    rr(ctx, s * 0.42, -s * 0.1, s * 0.7, s * 0.2, 1); ctx.fillStyle = '#f6d7a8'; ctx.fill(); ctx.stroke();
+  } else {
+    ctx.rotate(-0.4 + Math.sin(t * 10) * 0.15);
+    for (const sg of [-1, 1]) {
+      line(ctx, sg * s * 0.32, s * 0.72, -sg * s * 0.24, -s * 0.78, '#cfd6de', s * 0.2); line(ctx, sg * s * 0.32, s * 0.72, -sg * s * 0.24, -s * 0.78, INK, s * 0.06);
+      ctx.beginPath(); ctx.arc(sg * s * 0.4, s * 0.86, s * 0.16, 0, TAU); ctx.fillStyle = '#5d6670'; ctx.fill(); ctx.stroke();
+    }
+    dot(ctx, 0, s * 0.06, s * 0.14, '#cfd6de'); ctx.stroke();
+  }
+  ctx.restore();
+}
+function worker(ctx, x, y, r, kind, o = {}) {
+  const t = o.t || 0;
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha; if (o.scale) ctx.scale(o.scale, o.scale);
+  const lw = Math.max(2, r * 0.1), col = ENZ[kind];
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, r * 1.14, r * 0.95, r * 0.15);
+  ctx.fillStyle = col;
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * r * 0.98, r * 0.2, r * 0.19, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-r * 0.42, r * 0.3, r * 0.22, r * 0.11, -0.3, 0, TAU); ctx.fill();
+  /* baret */
+  ctx.beginPath(); ctx.arc(0, -r * 0.26, r * 0.86, Math.PI, TAU); ctx.closePath(); ctx.fillStyle = '#ffd84a'; ctx.fill(); ctx.stroke();
+  rr(ctx, -r * 1.02, -r * 0.33, r * 2.04, r * 0.17, r * 0.08); ctx.fill(); ctx.stroke();
+  face(ctx, 0, r * 0.3, r * 0.72, o.mood || 'happy', t, 0, o.look);
+  if (o.tool !== false) tool(ctx, r * 1.2, r * 0.5, r * 0.5, kind, t);
+  ctx.restore();
+}
+
+/* Histon proteini (DNA'nın sarıldığı top) */
+function histone(ctx, x, y, r, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  dot(ctx, x, y, r, '#f1d4a8'); ctx.strokeStyle = '#9a6a3a'; ctx.lineWidth = Math.max(1.8, r * 0.14); ctx.stroke();
+  label(ctx, 'H', x, y + 0.5, { size: r * 0.95, w: 900, color: '#7a4f22', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* mRNA şeridi (harf çizgili) */
+function strip(ctx, x, y, len, hh, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x, y - hh / 2, len, hh, hh / 2); ctx.fillStyle = o.col || '#3fae6a'; ctx.fill(); ctx.strokeStyle = '#1f7a45'; ctx.lineWidth = 1.6; ctx.stroke();
+  const n = Math.max(0, Math.floor((len - hh * 0.6) / (hh * 0.9)));
+  for (let i = 0; i < n; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; rr(ctx, x + hh * 0.45 + i * hh * 0.9, y - hh * 0.14, hh * 0.36, hh * 0.28, 1.5); ctx.fill(); }
+  ctx.restore();
+}
+
+/* Çift zincir: iki sinüs zar + aralarında basamaklar (hidrojen bağları) */
+function helix(ctx, x0, x1, cy, amp, per, o = {}) {
+  const f = x => Math.sin((x - x0) / per * TAU) * amp;
+  ctx.lineCap = 'round';
+  if (o.rungs !== false) for (let x = x0 + per * 0.25; x < x1 - 2; x += per * 0.25) {
+    const a = f(x);
+    line(ctx, x, Math.min(cy + a, cy - a) + 3, x, Math.max(cy + a, cy - a) - 3, o.rung || 'rgba(43,36,32,.28)', o.rw || 2);
+  }
+  const y1 = x => cy + f(x), y2 = x => cy - f(x);
+  for (const [g, c] of [[y1, o.c1 || COL.dna], [y2, o.c2 || COL.dna]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = o.lw || 3; ctx.beginPath();
+    for (let x = x0; x <= x1; x += 3) x === x0 ? ctx.moveTo(x, g(x)) : ctx.lineTo(x, g(x));
+    ctx.stroke();
+  }
+}
+
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası 1 — ortak çıkartmalar: enerji, mitokondri, kloroplast, hücre zarı, insan, ayı, gösterge
+   ===================================================================== */
+const ACC = '#0d9488', ACC_DK = '#0b6b63', HEAT = '#f2673a', HEAT_DK = '#b5401a', ICE = '#5b9cf0';
+const KOD = '#d13f8f', KOD_DK = '#a82c72';
+
+/* Kıvrımlı çizgi: yüksek enerjili bağı anlatır */
+function zig(ctx, ax, ay, bx, by, amp) {
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  ctx.beginPath(); ctx.moveTo(ax, ay);
+  [[0.2, 1], [0.4, -1], [0.6, 1], [0.8, -1]].forEach(([u, sg]) => ctx.lineTo(ax + dx * u + nx * amp * sg, ay + dy * u + ny * amp * sg));
+  ctx.lineTo(bx, by);
+}
+
+/* Enerji şimşeği */
+function bolt(ctx, x, y, s, rot = 0, col = '#ffcf3f') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, s * 0.14);
+  ctx.beginPath();
+  ctx.moveTo(0.26 * s, -s); ctx.lineTo(-0.5 * s, 0.16 * s); ctx.lineTo(-0.06 * s, 0.16 * s);
+  ctx.lineTo(-0.3 * s, s); ctx.lineTo(0.54 * s, -0.2 * s); ctx.lineTo(0.08 * s, -0.2 * s); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+/* Enerji akışı: (x1,y1) → (x2,y2) arasında şimşekler akar */
+function flow(ctx, x1, y1, x2, y2, t, o = {}) {
+  const k = o.n || 3, rot = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2;
+  for (let i = 0; i < k; i++) {
+    const u = (t * (o.speed || 0.6) + i / k) % 1;
+    ctx.globalAlpha = (o.alpha ?? 1) * Math.sin(u * Math.PI);
+    bolt(ctx, lerp(x1, x2, u), lerp(y1, y2, u), o.s || 9, rot);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ATP / ADP / AMP: (x, y) ribozun merkezi. Fosfatlar solda (o.vert: altta), adenin sağ üstte.
+   n = fosfat sayısı: 0 adenozin, 1 AMP, 2 ADP, 3 ATP */
+function atpGeo(x, y, s, n, vert) {
+  const at = i => vert ? [x, y + (1.02 + i * 1.12) * s] : [x - (1.12 + i * 1.12) * s, y], P = [];
+  for (let i = 0; i < n; i++) P.push(at(i));
+  return { R: [x, y, 0.5 * s], A: [x + 0.95 * s, y - 0.22 * s, 0.55 * s], P, pr: 0.38 * s, at };
+}
+function atpMol(ctx, x, y, s, n, o = {}) {
+  const g = atpGeo(x, y, s, n, o.vert), t = o.t || 0, lw = Math.max(2, s * 0.085), vert = !!o.vert;
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  /* şeker–fosfat: ester bağı (düz çizgi, düşük enerji) */
+  if (n > 0) {
+    const [px, py] = g.P[0];
+    line(ctx, x + (vert ? 0 : -0.36 * s), y + (vert ? 0.36 * s : 0), px + (vert ? 0 : g.pr * 0.9), py + (vert ? -g.pr * 0.9 : 0), '#9a8f86', lw);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  }
+  /* fosfat–fosfat: yüksek enerjili bağ (kıvrımlı çizgi + şimşek) */
+  for (let i = 0; i < n - 1; i++) {
+    const [ax, ay] = g.P[i], [bx, by] = g.P[i + 1], hot = o.flash === i;
+    ctx.strokeStyle = INK; ctx.lineWidth = lw * 2; zig(ctx, ax, ay, bx, by, s * 0.12); ctx.stroke();
+    ctx.strokeStyle = hot ? '#fff' : HEAT; ctx.lineWidth = lw; zig(ctx, ax, ay, bx, by, s * 0.12); ctx.stroke();
+    if (s > 12) bolt(ctx, (ax + bx) / 2 - (vert ? 0.62 * s : 0), (ay + by) / 2 - (vert ? 0 : 0.62 * s), s * (hot ? 0.34 : 0.24), 0, hot ? '#fff' : '#ffcf3f');
+  }
+  for (const [px, py] of g.P) phos(ctx, px, py, g.pr);
+  sugar(ctx, x, y, 0.5 * s, true);
+  base(ctx, g.A[0], g.A[1], g.A[2], 'A', { t, mood: o.mood || 'happy', arms: o.arms, sq: o.sq, look: o.look });
+  ctx.restore();
+}
+
+/* Fosfat parası (kuruş) karakteri */
+function coinChar(ctx, x, y, r, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.035 * Math.sin(t * 3.2);
+  ctx.save(); ctx.translate(x, y); ctx.scale((1 - (o.sq || 0)) * (1 + br), (1 + (o.sq || 0)) * (1 - br)); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, r * 0.1), up = o.arms === 'up';
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.fillStyle = '#ffd84a';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * r * 1.04, up ? -r * 0.72 : r * 0.28, r * 0.2, 0, TAU); ctx.fill(); ctx.stroke(); }
+  dot(ctx, 0, 0, r, '#ffd84a'); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  ctx.strokeStyle = '#e0a800'; ctx.lineWidth = Math.max(1.5, r * 0.1); ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, TAU); ctx.stroke();
+  face(ctx, 0, -r * 0.18, r * 1.35, o.mood || 'happy', t, 0.7, o.look);
+  label(ctx, 'P', 0, r * 0.62, { size: r * 0.46, w: 900, color: '#7a5600', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* Enerji pili karakteri */
+function energyChar(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.035 * Math.sin(t * 3.4 + 1);
+  ctx.save(); ctx.translate(x, y); ctx.scale((1 - (o.sq || 0)) * (1 + br), (1 + (o.sq || 0)) * (1 - br)); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, s * 0.1), up = o.arms === 'up';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.fillStyle = '#ffd84a';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * s * 0.78, up ? -s * 0.5 : s * 0.3, s * 0.2, 0, TAU); ctx.fill(); ctx.stroke(); }
+  rr(ctx, -0.22 * s, -1.22 * s, 0.44 * s, 0.2 * s, 0.06 * s); ctx.fillStyle = '#9a8f86'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd84a'; rr(ctx, -0.62 * s, -1.05 * s, 1.24 * s, 2.1 * s, 0.5 * s); ctx.fill(); ctx.stroke();
+  face(ctx, 0, -s * 0.3, s * 1.05, o.mood || 'happy', t, 2.2, o.look);
+  bolt(ctx, 0, s * 0.5, s * 0.33);
+  ctx.restore();
+}
+
+/* Mitokondri: hücrenin santralı */
+function mito(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.03 * Math.sin(t * 2.8);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 + br, 1 - br); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, s * 0.1), up = o.arms === 'up';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, s * 1.02, s * 1.25, s * 0.13);
+  ctx.fillStyle = '#ffd0a8';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * 1.32 * s, up ? -0.4 * s : 0.3 * s, s * 0.22, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, 1.22 * s, 0.8 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#e08a4a'; ctx.lineWidth = lw * 0.9;
+  for (const dx of [-0.78, -0.38]) { ctx.beginPath(); ctx.moveTo(dx * s, -0.6 * s); ctx.quadraticCurveTo((dx + 0.24) * s, 0, dx * s, 0.6 * s); ctx.stroke(); }
+  face(ctx, 0.48 * s, -0.02 * s, s * 0.82, o.mood || 'happy', t, 0.3, o.look);
+  ctx.restore();
+}
+
+/* Kloroplast: güneş santralı */
+function chloro(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = o.still ? 0 : 0.03 * Math.sin(t * 2.8 + 2);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 + br, 1 - br); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, s * 0.1), up = o.arms === 'up';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, s * 1.02, s * 1.25, s * 0.13);
+  ctx.fillStyle = '#bfe8a8';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * 1.32 * s, up ? -0.4 * s : 0.3 * s, s * 0.22, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, 1.22 * s, 0.8 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#3f8a3a'; ctx.lineWidth = lw * 0.9;
+  for (const dx of [-0.82, -0.4]) for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo((dx - 0.15) * s, k * 0.16 * s); ctx.lineTo((dx + 0.15) * s, k * 0.16 * s); ctx.stroke(); }
+  face(ctx, 0.48 * s, -0.02 * s, s * 0.82, o.mood || 'happy', t, 1.3, o.look);
+  ctx.restore();
+}
+
+/* Güneş */
+function sunChar(ctx, x, y, r, o = {}) {
+  const t = o.t || 0;
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = INK; ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU + t * 0.3;
+    ctx.lineWidth = Math.max(2, r * 0.16); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 1.38, Math.sin(a) * r * 1.38); ctx.lineTo(Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75); ctx.stroke();
+  }
+  dot(ctx, 0, 0, r, '#ffd84a'); ctx.lineWidth = Math.max(2, r * 0.1); ctx.stroke();
+  face(ctx, 0, 0, r * 1.3, o.mood || 'happy', t, 1.1);
+  ctx.restore();
+}
+
+/* Substrat sandığı */
+function substrate(ctx, x, y, s, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  const lw = Math.max(2, s * 0.09), W = 2.5 * s, H = 1.5 * s;
+  shadow(ctx, x, y + H / 2 + s * 0.08, W * 0.52, s * 0.1);
+  rr(ctx, x - W / 2, y - H / 2, W, H, s * 0.16); ctx.fillStyle = '#e0b07a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = '#a9703a'; ctx.lineWidth = lw * 0.9; ctx.beginPath(); ctx.moveTo(x - W / 2 + s * 0.18, y + H * 0.22); ctx.lineTo(x + W / 2 - s * 0.18, y + H * 0.22); ctx.stroke();
+  label(ctx, 'substrat', x, y - H * 0.12, { size: s * 0.42, w: 900, color: '#5a3416', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* Kış uykusundaki ayı: (x, y) zeminde durduğu nokta */
+function bear(ctx, x, y, s, o = {}) {
+  const t = o.t || 0, br = Math.sin(t * 1.6) * 0.03, fur = '#b98457', lw = Math.max(2, s * 0.1);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 + br, 1 - br); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.fillStyle = fur;
+  shadow(ctx, 0.15 * s, 0, s * 1.3, s * 0.12);
+  for (const dx of [-0.95, -0.45]) { ctx.beginPath(); ctx.arc(dx * s, -1.52 * s, 0.19 * s, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0.3 * s, -0.72 * s, 1.0 * s, 0.72 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  dot(ctx, 1.3 * s, -1.0 * s, 0.16 * s, fur); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0.8 * s, -0.06 * s, 0.24 * s, 0.14 * s, 0, 0, TAU); ctx.fillStyle = '#e9cfae'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(-0.7 * s, -1.12 * s, 0.56 * s, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-0.8 * s, -0.98 * s, 0.27 * s, 0.19 * s, 0, 0, TAU); ctx.fillStyle = '#e9cfae'; ctx.fill(); ctx.stroke();
+  dot(ctx, -0.82 * s, -1.07 * s, 0.07 * s, INK);
+  face(ctx, -0.7 * s, -1.32 * s, s * 0.95, 'sleep', t, 0.4);
+  ctx.restore();
+  for (let i = 0; i < 3; i++) {
+    const u = (t * 0.45 + i * 0.33) % 1;
+    label(ctx, 'z', x - 0.2 * s + u * 0.55 * s, y - 1.95 * s - u * 0.5 * s, { size: s * (0.26 + i * 0.09), w: 900, color: ACC, alpha: 1 - u });
+  }
+}
+
+/* Hücre zarı */
+function cellShape(ctx, x, y, rx, ry, o = {}) {
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.fillStyle = o.fill || '#f3f7ff'; ctx.fill();
+  ctx.strokeStyle = o.col || ACC; ctx.lineWidth = o.lw || 4; ctx.stroke();
+  if (o.dash) { ctx.setLineDash([7, 6]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+}
+
+/* Su damlası */
+function drop(ctx, x, y, s, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.beginPath(); ctx.moveTo(x, y - s);
+  ctx.bezierCurveTo(x + 0.06 * s, y - 0.5 * s, x + 0.78 * s, y - 0.1 * s, x + 0.78 * s, y + 0.35 * s);
+  ctx.bezierCurveTo(x + 0.78 * s, y + 0.95 * s, x + 0.42 * s, y + 1.12 * s, x, y + 1.12 * s);
+  ctx.bezierCurveTo(x - 0.42 * s, y + 1.12 * s, x - 0.78 * s, y + 0.95 * s, x - 0.78 * s, y + 0.35 * s);
+  ctx.bezierCurveTo(x - 0.78 * s, y - 0.1 * s, x - 0.06 * s, y - 0.5 * s, x, y - s); ctx.closePath();
+  ctx.fillStyle = '#7cc6ff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, s * 0.16); ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(x - 0.26 * s, y + 0.38 * s, s * 0.13, s * 0.24, 0.3, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* Küçük yardımcı: enzim işçisi */
+function helper(ctx, x, y, r, name, t) {
+  ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, r * 0.16);
+  dot(ctx, x, y, r, '#a9b4c6'); ctx.stroke();
+  face(ctx, x, y + r * 0.25, r * 1.15, 'happy', t || 0, 0.6);
+  ctx.restore();
+  if (name) label(ctx, name, x, y + r + (r > 12 ? 15 : 12), { size: r > 12 ? 11 : 9.5, w: 900, color: COL.ink, align: 'center' });
+}
+
+/* Başında ✓ ya da ✗ olan hap */
+function pillMark(ctx, s, x, y, ok, o = {}) {
+  const size = o.size || 11, W = o.w || 1e4;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 36; x = clamp(x, w / 2 + 5, W - w / 2 - 5);
+  rr(ctx, x - w / 2, y - size / 2 - 7, w, size + 14, (size + 14) / 2); ctx.fillStyle = ok ? COL.ok : COL.bad; ctx.fill();
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.stroke();
+  mark(ctx, x - w / 2 + 13, y, size * 0.7, ok, '#fff');
+  label(ctx, s, x - w / 2 + 25, y + 0.5, { size, w: 800, color: '#fff', base: 'middle' });
+}
+
+/* Kodlama hapı: tuvalin altında ortada */
+function kodPill(ctx, s, w, h, size) { pillIn(ctx, 'KOD · ' + s, w / 2, h - 16, { bg: KOD, size, border: COL.ink, w }); }
+
+/* Termometre */
+function thermo(ctx, x, y, s, warm) {
+  rr(ctx, x - s * 0.18, y - s, s * 0.36, s * 1.6, s * 0.18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  dot(ctx, x, y + s * 0.72, s * 0.32, warm ? HEAT : '#9cc4f5'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  rr(ctx, x - s * 0.075, y - s * (warm ? 0.55 : 0.2), s * 0.15, s * (warm ? 1.27 : 0.92), s * 0.075); ctx.fillStyle = warm ? HEAT : '#6fa8e8'; ctx.fill();
+  for (let i = 0; i < 4; i++) line(ctx, x + s * 0.24, y - s * 0.8 + i * s * 0.36, x + s * 0.38, y - s * 0.8 + i * s * 0.36, INK, 1.5);
+}
+
+/* Tabak: dolu (tok) ya da boş (aç) */
+function plate(ctx, x, y, r, full) {
+  dot(ctx, x, y, r, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  dot(ctx, x, y, r * 0.64, full ? '#f6d3bd' : '#eef2f8'); ctx.strokeStyle = '#b9c6dd'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (full) {
+    dot(ctx, x - r * 0.16, y - r * 0.04, r * 0.28, '#ff9a5b'); dot(ctx, x + r * 0.26, y + r * 0.12, r * 0.2, '#86c947');
+    ctx.strokeStyle = '#c98a4b'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - r * 0.02, y - r * 0.2); ctx.lineTo(x + r * 0.14, y + r * 0.28); ctx.stroke();
+  }
+}
+
+/* İnsan çıkartması: (x, y) ayakların bastığı zemin.
+   kind: cocuk | ergin | yasli | dinlen | uyku | kosu */
+function person(ctx, x, y, s, kind, o = {}) {
+  const t = o.t || 0, skin = '#ffd9b8', pants = '#3f4a63';
+  const hair = kind === 'yasli' ? '#d8d8d8' : kind === 'cocuk' ? '#6b4429' : '#3b2a22';
+  const shirt = kind === 'cocuk' ? '#4a9be0' : kind === 'yasli' ? '#8b7bd6' : kind === 'kosu' ? HEAT : '#3fae6a';
+  const lw = Math.max(2, s * 0.09), mood = o.mood || 'happy';
+  const head = (hx, hy, r) => {
+    dot(ctx, hx, hy, r, skin); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+    ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(hx, hy, r * 1.02, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke();
+    face(ctx, hx, hy + r * 0.1, r * 1.6, mood, t, 0.5);
+    ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  };
+  const limb = (ax, ay, bx, by, col) => { line(ctx, ax, ay, bx, by, INK, lw * 3.3); line(ctx, ax, ay, bx, by, col, lw * 1.9); };
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (kind === 'cocuk' || kind === 'ergin' || kind === 'yasli') {
+    const H = (kind === 'cocuk' ? 1.9 : kind === 'yasli' ? 2.25 : 2.55) * s, r = (kind === 'cocuk' ? 0.38 : 0.33) * s, leg = (kind === 'cocuk' ? 0.55 : 0.95) * s;
+    shadow(ctx, 0, 0, 0.55 * s, 0.1 * s);
+    ctx.save(); ctx.translate(0, -leg); if (kind === 'yasli') ctx.rotate(-0.12); ctx.translate(0, leg);
+    ctx.fillStyle = kind === 'cocuk' ? skin : pants;
+    for (const sg of [-1, 1]) { rr(ctx, sg * 0.2 * s - 0.11 * s, -leg, 0.22 * s, leg, 0.1 * s); ctx.fill(); ctx.stroke(); }
+    rr(ctx, -0.36 * s, -leg - 0.85 * s, 0.72 * s, 0.95 * s, 0.22 * s); ctx.fillStyle = shirt; ctx.fill(); ctx.stroke();
+    const sw = Math.sin(t * 2.5) * 0.05 * s;
+    for (const sg of [-1, 1]) {
+      const bx = sg * 0.58 * s, by = -leg - 0.15 * s + sw * sg;
+      limb(-sg * 0.34 * s, -leg - 0.7 * s, bx, by, shirt);
+      dot(ctx, bx, by, 0.12 * s, skin); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.9; ctx.stroke(); ctx.lineWidth = lw;
+    }
+    head(0, -leg - 0.85 * s - r * 0.95, r);
+    if (kind === 'yasli') line(ctx, 0.72 * s, -leg - 0.1 * s, 0.72 * s, 0, '#6b4429', lw * 1.5);
+    ctx.restore();
+  } else if (kind === 'dinlen') {
+    shadow(ctx, 0, 0, 0.95 * s, 0.1 * s);
+    ctx.fillStyle = '#c98a4b';
+    rr(ctx, -0.78 * s, -1.5 * s, 0.2 * s, 1.5 * s, 0.08 * s); ctx.fill(); ctx.stroke();
+    rr(ctx, -0.82 * s, -0.72 * s, 1.12 * s, 0.18 * s, 0.08 * s); ctx.fill(); ctx.stroke();
+    for (const lx of [-0.68, 0.18]) line(ctx, lx * s, -0.54 * s, lx * s, 0, INK, lw * 1.5);
+    rr(ctx, -0.42 * s, -1.3 * s, 0.62 * s, 0.72 * s, 0.2 * s); ctx.fillStyle = '#3fae6a'; ctx.fill(); ctx.stroke();
+    limb(-0.1 * s, -0.62 * s, 0.64 * s, -0.62 * s, pants); limb(0.64 * s, -0.62 * s, 0.64 * s, -0.05 * s, pants);
+    limb(0.08 * s, -1.12 * s, 0.46 * s, -0.7 * s, '#3fae6a');
+    dot(ctx, 0.46 * s, -0.7 * s, 0.1 * s, skin); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.9; ctx.stroke(); ctx.lineWidth = lw;
+    head(-0.11 * s, -1.52 * s, 0.33 * s);
+  } else if (kind === 'uyku') {
+    shadow(ctx, 0, 0, 1.5 * s, 0.1 * s);
+    rr(ctx, -1.5 * s, -0.5 * s, 3 * s, 0.5 * s, 0.12 * s); ctx.fillStyle = '#8fb4ff'; ctx.fill(); ctx.stroke();
+    rr(ctx, -1.44 * s, -0.74 * s, 0.72 * s, 0.28 * s, 0.12 * s); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    const r = 0.27 * s, hx = -1.06 * s, hy = -0.78 * s, sl = o.sad ? 'happy' : 'sleep';
+    dot(ctx, hx, hy, r, skin); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+    ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(hx, hy, r * 1.02, Math.PI * 0.75, Math.PI * 1.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    face(ctx, hx + 0.03 * s, hy + r * 0.1, r * 1.6, sl, t, 0.5);
+    for (let i = 0; i < 3; i++) {
+      const u = (t * 0.45 + i * 0.33) % 1;
+      label(ctx, 'z', hx + (0.5 + u * 0.5) * s, hy - (0.3 + u * 0.6) * s, { size: s * (0.18 + i * 0.07), w: 900, color: ACC, alpha: 1 - u });
+    }
+  } else {
+    /* koşu bandı */
+    shadow(ctx, 0, 0, 1.35 * s, 0.1 * s);
+    rr(ctx, -1.3 * s, -0.22 * s, 2.6 * s, 0.22 * s, 0.1 * s); ctx.fillStyle = '#5d6670'; ctx.fill(); ctx.stroke();
+    const off = (t * 1.4 % 1) * 0.5 * s;
+    for (let i = -3; i <= 2; i++) line(ctx, i * 0.5 * s - off, -0.11 * s, i * 0.5 * s - off + 0.2 * s, -0.11 * s, '#cfd6de', 2);
+    line(ctx, 1.24 * s, -0.22 * s, 1.24 * s, -1.5 * s, INK, lw * 1.6);
+    rr(ctx, 1.02 * s, -1.76 * s, 0.56 * s, 0.3 * s, 0.08 * s); ctx.fillStyle = ACC; ctx.fill(); ctx.stroke();
+    const ph = Math.sin(t * 11), r = 0.3 * s;
+    ctx.save(); ctx.translate(-0.05 * s, -0.78 * s); ctx.rotate(-0.22);
+    for (const sg of [-1, 1]) { const fx = sg * ph * 0.55 * s, fy = 0.74 * s - Math.max(0, sg * ph) * 0.16 * s; limb(0, 0.3 * s, fx, fy, pants); }
+    rr(ctx, -0.3 * s, -0.55 * s, 0.6 * s, 0.9 * s, 0.2 * s); ctx.fillStyle = shirt; ctx.fill(); ctx.stroke();
+    for (const sg of [-1, 1]) limb(0, -0.4 * s, -sg * ph * 0.48 * s, 0.05 * s, shirt);
+    head(0.12 * s, -0.86 * s, r);
+    ctx.restore();
+    for (let i = 0; i < 3; i++) line(ctx, -1.05 * s - i * 0.12 * s, (-0.5 - i * 0.3) * s, -1.42 * s - i * 0.12 * s, (-0.5 - i * 0.3) * s, '#b9c6dd', 2.5);
+  }
+  ctx.restore();
+}
+
+/* Gösterge: 0–100 hız, ortasında dönen fan */
+function gauge(ctx, cx, cy, R, val, t) {
+  const a0 = Math.PI;
+  /* taban: yarım daire beyaz disk */
+  ctx.beginPath(); ctx.arc(cx, cy, R + 18, Math.PI, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, R - 40, Math.PI, TAU); ctx.fillStyle = '#f1f5fe'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  /* renkli yay */
+  const seg = (v0, v1, col) => {
+    ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0 + Math.PI * v0, a0 + Math.PI * v1); ctx.strokeStyle = INK; ctx.lineWidth = 28; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0 + Math.PI * v0, a0 + Math.PI * v1); ctx.strokeStyle = col; ctx.lineWidth = 22; ctx.stroke();
+  };
+  seg(0, 0.36, ICE); seg(0.36, 0.64, '#ffcf3f'); seg(0.64, 1, HEAT);
+  for (let i = 0; i <= 10; i++) { const a = a0 + Math.PI * i / 10; line(ctx, cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22), cx + Math.cos(a) * (R - 31), cy + Math.sin(a) * (R - 31), INK, 2); }
+  label(ctx, 'yavaş', cx - R + 36, cy - 12, { size: 13, w: 900, color: ACC_DK, align: 'center' });
+  label(ctx, 'hızlı', cx + R - 36, cy - 12, { size: 13, w: 900, color: HEAT_DK, align: 'center' });
+  /* dış çizgi ve ibre */
+  ctx.beginPath(); ctx.arc(cx, cy, R + 18, Math.PI, TAU); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  line(ctx, cx - R - 18, cy, cx + R + 18, cy, INK, 2.5);
+  const a = a0 + Math.PI * clamp(val, 0, 100) / 100;
+  arrow(ctx, cx, cy, cx + Math.cos(a) * (R - 50), cy + Math.sin(a) * (R - 50), INK, 5);
+  /* fan */
+  ctx.save(); ctx.translate(cx, cy - 6); ctx.rotate(t * (0.6 + val * 0.1));
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(TAU / 3); ctx.beginPath(); ctx.ellipse(0, -13, 6.5, 12, 0, 0, TAU); ctx.fillStyle = ACC; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  }
+  dot(ctx, 0, 0, 6, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası — organel çıkartmaları: çekirdek, ER, Golgi, lizozom,
+   koful, peroksizom, sentriol, ribozom alt birimleri, kromozom
+   ===================================================================== */
+
+const ER_COL = '#4a9be0', GOL_COL = '#f4a259', LIZ_COL = '#8bd450', LIZ_DK = '#4a8a2a';
+const NUC_COL = '#e9dcff', NUC_DK = '#7b5cd6', VAC_COL = '#9cc9f7', PERO_COL = '#9ad0f5', SEN_COL = '#f2a7b8';
+
+/* kübik bezier üzerinde nokta */
+function bez(p0, p1, p2, p3, u) {
+  const v = 1 - u;
+  return [v * v * v * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * p3[0],
+    v * v * v * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * p3[1]];
+}
+
+/* Çekirdek: çift zar, porlar, kromatin iplikleri, çekirdekçik.
+   o.krom: iplikler yerine kısa kalın kromozomlar */
+function nucleus(ctx, x, y, r, o = {}) {
+  const t = o.t || 0, lw = Math.max(2, r * 0.06);
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  if (!o.ghost) shadow(ctx, 0, r * 1.08, r * 0.85, r * 0.1);
+  dot(ctx, 0, 0, r, o.fill || NUC_COL); ctx.stroke();
+  ctx.strokeStyle = NUC_DK; ctx.lineWidth = Math.max(1.5, r * 0.045); ctx.beginPath(); ctx.arc(0, 0, r * 0.86, 0, TAU); ctx.stroke();
+  ctx.lineWidth = Math.max(1.6, r * 0.055);
+  if (o.krom) for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.4, c = Math.cos(a), s = Math.sin(a); line(ctx, -c * r * 0.4, -s * r * 0.26 - r * 0.32, c * r * 0.4, s * r * 0.26 - r * 0.32, NUC_DK, Math.max(2.6, r * 0.1)); }
+  else for (const yy of [-0.62, -0.38]) { ctx.beginPath(); ctx.moveTo(-r * 0.68, yy * r); ctx.bezierCurveTo(-r * 0.25, (yy - 0.2) * r, r * 0.25, (yy + 0.2) * r, r * 0.68, yy * r); ctx.stroke(); }
+  if (o.por) for (const a of [0.6, 1.9, 3.2, 4.4, 5.5]) {
+    const px = Math.cos(a) * r * 0.93, py = Math.sin(a) * r * 0.93;
+    rr(ctx, px - r * 0.06, py - r * 0.1, r * 0.12, r * 0.2, r * 0.06); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, r * 0.03); ctx.stroke();
+  }
+  if (o.nuc) { dot(ctx, r * 0.3, -r * 0.5, r * 0.2, '#c98aff'); ctx.strokeStyle = '#8a4fc0'; ctx.lineWidth = Math.max(1.4, r * 0.04); ctx.stroke(); }
+  face(ctx, 0, r * 0.02, r * 0.85, o.mood || 'happy', t, 0.9, o.look);
+  ctx.restore();
+}
+
+/* Endoplazmik retikulum: kıvrımlı paralel kanallar. o.rib: üzerinde ribozomlar.
+   Her kanalin merkez noktalarini döndürür */
+function eri(ctx, x, y, w, n, o = {}) {
+  const gap = o.gap || 26, amp = o.amp || 9, lw = o.lw || 5, pts = [];
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let k = 0; k < n; k++) {
+    const yy = y + (k - (n - 1) / 2) * gap, P = [[x - w / 2, yy], [x - w / 6, yy - amp], [x + w / 6, yy + amp], [x + w / 2, yy]], row = [];
+    ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.bezierCurveTo(P[1][0], P[1][1], P[2][0], P[2][1], P[3][0], P[3][1]);
+    ctx.strokeStyle = INK; ctx.lineWidth = lw + 2.4; ctx.stroke();
+    ctx.strokeStyle = o.col || ER_COL; ctx.lineWidth = lw; ctx.stroke();
+    for (let i = 0; i <= 12; i++) row.push(bez(P[0], P[1], P[2], P[3], i / 12));
+    pts.push(row);
+  }
+  if (o.rib) for (const row of pts) for (let i = 1; i < 12; i += 2) { const [px, py] = row[i]; dot(ctx, px, py - lw * 0.85, o.rs || 3.4, '#e8453c'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.restore();
+  return pts;
+}
+
+/* Golgi: üst üste kıvrık kesecikler ve etrafında veziküller */
+function golgi(ctx, x, y, s, o = {}) {
+  const n = o.n || 5;
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let k = 0; k < n; k++) {
+    const rr2 = s * (1.25 - k * 0.14), cy2 = (k - 2) * s * 0.13 + rr2, a0 = Math.PI + 0.42, a1 = TAU - 0.42;
+    ctx.beginPath(); ctx.arc(0, cy2, rr2, a0, a1); ctx.strokeStyle = INK; ctx.lineWidth = s * 0.17 + 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, cy2, rr2, a0, a1); ctx.strokeStyle = k % 2 ? '#f8c08a' : (o.col || GOL_COL); ctx.lineWidth = s * 0.17; ctx.stroke();
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, s * 0.06);
+  for (const [dx, dy] of [[-1.45, 0.74], [1.45, 0.72], [-0.55, 0.98], [0.6, 0.98]]) { dot(ctx, dx * s, dy * s, s * 0.13, o.col || GOL_COL); ctx.stroke(); }
+  ctx.restore();
+}
+
+/* Lizozom: içinde enzimli sindirim kesesi. o.broken: zari patlamis */
+function liz(ctx, x, y, r, o = {}) {
+  const t = o.t || 0, lw = Math.max(2, r * 0.1);
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round';
+  if (!o.ghost) shadow(ctx, 0, r * 1.05, r * 0.8, r * 0.1);
+  ctx.setLineDash(o.broken ? [r * 0.3, r * 0.22] : []);
+  dot(ctx, 0, 0, r, o.col || LIZ_COL); ctx.strokeStyle = o.broken ? COL.bad : INK; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]);
+  if (!o.broken) {
+    ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.22, r * 0.11, -0.6, 0, TAU); ctx.fill();
+    for (const [dx, dy] of [[-0.5, 0.55], [0.5, 0.55], [-0.17, 0.74], [0.17, 0.74]]) dot(ctx, dx * r, dy * r, r * 0.12, LIZ_DK);
+    face(ctx, 0, -r * 0.04, r * 1.25, o.mood || 'happy', t, 0.3, o.look);
+  }
+  ctx.restore();
+}
+
+/* Koful: içi sıvı dolu kesе */
+function vac(ctx, x, y, r, o = {}) {
+  const t = o.t || 0;
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (!o.ghost) shadow(ctx, x, y + r * 1.02, r * 0.75, r * 0.1);
+  dot(ctx, x, y, r, o.fill || VAC_COL); ctx.strokeStyle = o.edge || INK; ctx.lineWidth = Math.max(2, r * 0.07); ctx.stroke();
+  ctx.setLineDash([r * 0.22, r * 0.16]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1.5, r * 0.05); ctx.beginPath(); ctx.arc(x, y, r * 0.82, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.45, r * 0.2, r * 0.1, -0.6, 0, TAU); ctx.fill();
+  if (o.face !== false && r > 9) face(ctx, x, y, r * 1.2, o.mood || 'happy', t, 0.4, o.look);
+  ctx.restore();
+}
+
+/* Peroksizom: küçük, yoğun çekirdekli kese */
+function perox(ctx, x, y, r, o = {}) {
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (!o.ghost) shadow(ctx, x, y + r * 1.05, r * 0.8, r * 0.1);
+  dot(ctx, x, y, r, o.col || PERO_COL); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, r * 0.09); ctx.stroke();
+  dot(ctx, x + r * 0.3, y - r * 0.28, r * 0.32, '#3f6f9f'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, r * 0.05); ctx.stroke();
+  if (r > 7) face(ctx, x - r * 0.2, y + r * 0.12, r * 1.0, o.mood || 'happy', o.t || 0, 0.5, o.look);
+  ctx.restore();
+}
+
+/* Sentriol çifti: birbirine dik iki fıçı */
+function centri(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.8, s * 0.12); ctx.fillStyle = o.col || SEN_COL;
+  for (const [dx, rot] of [[-0.55, 0.25], [0.55, -0.25]]) {
+    ctx.save(); ctx.translate(dx * s, 0); ctx.rotate(rot);
+    rr(ctx, -s * 0.3, -s * 0.75, s * 0.6, s * 1.5, s * 0.2); ctx.fill(); ctx.stroke();
+    for (let k = -1; k <= 1; k++) line(ctx, k * s * 0.14, -s * 0.52, k * s * 0.14, s * 0.52, 'rgba(43,36,32,.35)', Math.max(1, s * 0.05));
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* Enine kesit: 9 × 3 mikrotübül (o.k: parlayan üçlü) */
+function triplets(ctx, x, y, R, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  dot(ctx, 0, 0, R + 8, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  for (let k = 0; k < 9; k++) {
+    const a = -Math.PI / 2 + k * TAU / 9, hot = o.k === k;
+    for (let j = 0; j < 3; j++) { const rr2 = R - j * R * 0.19; dot(ctx, Math.cos(a) * rr2, Math.sin(a) * rr2, hot ? R * 0.115 : R * 0.085, hot ? '#ff8a3d' : '#5b6b7a'); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+/* Ribozom alt birimleri: sep = 0 birleşik, > 0 aralıklı (küçük yukarıda, büyük aşağıda).
+   o.part: "big" ya da "small" → yalnız o alt birim çizilir */
+function riboSub(ctx, x, y, s, sep, o = {}) {
+  const t = o.t || 0;
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.8, s * 0.09);
+  if (o.part !== 'small') {
+    rr(ctx, -s * 0.62, -s * 0.1 + sep, s * 1.24, s * 0.62, s * 0.24); ctx.fillStyle = '#c98a66'; ctx.fill(); ctx.stroke();
+    face(ctx, 0, s * 0.36 + sep, s * 0.52, o.mood || 'happy', t, 0.9, o.look);
+  }
+  if (o.part !== 'big') { rr(ctx, -s * 0.5, -s * 0.48 - sep, s, s * 0.36, s * 0.16); ctx.fillStyle = '#e0a988'; ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+
+/* satır satır yazan etiket: sonraki satırın y'sini döndürür */
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let line = '', yy = y;
+  for (const wd of words) {
+    const t = line ? line + ' ' + wd : wd;
+    if (line && ctx.measureText(t).width > maxW) { label(ctx, line, x, yy, o); yy += lh; line = wd; } else line = t;
+  }
+  if (line) { label(ctx, line, x, yy, o); yy += lh; }
+  return yy;
+}
+
+/* Kromozom: iki kromatitli X biçimi */
+function chromo(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [sg, col] of [[-1, '#7b5cd6'], [1, '#a98ce8']]) for (const [x1, y1] of [[-0.38, -1], [-0.38, 1], [0.38, -1], [0.38, 1]]) {
+    line(ctx, sg * x1 * s, y1 * s, x1 * s * 0.55, 0, INK, s * 0.5); line(ctx, sg * x1 * s, y1 * s, x1 * s * 0.55, 0, col, s * 0.3);
+  }
+  ctx.restore();
+}
+
+/* Bakteri: çeperli kapsül, dağınık DNA (nükleoit), ribozomlar, dalgalı kamçı */
+function bakteri(ctx, x, y, rx, ry, t) {
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let k = 0; k <= 20; k++) {
+    const u = k / 20, bx = x + rx * (0.94 + u * 0.78), by = y + ry * (0.18 + u * 0.8) + Math.sin(u * TAU * 1.25 - t * 4) * ry * 0.26 * u;
+    if (k) ctx.lineTo(bx, by); else ctx.moveTo(bx, by);
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+  shadow(ctx, x, y + ry * 1.1, rx * 0.7, ry * 0.08);
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fillStyle = '#dff3e8'; ctx.fill(); ctx.strokeStyle = '#4a9b6a'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = NUC_DK; ctx.lineWidth = 2.6;
+  for (const [dx, dy, rr2] of [[-0.52, -0.1, 0.56], [-0.16, 0.42, 0.36], [-0.22, -0.5, 0.32]]) { ctx.beginPath(); ctx.arc(x + dx * rx, y + dy * ry, rr2 * ry, 0, TAU * 0.8); ctx.stroke(); }
+  for (const [dx, dy] of [[-0.8, -0.5], [-0.62, 0.5], [-0.3, -0.72], [0, -0.22], [0.1, 0.62], [-0.02, -0.42], [-0.86, 0.2], [0.12, 0.25], [0.22, -0.68]]) dot(ctx, x + dx * rx, y + dy * ry, 2.6, '#e8453c');
+  face(ctx, x + rx * 0.44, y + ry * 0.06, ry * 0.82, 'happy', t, 0.3);
+  ctx.restore();
+}
+
+/* İlaç kapsülü, oksijen kabarcığı, yağ damlası */
+function capsule(ctx, x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.1);
+  rr(ctx, -s, -s * 0.45, s * 2, s * 0.9, s * 0.45); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = '#ff8a3d'; ctx.fillRect(0, -s * 0.5, s, s); ctx.restore();
+  rr(ctx, -s, -s * 0.45, s * 2, s * 0.9, s * 0.45); ctx.stroke();
+  ctx.restore();
+}
+function o2(ctx, x, y, r) {
+  dot(ctx, x, y, r, '#e3f2ff'); ctx.strokeStyle = '#5b9cf0'; ctx.lineWidth = Math.max(1.6, r * 0.16); ctx.stroke();
+  label(ctx, 'O₂', x, y + 0.5, { size: r * 0.95, w: 900, color: '#1f5f98', align: 'center', base: 'middle' });
+}
+function lipid(ctx, x, y, r) {
+  dot(ctx, x, y, r, '#ffd84a'); ctx.strokeStyle = '#d99a00'; ctx.lineWidth = Math.max(1.4, r * 0.14); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.3, r * 0.25, r * 0.14, -0.6, 0, TAU); ctx.fill();
+}
+
+/* Büyük hücre: zar + zar üzerinde küçük bir yüz */
+function bigCell(ctx, cx, cy, rx, ry, o = {}) {
+  cellShape(ctx, cx, cy, rx, ry, { fill: o.fill || '#fdf5ea', col: o.col || ACC, lw: o.lw || 4, dash: o.dash });
+  if (o.face) face(ctx, cx - rx * 0.62, cy - ry * 0.52, Math.min(ry, rx) * 0.36, o.mood || 'happy', o.t || 0, 0.2, o.look);
+}
+
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası — kahraman, 01 hücre tipleri, 02 organel rafı, 03 ribozom
+   ===================================================================== */
+
+/* ---- kahraman ---- */
+scene('sc-hero', st => {
+  let jump = null;
+  const posX = (w, i) => { const gap = w / 6, mx = 12; return mx + gap / 2 + (w - 2 * mx - gap) * i / 5; };
+  onClick(st, x => {
+    const g = st.g, gap = g.w / 6, i = clamp(Math.round((x - 12 - gap / 2) / (g.w - 24 - gap) * 5), 0, 5);
+    jump = { i, t0: st.t };
+    confetti(st, posX(g.w, i), g.h * 0.5, 34);
+  });
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx, w, h } = g; ctx.clearRect(0, 0, w, h);
+    const k = clamp(Math.min(w / 6 * (w < 500 ? 0.72 : 0.62), h * (w < 500 ? 0.3 : 0.25)), 20, 84), gy = h - k * 1.2;
+    line(ctx, w * 0.04, gy + k * 1.08, w * 0.96, gy + k * 1.08, 'rgba(43,36,32,.14)', 3);
+    for (let i = 0; i < 6; i++) {
+      const hop = Math.max(0, Math.sin(st.t * 2.4 + i * 0.85));
+      let y = gy - hop * hop * k * 0.4, sq = hop * 0.08, mood = 'happy', arms;
+      if (jump && jump.i === i) {
+        const j = clamp((st.t - jump.t0) / 0.8, 0, 1);
+        if (j < 1) { const b = Math.sin(j * Math.PI); y -= b * k * 1.5; sq = b * 0.12; mood = 'wow'; arms = 'up'; }
+      }
+      const x = posX(w, i), o = { t: st.t, mood, arms, still: true };
+      const at = fn => { ctx.save(); ctx.translate(x, y); ctx.scale(1 - sq, 1 + sq); ctx.translate(-x, -y); fn(); ctx.restore(); };
+      shadow(ctx, x, gy + k * 1.08, k * 0.5, k * 0.1);
+      if (i === 0) at(() => ribo(ctx, x, y - k * 0.47, k * 0.55, o));
+      else if (i === 1) at(() => nucleus(ctx, x, y - k * 0.5, k * 0.5, o));
+      else if (i === 2) at(() => mito(ctx, x, y - k * 0.6, k * 0.45, o));
+      else if (i === 3) at(() => golgi(ctx, x, y - k * 0.6, k * 0.42, o));
+      else if (i === 4) at(() => liz(ctx, x, y - k * 0.48, k * 0.48, o));
+      else at(() => vac(ctx, x, y - k * 0.5, k * 0.5, o));
+    }
+  };
+});
+
+/* ---- 01 · fabrikanın temeli: hücre tipleri ---- */
+scene('sc-temel', st => {
+  let type = 'bakteri';
+  const INFO = {
+    bakteri: { tip: 'prokaryot', cek: 0, org: 0, ornek: 'bakteriler, arkeler', rows: [0, 0, 1, 0], fb: 'Bakteri: prokaryot. Çekirdek ve zarlı organel yok; DNA sitoplazmada dağınık.' },
+    bitki: { tip: 'ökaryot', cek: 1, org: 1, ornek: 'protista, bitki, mantar, hayvan', rows: [1, 1, 1, 0], fb: 'Bitki hücresi: ökaryot. Çekirdek ve zarlı organel var; çeperi var ama sentrozomu yok.' },
+    hayvan: { tip: 'ökaryot', cek: 1, org: 1, ornek: 'protista, bitki, mantar, hayvan', rows: [1, 1, 0, 1], fb: 'Hayvan hücresi: ökaryot. Çekirdek, zarlı organel ve sentrozom var; çeperi yok.' },
+  };
+  const ROWS = ['çekirdek', 'zarlı organel', 'hücre duvarı (çeper)', 'sentrozom'], ORN = { bakteri: ['bakteriler', 'arkeler'], bitki: ['protista', 'bitki', 'mantar', 'hayvan'], hayvan: ['protista', 'bitki', 'mantar', 'hayvan'] };
+  const btns = $$('[data-t]', st.el);
+  const sync = () => {
+    const I = INFO[type];
+    btns.forEach(b => b.classList.toggle('on', b.dataset.t === type));
+    setH(st, 'tip', I.tip); setH(st, 'cekirdek', I.cek ? 'var' : 'yok'); setH(st, 'organel', I.org ? 'zarlı organel var' : 'zarlı organel yok'); setH(st, 'ornek', I.ornek);
+    cls(st, 'cekirdek', 'good', !!I.cek); cls(st, 'cekirdek', 'bad', !I.cek); cls(st, 'organel', 'good', !!I.org); cls(st, 'organel', 'bad', !I.org);
+  };
+  btns.forEach(b => b.addEventListener('click', () => { if (b.dataset.t === type) return; type = b.dataset.t; sync(); setFb(st, INFO[type].fb, ''); }));
+  sync(); setFb(st, INFO.bakteri.fb, '');
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const I = INFO[type], white = { bg: '#fff', color: COL.ink, border: COL.ink };
+    pillIn(ctx, 'Hücre tipleri: fabrikada neler var?', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* hücre çizimi (q: ölçek) */
+    const q = small ? 0.8 : 1, cx = small ? (type === 'bakteri' ? 95 : 150) : 185, cy = small ? 150 : 225;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(q, q);
+    if (type === 'bakteri') bakteri(ctx, 0, 0, 110, 72, st.t);
+    else if (type === 'bitki') {
+      rr(ctx, -110, -108, 220, 216, 26); ctx.fillStyle = '#eaf7e3'; ctx.fill(); ctx.strokeStyle = '#5aa35a'; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      nucleus(ctx, -45, 45, 30, { t: st.t, nuc: false, por: false });
+      vac(ctx, 30, -25, 48, { t: st.t });
+      chloro(ctx, -75, -55, 11, { t: st.t, still: true }); chloro(ctx, 60, 70, 11, { t: st.t, still: true });
+      mito(ctx, 86, -84, 9, { t: st.t, still: true });
+    } else {
+      bigCell(ctx, 0, 0, 125, 105, { t: st.t, fill: '#fdeee6' });
+      nucleus(ctx, -35, 25, 36, { t: st.t, nuc: false, por: false });
+      mito(ctx, -75, -55, 12, { t: st.t, still: true }); mito(ctx, 70, 45, 11, { t: st.t, still: true });
+      vac(ctx, 85, -5, 8, { face: false }); vac(ctx, -65, 85, 7, { face: false });
+      centri(ctx, 50, -45, 11, {});
+    }
+    ctx.restore();
+    /* etiketler */
+    if (type === 'bakteri') pillIn(ctx, 'DNA sitoplazmada dağınık', small ? 95 : 100, small ? 60 : 128, { ...white, size: small ? 10 : 12, w });
+    else if (type === 'bitki') {
+      pillIn(ctx, 'hücre duvarı (çeper)', cx, small ? 50 : 98, { bg: '#5aa35a', size: small ? 10 : 12, border: COL.ink, w });
+      label(ctx, 'merkezi koful', cx + 30 * q, cy + 37 * q, { size: 10.5, w: 900, color: COL.ink, align: 'center' });
+    } else if (!small) { ctx.setLineDash([3, 3]); line(ctx, cx + 50, 106, cx + 50, cy - 62, '#8b7f76', 1.5); ctx.setLineDash([]); pillIn(ctx, 'sentrozom', cx + 50, 94, { bg: ACC, size: 12, border: COL.ink, w }); }
+    /* dört özellik ve örnekler */
+    if (!small) {
+      ROWS.forEach((r, j) => pillMark(ctx, r, 490, 112 + j * 40, !!I.rows[j], { size: 12.5, w }));
+      const two = ORN[type].length === 2;
+      label(ctx, 'örnekler', two ? 392 : 356, 300, { size: 11.5, w: 900, color: '#5f554d' });
+      const ex = ORN[type], exx = two ? [470, 562] : [380, 450, 520, 585];
+      ex.forEach((e, j) => pillIn(ctx, e, exx[j], 322, { ...white, size: 10.5, w }));
+      pillIn(ctx, 'her hücre, bir hücrenin bölünmesiyle oluşur', w / 2, 364, { ...white, size: 12, w });
+      pillIn(ctx, 'hücre = canlılığın en küçük birimi', w / 2, 390, { ...white, size: 12, w });
+    } else {
+      label(ctx, 'örnek: ' + I.ornek, w / 2, 274, { size: 10, w: 800, color: '#5f554d', align: 'center' });
+      ROWS.forEach((r, j) => pillMark(ctx, r, w / 2, 296 + j * 24, !!I.rows[j], { size: 10, w }));
+    }
+    if (!small) pillIn(ctx, 'KOD · PBMH: Protista, Bitki, Mantar, Hayvan = ökaryot', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    kodPill(ctx, small ? 'Pro = ProbleM: çekirdek yok' : 'Pro = ProbleM: çekirdek yok → bakteri, arke', w, h, small ? 10.5 : 12.5);
+    ctx.restore();
+  };
+});
+
+/* ---- 02 · organel rafı: kaç zarı var? ---- */
+scene('sc-sinif', st => {
+  const ITEMS = [['ribozom', 'z'], ['sentrozom', 'z'], ['endoplazmik retikulum', 't'], ['Golgi', 't'], ['lizozom', 't'], ['koful', 't'], ['peroksizom', 't'],
+    ['mitokondri', 'c'], ['kloroplast', 'c'], ['kromoplast', 'c'], ['lökoplast', 'c'], ['çekirdek', 'c']];
+  const NAME = { z: 'zarsız', t: 'tek zarlı', c: 'çift zarlı' }, SIDE = { z: 0, t: 1, c: 2 };
+  let order = [], i = 0, ok = 0, bad = 0, fly = null, wrong = 0, done = false;
+  const dis = $('[data-h=ifade]', st.el), btns = $$('[data-b]', st.el);
+  const sync = () => {
+    setH(st, 'sira', done ? 'bitti' : (i + 1) + ' / ' + order.length); setH(st, 'dogru', String(ok)); setH(st, 'yanlis', String(bad));
+    btns.forEach(b => { b.disabled = done || !!fly; });
+  };
+  const show = () => {
+    if (i >= order.length) { done = true; dis.textContent = ok + ' / ' + order.length + ' doğru · tekrar için tıkla'; dis.style.cursor = 'pointer'; dis.classList.add('pop'); sync(); setFb(st, ok === order.length ? 'Hepsi doğru!' : 'Bitti. ZaRS, GELKİP ve MPÇ kodlarını bir kez daha oku.', ok === order.length ? 'good' : ''); if (st.g) confetti(st, st.g.w / 2, st.g.h * 0.3, ok === order.length ? 70 : 20); return; }
+    dis.textContent = ITEMS[order[i]][0]; dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    sync();
+  };
+  dis.addEventListener('click', () => { if (done) reset(); });
+  const reset = () => { order = ITEMS.map((_, k) => k).sort(() => Math.random() - 0.5); i = 0; ok = 0; bad = 0; fly = null; wrong = 0; done = false; dis.style.cursor = 'default'; setFb(st, 'Yapıyı oku: zarsız mı, tek zarlı mı, çift zarlı mı?', ''); show(); };
+  reset(); st.restart = () => { if (done) reset(); };
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (done || fly) return;
+    const [txt, ans] = ITEMS[order[i]], good = b.dataset.b === ans;
+    fly = { t: 0, to: good ? SIDE[ans] : SIDE[b.dataset.b], good };
+    if (good) { ok++; setFb(st, 'Doğru: ' + NAME[ans] + '.', 'good'); }
+    else { bad++; wrong = 1; setFb(st, 'Değil. ' + txt + ' → ' + NAME[ans] + '.', 'bad'); }
+    sync();
+  }));
+  st.update = dt => {
+    wrong = Math.max(0, wrong - dt);
+    if (!fly) return;
+    fly.t += dt / (fly.good ? 0.55 : 0.9);
+    if (fly.t >= 1) { fly = null; i++; show(); }
+  };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 250 : 300), w = lay.w, h = lay.h, small = g.w < 440;
+    const bw = small ? w * 0.26 : w * 0.24, bh = small ? 42 : 54, by = h - bh - 14;
+    const xs = small ? [w * 0.19, w * 0.5, w * 0.81] : [w * 0.18, w * 0.5, w * 0.82], cols = ['#f4efe6', '#d9f0ea', '#e6dcff'], edges = ['#9a8c7a', ACC, COL.dna], NAMES = ['ZARSIZ', 'TEK ZARLI', 'ÇİFT ZARLI'];
+    const cnt = [0, 0, 0];
+    for (let k = 0; k < i; k++) cnt[SIDE[ITEMS[order[k]][1]]]++;
+    xs.forEach((x, k) => {
+      const hit = fly && fly.t > 0.8 && fly.to === k, bump = hit ? Math.sin((fly.t - 0.8) / 0.2 * Math.PI) * 8 : 0, s = small ? 0.7 : 1;
+      ctx.fillStyle = cols[k]; rr(ctx, x - bw / 2, by + bump, bw, bh, 12); ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.5; ctx.stroke();
+      rr(ctx, x - bw / 2 - 6, by - 8 + bump, bw + 12, 16, 8); ctx.fillStyle = cols[k]; ctx.fill(); ctx.stroke();
+      if (k === 0) { ribo(ctx, x - 24 * s, by - 8 + bump - 12 * s, 14 * s, { t: st.t, still: true }); centri(ctx, x + 28 * s, by - 30 * s + bump, 9 * s, {}); }
+      else if (k === 1) { eri(ctx, x - 28 * s, by - 28 * s + bump, 56 * s, 1, { amp: 5, lw: 4 }); liz(ctx, x + 28 * s, by - 28 * s + bump, 10 * s, { t: st.t }); }
+      else { mito(ctx, x - 26 * s, by - 30 * s + bump, 10 * s, { t: st.t, still: true }); nucleus(ctx, x + 26 * s, by - 30 * s + bump, 12 * s, { t: st.t, nuc: false, por: false }); }
+      label(ctx, NAMES[k], x, by + bh / 2 + 5 + bump, { size: small ? 11 : 13.5, w: 900, color: edges[k], align: 'center', base: 'middle' });
+      if (cnt[k]) label(ctx, String(cnt[k]), x + bw / 2 - 14, by + bump, { size: small ? 11 : 12, w: 900, color: COL.ok, align: 'center', base: 'middle' });
+    });
+    /* uçan kart */
+    if (fly) {
+      const ft = ease(clamp(fly.t / 0.8, 0, 1)), tx = xs[fly.to], ty = by - 26, sx = w / 2 + (wrong ? Math.sin(st.t * 60) * 6 : 0);
+      const x = lerp(sx, tx, ft), y = lerp(small ? 112 : 46, ty, ft) - Math.sin(ft * Math.PI) * (small ? 12 : 50), al = fly.t > 0.8 ? 1 - (fly.t - 0.8) / 0.2 : 1;
+      ctx.globalAlpha = clamp(al, 0, 1); ctx.fillStyle = fly.good ? COL.ok : COL.bad; rr(ctx, x - 30, y - 15, 60, 30, 8); ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.stroke();
+      mark(ctx, x, y, 16, fly.good, '#fff'); ctx.globalAlpha = 1;
+    }
+    if (!small) pillIn(ctx, 'KOD · ZaRS: zarsız ikili · GELKİP: tek zarlı beşli · MPÇ: çift zarlı üçlü', w / 2, 118, { bg: KOD, size: 12.5, border: COL.ink, w });
+    else {
+      pillIn(ctx, 'KOD · ZaRS: Zarsız = Ribozom + Sentrozom', w / 2, 62, { bg: KOD, size: 10, border: COL.ink, w });
+      pillIn(ctx, 'GELKİP: tek zarlı · MPÇ: çift zarlı', w / 2, 88, { bg: KOD, size: 10, border: COL.ink, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 03 · ribozom: protein üreten işçi ---- */
+scene('sc-ribozom', st => {
+  let syn = false, poli = false;
+  const segs = $$('.seg button', st.el), bPol = $('[data-k=poli]', st.el);
+  const sync = () => {
+    segs.forEach(b => b.classList.toggle('on', (b.dataset.d === 'sentez') === syn));
+    bPol.classList.toggle('on', poli); bPol.disabled = !syn;
+    setH(st, 'birles', syn ? (poli ? 'bir mRNA’da yan yana' : 'mRNA üzerinde birleşik') : 'ayrık duruyor');
+    setH(st, 'sayi', String(poli ? 6 : 1)); setH(st, 'sonuc', poli ? 'aynı proteinden çok sayıda' : syn ? 'protein sentezi' : '—');
+    cls(st, 'sonuc', 'good', poli);
+  };
+  segs.forEach(b => b.addEventListener('click', () => {
+    syn = b.dataset.d === 'sentez'; if (!syn) poli = false; sync();
+    setFb(st, syn ? 'Sentez var: alt birimler mRNA üzerinde birleşiyor, protein zinciri büyüyor.' : 'Sentez yok: büyük ve küçük alt birimler birbirinden ayrı duruyor.', '');
+  }));
+  bPol.addEventListener('click', () => {
+    if (!syn) return;
+    poli = !poli; sync();
+    setFb(st, poli ? 'Polizom: tek mRNA’ya çok ribozom bağlandı. Aynı proteinden kısa sürede çok sayıda üretildi.' : 'Tek ribozom: protein tek tek üretilir.', poli ? 'good' : '');
+  });
+  sync(); setFb(st, 'Sentezi aç: alt birimler birleşsin. Sonra polizomu kur.', '');
+  st.restart = () => {};
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, sz = small ? 9.5 : 12;
+    pillIn(ctx, 'Ribozom: sipariş (mRNA) gelince çalışır', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    pillIn(ctx, 'ribozomal RNA + protein = nükleoprotein', w / 2, small ? 50 : 56, { ...white, size: sz, w });
+    pillIn(ctx, 'iki alt birim: büyük + küçük', w / 2, small ? 74 : 82, { ...white, size: sz, w });
+    /* mRNA ve ribozomlar */
+    const sy = small ? 250 : 300, s = small ? 20 : 30, x0 = small ? 16 : 50, x1 = small ? w - 16 : w - 50;
+    strip(ctx, x0, sy, x1 - x0, small ? 14 : 18, { col: COL.ok });
+    label(ctx, 'mRNA', x0 + 4, sy + (small ? 20 : 24), { size: small ? 10 : 11.5, w: 900, color: '#1f7a45' });
+    const grow = (x, y0, n, step) => {
+      for (let j = 0; j < n; j++) { if (j) line(ctx, x, y0 - (j - 1) * step, x, y0 - j * step, '#8f8781', 2); const [c, d] = AA_COLS[j % AA_COLS.length]; aacid(ctx, x, y0 - j * step, step * 0.5, c, d); }
+    };
+    const yb = sy - 9 - 0.52 * s, step = small ? 7.5 : 9.5;
+    if (!syn) {
+      const mx = w / 2;
+      const sx2 = mx - (small ? 30 : 44), bx2 = mx + (small ? 30 : 44), rs = { size: small ? 9.5 : 11, w: 900, color: COL.ink };
+      riboSub(ctx, sx2, yb - 6, s, 0, { t: st.t, part: 'small' });
+      riboSub(ctx, bx2, yb + 6, s, 0, { t: st.t, part: 'big', mood: 'sleep' });
+      label(ctx, 'küçük', sx2, yb - 6 - 0.58 * s, { ...rs, align: 'center' });
+      label(ctx, 'büyük', bx2 + (small ? 0 : 0.66 * s), small ? yb - 2 : yb + 14, { ...rs, align: small ? 'center' : 'left' });
+      pillIn(ctx, 'sipariş (mRNA) yok → alt birimler ayrık durur', w / 2, small ? 104 : 128, { bg: '#f1ebe3', color: COL.ink, size: sz, border: COL.ink, w });
+    } else {
+      const n = poli ? (small ? 4 : 6) : 1, xs = poli ? Array.from({ length: n }, (_, j) => (small ? 58 : 115) + j * (small ? 61 : 78)) : [w / 2];
+      xs.forEach((x, j) => {
+        riboSub(ctx, x, yb, s, 0, { t: st.t, mood: poli ? 'happy' : 'happy' });
+        const len = poli ? 1 + Math.floor((st.t * 2.2 + j * 2.2) % 12) : 1 + Math.floor(st.t % 7 * 1.8);
+        grow(x, yb - 0.5 * s - 2, len, step);
+      });
+      pillIn(ctx, poli ? 'polizom: 1 mRNA → çok ribozom → çok protein' : 'protein (amino asit zinciri)', w / 2, small ? 104 : 128, { bg: ACC, size: sz, border: COL.ink, w });
+    }
+    /* nerede? */
+    const lp = { size: small ? 10 : 11.5, ...white, w }, ly = small ? 300 : 352;
+    if (!small) ['sitoplazmada serbest', 'ER ve çekirdek zarı üzerinde', 'mitokondri ve kloroplast içinde'].forEach((tx, j) => pillIn(ctx, tx, [110, 315, 520][j], ly, lp));
+    else ['sitoplazmada serbest', 'ER ve çekirdek zarı üzerinde', 'mitokondri ve kloroplast içinde'].forEach((tx, j) => pillIn(ctx, tx, w / 2, ly + j * 24, lp));
+    pillMark(ctx, small ? 'çekirdekte protein sentezi olmaz' : 'çekirdek içinde: protein sentezi olmaz', w / 2, small ? 374 : 382, false, { size: small ? 9.5 : 12, w });
+    pillMark(ctx, small ? 'alt birimler çekirdekçikte üretilir' : 'alt birimler çekirdekçikte üretilir', w / 2, small ? 398 : 408, true, { size: small ? 9.5 : 12, w });
+    if (!small) pillIn(ctx, 'KOD · Çekirdekçik Çıkartır ribozomu', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    kodPill(ctx, small ? 'SER + MK: Serbest, ER, MitoKondri, Kloroplast' : 'SER + MK: Serbest, ER üzerinde + MitoKondri, Kloroplast içinde', w, h, small ? 10 : 12.5);
+    ctx.restore();
+  };
+});
+
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası — 04 sentrozom, 05 endoplazmik retikulum, 06 Golgi
+   ===================================================================== */
+
+/* ---- 04 · sentrozom: bölünmenin vinç merkezi ---- */
+scene('sc-sentro', st => {
+  let type = 'hayvan', anim = null;
+  const HAS = { hayvan: 1, bitki: 0, yumurta: 0, sinir: 0, alyuvar: 0 };
+  const AD = { hayvan: 'hayvan hücresi', bitki: 'bitki hücresi', yumurta: 'insan yumurta hücresi', sinir: 'sinir hücresi', alyuvar: 'olgun alyuvar' };
+  const FB = {
+    hayvan: 'Hayvan hücresi: sentrozom VAR. ÖSYM’nin deyimiyle “hayvanlara özgü”.',
+    bitki: 'Bitki hücresinde sentrozom bulunmaz.',
+    yumurta: 'İnsan yumurta hücresinde sentrozom bulunmaz.',
+    sinir: 'Sinir hücresinde sentrozom bulunmaz.',
+    alyuvar: 'Olgun alyuvarda sentrozom yoktur; çekirdek ve zarlı organel de yoktur.',
+  };
+  const segs = $$('[data-t]', st.el), btn = $('[data-k=bolun]', st.el);
+  const sync = () => {
+    segs.forEach(b => b.classList.toggle('on', b.dataset.t === type));
+    const has = HAS[type];
+    setH(st, 'var', has ? 'VAR' : 'YOK'); cls(st, 'var', 'good', !!has); cls(st, 'var', 'bad', !has);
+    btn.disabled = !has || !!anim;
+    if (!anim) setH(st, 'gorev', 'i ipliklerini düzenler');
+  };
+  segs.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.t === type) return;
+    type = b.dataset.t; anim = null; sync(); setFb(st, FB[type], HAS[type] ? 'good' : 'bad');
+  }));
+  btn.addEventListener('click', () => {
+    if (!HAS[type] || anim) return;
+    anim = { t: 0 }; sync();
+    setFb(st, 'İnterfazda sentrioller eşlenir ve kutuplara gider; i iplikleri kromozomları zıt kutuplara çeker.', 'good');
+  });
+  sync(); setFb(st, FB.hayvan, 'good');
+  st.restart = () => {};
+  st.update = dt => {
+    if (!anim) return;
+    anim.t += dt / 5;
+    if (anim.t >= 1) { anim = null; sync(); return; }
+    setH(st, 'gorev', anim.t < 0.22 ? 'interfazda kendine eşlenir' : anim.t < 0.5 ? 'kutuplara gider' : 'kromozomları kutuplara çeker');
+  };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, has = HAS[type], u = anim ? clamp(anim.t, 0, 1) : 0;
+    pillIn(ctx, 'Sentrozom: bir çift sentriol, dokuz üçlü', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* kesitler: 9 × 3 */
+    triplets(ctx, small ? 85 : 120, small ? 150 : 175, small ? 56 : 66, { k: Math.floor(st.t * 2.5) % 9 });
+    triplets(ctx, small ? 190 : 218, small ? 92 : 92, small ? 24 : 28, {});
+    pillIn(ctx, 'bir çift sentriol', small ? 195 : 210, small ? 48 : 40, { ...white, size: small ? 10 : 12, w });
+    pillIn(ctx, small ? '9 × 3 mikrotübül' : 'enine kesit: 9 × 3 mikrotübül', small ? 100 : 140, small ? 240 : 286, { bg: ACC, size: small ? 10.5 : 12, border: COL.ink, w });
+    if (!small) { centri(ctx, 232, 196, 14, {}); label(ctx, 'yandan: iki fıçı', 232, 236, { size: 10.5, w: 800, color: '#5f554d', align: 'center' }); }
+    /* hücre */
+    const ccx = small ? 150 : 470, ccy = small ? 325 : 215, rx = small ? 118 : 122, ry = small ? 52 : 118;
+    if (type === 'alyuvar') cellShape(ctx, ccx, ccy, rx, ry, { fill: '#f6b3b3', col: '#c94a4a', lw: 4 });
+    else bigCell(ctx, ccx, ccy, rx, ry, { t: st.t, fill: '#fdeee6' });
+    const lab = { size: small ? 9.5 : 11, w: 900, color: COL.ink, align: 'center' };
+    if (type === 'alyuvar') { if (!small) pillIn(ctx, 'çekirdek de yok', ccx, ccy + ry + 38, { bg: COL.bad, size: 11.5, border: COL.ink, w }); }
+    else {
+      const na = 1 - ease(u / 0.22);
+      if (na > 0.02) nucleus(ctx, ccx - (small ? 40 : 50), ccy + (small ? 15 : 55), small ? 20 : 34, { t: st.t, nuc: false, por: false, alpha: na });
+      const px = ccx + (small ? 45 : 45), py = ccy - (small ? 13 : 45);
+      if (!anim) {
+        if (has) centri(ctx, px, py, small ? 8 : 11, {});
+        else { ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, small ? 14 : 22, 0, TAU); ctx.stroke(); ctx.setLineDash([]); mark(ctx, px, py, small ? 14 : 20, false, COL.bad); }
+        if (!small) pillIn(ctx, has ? 'sentrozom' : 'sentrozom yok', px, py - 40, { bg: has ? ACC : COL.bad, size: 12, border: COL.ink, w });
+        label(ctx, AD[type], ccx, small ? ccy - ry - 8 : ccy + ry + 18, lab);
+      } else {
+        /* eşlenme, kutuplara gitme, i iplikleri */
+        const cs = small ? 7 : 10, e1 = ease((u - 0.22) / 0.28), top = [ccx, ccy - ry + 14], bot = [ccx, ccy + ry - 14];
+        const p1 = [lerp(px, top[0], e1), lerp(py, top[1], e1)], p2 = [lerp(px + 10 * clamp(u / 0.22, 0, 1), bot[0], e1), lerp(py - 10 * clamp(u / 0.22, 0, 1), bot[1], e1)];
+        if (u > 0.5) {
+          ctx.strokeStyle = NUC_DK; ctx.lineWidth = 2;
+          for (let k = 0; k < 3; k++) { const ex = ccx + (k - 1) * (small ? 16 : 30); line(ctx, p1[0], p1[1], ex, ccy, NUC_DK, 2); line(ctx, p2[0], p2[1], ex, ccy, NUC_DK, 2); }
+        }
+        centri(ctx, p1[0], p1[1], cs, {}); centri(ctx, p2[0], p2[1], cs, {});
+        const mv = u > 0.5 ? ease((u - 0.5) / 0.3) : 0;
+        for (let k = 0; k < 3; k++) {
+          const ex = ccx + (k - 1) * (small ? 16 : 30), d = mv * (small ? 26 : 60);
+          if (mv < 0.98) chromo(ctx, ex, ccy, small ? 7 : 10, { alpha: 1 - mv });
+          if (mv > 0.02) { chromo(ctx, ex, ccy - d, small ? 5 : 7, { alpha: mv }); chromo(ctx, ex, ccy + d, small ? 5 : 7, { alpha: mv }); }
+        }
+        if (!small) pillIn(ctx, u < 0.22 ? 'interfazda eşlenir' : u < 0.5 ? 'kutuplara giderler' : 'i iplikleri çekiyor', ccx, ccy - ry - 17, { bg: ACC, size: 11.5, border: COL.ink, w });
+      }
+    }
+    if (!small) pillIn(ctx, 'i iplikleri: kromozomları zıt kutuplara çeker', w / 2, 392, { ...white, size: 12, w });
+    if (!small) pillIn(ctx, 'KOD · ÖSYM: sentrozom için “hayvanlara özgü”', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    kodPill(ctx, small ? 'BYSA: Bitki, Yumurta, Sinir, Alyuvar' : 'BYSA: Bitki, Yumurta, Sinir, Alyuvar → sentrozom yok', w, h, small ? 10.5 : 12.5);
+    ctx.restore();
+  };
+});
+
+/* ---- 05 · endoplazmik retikulum: üretim hattı ---- */
+scene('sc-er', st => {
+  let type = 'granullu', koken = false;
+  const INFO = {
+    granullu: { tur: 'granüllü ER', is: 'protein sentezi', pills: ['üzerinde ribozom → protein sentezi', 'zar proteinleri, salgılar, lizozom enzimleri'],
+      fb: 'Granüllü ER: üzerinde ribozomlar var → protein sentezi. Hücre zarında ya da dışında çalışacak proteinler burada yapılır.' },
+    granulsuz: { tur: 'granülsüz ER', is: 'yağ sentezi · Ca deposu · detoks', pills: ['lipit + karbohidrat (steroid) sentezi', 'kasta Ca²⁺ deposu: sarkoplazmik retikulum', 'ilaç ve zehir detoksu'],
+      fb: 'Granülsüz ER: ribozom yok → lipit ve karbohidrat sentezi, kaslarda Ca deposu (sarkoplazmik retikulum), ilaç ve zehir detoksu.' },
+  };
+  const segs = $$('[data-t]', st.el), btn = $('[data-k=koken]', st.el);
+  const sync = () => {
+    segs.forEach(b => b.classList.toggle('on', b.dataset.t === type));
+    btn.classList.toggle('on', koken);
+    const I = INFO[type], gr = type === 'granullu';
+    setH(st, 'tur', I.tur); setH(st, 'ribozom', gr ? 'ribozomlu' : 'ribozomsuz'); setH(st, 'is', I.is); cls(st, 'is', 'good', gr); cls(st, 'ribozom', 'good', gr);
+  };
+  segs.forEach(b => b.addEventListener('click', () => { if (b.dataset.t === type) return; type = b.dataset.t; sync(); setFb(st, INFO[type].fb, ''); }));
+  btn.addEventListener('click', () => { koken = !koken; sync(); setFb(st, koken ? 'Zarlı organellerin zarı hücre zarından köken alır: hücre zarı → ER → çekirdek zarı; ER → Golgi → koful.' : 'Zincir durdu.', ''); });
+  sync(); setFb(st, INFO.granullu.fb, '');
+  st.restart = () => { koken = false; btn.classList.remove('on'); };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, I = INFO[type], gr = type === 'granullu';
+    pillIn(ctx, 'Endoplazmik retikulum: kanallı üretim hattı', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* zar kökeni zinciri */
+    const CH = [['hücre zarı', 0], ['ER', 0], ['çekirdek zarı', 0], ['ER', 1], ['Golgi', 1], ['koful', 1]], r1 = small ? [62, 150, 240] : [150, 310, 470], r2 = small ? [100, 185, 265] : [230, 380, 530];
+    const hot = koken ? Math.floor(st.t * 1.1) % 6 : -1;
+    CH.forEach(([tx, row], j) => {
+      const x = (row ? r2 : r1)[j % 3], y = row ? (small ? 78 : 88) : (small ? 50 : 56);
+      if (j % 3 < 2) arrow(ctx, x + 34, y, (row ? r2 : r1)[j % 3 + 1] - 34, y, '#b9b2ab', 2.5);
+      pillIn(ctx, tx, x, y, { bg: j === hot ? ACC : '#fff', color: j === hot ? '#fff' : COL.ink, size: small ? 9.5 : 11.5, border: COL.ink, w });
+    });
+    /* çekirdek ve kanallar */
+    const ex = small ? 150 : 262, ey = small ? 215 : 262, ew = small ? 210 : 330, n = small ? 4 : 5, gap = small ? 24 : 28;
+    nucleus(ctx, small ? 268 : 520, ey, small ? 28 : 60, { t: st.t, por: !small, nuc: !small });
+    const pts = eri(ctx, ex, ey, ew, n, { rib: gr, gap, amp: small ? 6 : 8, lw: small ? 4 : 5, rs: small ? 2.6 : 3.4 });
+    pts.forEach(row => { const [ax, ay] = row[12]; line(ctx, ax, ay, small ? 244 : 462, ey + (ay - ey) * 0.55, INK, small ? 6.4 : 7.4); line(ctx, ax, ay, small ? 244 : 462, ey + (ay - ey) * 0.55, ER_COL, small ? 4 : 5); });
+    if (gr) {
+      /* proteinler kanalda ilerler */
+      pts.forEach((row, k) => {
+        const uu = (st.t * 0.22 + k * 0.21) % 1, [px, py] = row[Math.floor(uu * 12)];
+        for (let j = 0; j < 3; j++) { if (j) line(ctx, px, py - 10 - (j - 1) * 6, px, py - 10 - j * 6, '#8f8781', 2); const [c, d] = AA_COLS[j]; aacid(ctx, px, py - 10 - j * 6, small ? 2.6 : 3.2, c, d); }
+      });
+      if (!small) pillIn(ctx, 'protein', 262, 350, { bg: '#e8453c', size: 11, border: COL.ink, w });
+    } else {
+      for (let j = 0; j < 5; j++) lipid(ctx, ex - ew / 2 + 30 + j * (small ? 42 : 66), ey - (j % 2 ? 1 : -1) * (gap * 0.95) + Math.sin(st.t * 2 + j) * 3, small ? 6 : 8);
+      if (!small) pillIn(ctx, 'yağ damlaları', 262, 350, { bg: '#ffd84a', color: COL.ink, size: 11, border: COL.ink, w });
+    }
+    /* türün işleri */
+    const tp = { size: small ? 9.5 : 11.5, ...white, w };
+    if (!small) I.pills.forEach((tx, j) => pillIn(ctx, tx, 262, (I.pills.length > 2 ? 128 : 140) + j * 26, tp));
+    else I.pills.forEach((tx, j) => pillIn(ctx, tx, w / 2, 292 + j * 24, tp));
+    /* ortak görevler */
+    if (!small) {
+      pillIn(ctx, 'madde iletimi ve depolama', 160, 372, { ...white, size: 11.5, w }); pillIn(ctx, 'hücreyi bölmelere ayırır', 450, 372, { ...white, size: 11.5, w });
+      pillIn(ctx, 'asit–baz tepkimeleri için uygun ortam', 200, 398, { ...white, size: 11.5, w }); pillIn(ctx, 'mekanik destek', 480, 398, { ...white, size: 11.5, w });
+      pillIn(ctx, 'KOD · Zar zinciri: hücre zarı → ER → çekirdek zarı; ER → Golgi → koful', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    } else {
+      pillIn(ctx, 'iletim · depolama · bölme · destek', w / 2, 368, { ...white, size: 10, w });
+      pillIn(ctx, 'asit–baz tepkimeleri için uygun ortam', w / 2, 392, { ...white, size: 10, w });
+    }
+    kodPill(ctx, small ? 'YKD: Yağ sentezi, Kalsiyum deposu, Detoks' : 'YKD: granülsüz ER = Yağ sentezi, Kalsiyum deposu, Detoks', w, h, small ? 10 : 12.5);
+    ctx.restore();
+  };
+});
+
+/* ---- 06 · Golgi: paketleme ve kargo ---- */
+scene('sc-golgi', st => {
+  let urun = 'zar', t = 0;
+  const INFO = {
+    zar: { ad: 'salgı proteini', hedef: 'hücre zarı', sonuc: 'ekzositoz: dışarı çıkar', fb: 'Salgı proteini: ER’deki ribozomlarda üretildi, Golgi paketledi, hücre zarına gitti ve ekzositozla dışarı çıktı.' },
+    liz: { ad: 'sindirim enzimi', hedef: 'lizozom', sonuc: 'paketin adı lizozom olur', fb: 'Golgi’nin paketi sindirim enzimi ise paketin adı lizozom olur. Enzimi de ER üzerindeki ribozomlar üretti.' },
+    gliko: { ad: 'glikoprotein', hedef: 'hücre zarı (dış yüzü)', sonuc: 'hücre kimliği, reseptör', fb: 'Glikoprotein ve glikolipit hücre zarının dışına yerleşir: hücreye kimlik kazandırır, reseptör olur.' },
+  };
+  const btns = $$('[data-u]', st.el);
+  const sync = () => {
+    btns.forEach(b => b.classList.toggle('on', b.dataset.u === urun));
+    const I = INFO[urun]; setH(st, 'urun', I.ad); setH(st, 'hedef', I.hedef); setH(st, 'sonuc', I.sonuc);
+  };
+  btns.forEach(b => b.addEventListener('click', () => { if (b.dataset.u === urun) return; urun = b.dataset.u; t = 0; sync(); setFb(st, INFO[urun].fb, 'good'); }));
+  sync(); setFb(st, INFO.zar.fb, 'good');
+  st.restart = () => {};
+  st.update = dt => { t = (t + dt) % 4.2; };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, p = t / 4.2, toLiz = urun === 'liz';
+    pillIn(ctx, 'Golgi: al, işle, paketle, yolla', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* hücre zarı ve dışarı */
+    const my = small ? 112 : 124, mx0 = small ? 20 : 60, mx1 = w - (small ? 20 : 11), tx = small ? 200 : 505;
+    line(ctx, mx0, my, tx - 12, my, INK, 9); line(ctx, tx + 12, my, mx1, my, INK, 9);
+    line(ctx, mx0, my, tx - 12, my, ACC, 5); line(ctx, tx + 12, my, mx1, my, ACC, 5);
+    if (p >= 0.8 && !toLiz) { dot(ctx, tx, my, 7, ACC); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
+    else { ctx.setLineDash([3, 3]); ctx.strokeStyle = ACC_DK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(tx, my, 7, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    label(ctx, small ? 'hücre zarı' : 'DIŞARI', small ? 44 : 66, small ? 128 : 110, { size: small ? 9.5 : 11, w: 900, color: small ? ACC_DK : COL.muted });
+    if (!small) label(ctx, 'hücre zarı', 66, 142, { size: 10.5, w: 800, color: ACC_DK });
+    /* ER, Golgi, lizozom */
+    const gx = small ? 150 : 320, gy = small ? 238 : 268, gs = small ? 30 : 38, inG = p >= 0.3 && p < 0.5;
+    eri(ctx, small ? 75 : 120, small ? 345 : 300, small ? 110 : 170, small ? 2 : 3, { rib: true, gap: small ? 20 : 26, amp: 5, lw: small ? 4 : 5, rs: small ? 2.6 : 3.4 });
+    label(ctx, small ? 'ER + ribozom: protein' : 'granüllü ER + ribozom', small ? 75 : 120, small ? 378 : 352, { size: small ? 9.5 : 10.5, w: 800, color: COL.ink, align: 'center' });
+    golgi(ctx, gx, gy, gs * (inG ? 1 + 0.05 * Math.sin(st.t * 20) : 1));
+    label(ctx, 'Golgi', gx, gy + gs * 1.38, { size: small ? 9.5 : 11, w: 900, color: COL.ink, align: 'center' });
+    const lx = small ? 245 : 510, ly = small ? 335 : 330, lr = small ? 18 : 26;
+    liz(ctx, lx, ly, lr * (toLiz && p >= 0.8 ? 1 + 0.1 * Math.sin(st.t * 18) : 1), { t: st.t });
+    label(ctx, 'lizozom', lx, ly + lr + (small ? 16 : 18), { size: small ? 9.5 : 11, w: 900, color: LIZ_DK, align: 'center' });
+    /* vezikül: ER → Golgi → hedef */
+    const E = small ? [118, 336] : [208, 290], Gin = small ? [122, 266] : [270, 280], Gout = small ? [182, 250] : [372, 272], T = toLiz ? [lx - lr - 8, ly] : [tx, my + 10];
+    const ves = (x, y) => { dot(ctx, x, y, small ? 7 : 9, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); for (let j = 0; j < 3; j++) dot(ctx, x + (j - 1) * 4, y, 2, '#e8453c'); };
+    if (p < 0.3) { const e = ease(p / 0.3); ves(lerp(E[0], Gin[0], e), lerp(E[1], Gin[1], e)); }
+    else if (p >= 0.5 && p < 0.8) { const e = ease((p - 0.5) / 0.3); ves(lerp(Gout[0], T[0], e), lerp(Gout[1], T[1], e) - Math.sin(e * Math.PI) * (small ? 10 : 24)); }
+    if (inG) pillIn(ctx, 'modifiye et + paketle', gx, small ? 196 : 226, { bg: ACC, size: small ? 10 : 12, border: COL.ink, w });
+    if (p >= 0.8) {
+      if (toLiz) pillIn(ctx, 'paket → lizozom', small ? 150 : 510, small ? 310 : 284, { bg: '#5aa832', size: small ? 10 : 12, border: COL.ink, w });
+      else {
+        const e = (p - 0.8) / 0.2;
+        for (let j = 0; j < 3; j++) { ctx.globalAlpha = 1 - e; dot(ctx, tx + (j - 1) * 8, my - 10 - e * (small ? 12 : 34), 3, '#e8453c'); }
+        ctx.globalAlpha = 1;
+        if (urun === 'gliko') for (let j = 0; j < 3; j++) { line(ctx, tx - 16 + j * 16, my - 2, tx - 16 + j * 16, my - 10, INK, 2); dot(ctx, tx - 16 + j * 16, my - 13, 4.5, ['#86c947', '#4a9be0', '#ffd84a'][j]); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+        pillIn(ctx, urun === 'gliko' ? 'glikoprotein: hücre kimliği' : 'ekzositoz: dışarı', small ? tx : 505, small ? 68 : 78, { bg: ACC, size: small ? 10 : 12, border: COL.ink, w });
+      }
+    }
+    /* notlar */
+    if (!small) {
+      pillIn(ctx, 'salgı ve paketleme yapan hücrelerde bol', w / 2, 388, { ...white, size: 12, w });
+      pillIn(ctx, 'selüloz hariç · olgun sperm ve olgun alyuvarda yok', w / 2, 412, { ...white, size: 11.5, w });
+      pillIn(ctx, 'KOD · Gliko = Kimlik · Selüloz hariç', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    } else pillIn(ctx, 'salgı hücrelerinde bol · selüloz hariç', w / 2, 398, { ...white, size: 9.5, w });
+    kodPill(ctx, 'Golgi = Kargo: al, işle, paketle, yolla', w, h, small ? 10 : 12.5);
+    ctx.restore();
+  };
+});
+
+'use strict';
+/* =====================================================================
+   Hücre Fabrikası — 07 lizozom, 08 koful, 09 peroksizom
+   ===================================================================== */
+
+/* ---- 07 · lizozom: temizlik ekibi ---- */
+scene('sc-lizozom', st => {
+  let olay = 'otoliz', t = 0;
+  const INFO = {
+    otoliz: { kontrol: 0, sonuc: 'hücre zarar görür', text: 'zarda bütünlük bozulur; enzimler sitoplazmaya yayılır ve hücre zarar görür.',
+      fb: 'Otoliz: kontrolsüz. Lizozomun bütünlüğü bozulur, enzimler sitoplazmaya yayılır, hücre zarar görür.' },
+    otofaji: { kontrol: 1, sonuc: 'geri dönüşüm sağlanır', text: 'yıpranan, işe yaramayan yapılar parçalanır; malzeme geri kazandırılır.',
+      fb: 'Otofaji: kontrollü geri dönüşüm. Yıpranan yapılar parçalanıp yeniden kullanılır (oruçta olduğu gibi).' },
+    apoptoz: { kontrol: 1, sonuc: 'planlı hücre ölümü', text: 'hücre planlı biçimde ölür; başrolde mitokondri vardır.',
+      fb: 'Apoptoz: kontrollü hücre ölümü. Başrol mitokondri; örnek: parmakların açılması, süt bezlerinin yok edilmesi.' },
+  };
+  const EX = ['parmaklarının açılması', 'süt bezlerinin yok edilmesi', 'yüzün son şeklini alması'];
+  const btns = $$('[data-o]', st.el);
+  const sync = () => {
+    btns.forEach(b => b.classList.toggle('on', b.dataset.o === olay));
+    const I = INFO[olay];
+    setH(st, 'olay', olay); setH(st, 'kontrol', I.kontrol ? 'kontrollü' : 'kontrolsüz'); cls(st, 'kontrol', 'bad', !I.kontrol); cls(st, 'kontrol', 'good', !!I.kontrol); setH(st, 'sonuc', I.sonuc);
+  };
+  btns.forEach(b => b.addEventListener('click', () => { if (b.dataset.o === olay) return; olay = b.dataset.o; t = 0; sync(); setFb(st, INFO[olay].fb, olay === 'otoliz' ? 'bad' : 'good'); }));
+  sync(); setFb(st, INFO.otoliz.fb, 'bad');
+  st.restart = () => {};
+  st.update = dt => { t = (t + dt) % 5; };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, I = INFO[olay], p = (t % 5) / 5, q = small ? 0.68 : 1;
+    pillIn(ctx, 'Lizozom: temizlik ekibi', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* oluşum zinciri */
+    const NX = small ? [42, 112, 180, 252] : [105, 245, 385, 525], NT = small ? ['ribozom', 'ER', 'Golgi', 'lizozom'] : ['ribozom', 'granüllü ER', 'Golgi', 'lizozom'];
+    NX.forEach((x, j) => {
+      if (j < 3) arrow(ctx, x + (small ? 31 : 44), small ? 50 : 58, NX[j + 1] - (small ? 17 : 44), small ? 50 : 58, '#b9b2ab', 2.5);
+      pillIn(ctx, NT[j], x, small ? 50 : 58, { bg: j === 3 ? '#5aa832' : '#fff', color: j === 3 ? '#fff' : COL.ink, size: small ? 9.5 : 11.5, border: COL.ink, w });
+    });
+    label(ctx, small ? 'enzimleri ER’deki ribozomlar üretir' : 'enzimleri ER üzerindeki ribozomlar üretir; Golgi paketler', w / 2, small ? 72 : 82, { size: small ? 9 : 10.5, w: 800, color: '#5f554d', align: 'center' });
+    /* hücre */
+    const cx = small ? 150 : 225, cy = small ? 205 : 255, rx = small ? 128 : 185, ry = small ? 92 : 125;
+    const burst = olay === 'otoliz' && p >= 0.5, sc = olay === 'apoptoz' ? 1 - 0.2 * clamp((p - 0.3) / 0.3, 0, 1) : 1;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    bigCell(ctx, cx, cy, rx, ry, { t: st.t, face: true, mood: burst ? 'sick' : olay === 'apoptoz' && p > 0.3 ? 'sad' : 'happy', col: burst ? COL.bad : ACC, dash: burst });
+    const L = [[-0.35, -0.28, 20], [0.25, 0.36, 17], [-0.05, 0.2, 14]], M = [[0.42, -0.32, 13], [-0.52, 0.36, 11]];
+    const at = ([ux, uy]) => [cx + ux * rx, cy + uy * ry];
+    /* apoptozda başrol: mitokondri */
+    const [mx0, my0] = at(M[0]), [mx1, my1] = at(M[1]);
+    const old = olay === 'otofaji';
+    if (olay === 'apoptoz' && p < 0.45) { ctx.strokeStyle = HEAT; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx0, my0, 13 * q + 6 + Math.sin(st.t * 8) * 2, 0, TAU); ctx.stroke(); }
+    mito(ctx, mx0, my0, M[0][2] * q, { t: st.t, alpha: old && p < 0.45 ? 0.55 : old && p >= 0.45 ? 1 - clamp((p - 0.5) / 0.3, 0, 1) : 1, mood: 'sad', ghost: olay === 'otofaji' && p < 0.45 });
+    mito(ctx, mx1, my1, M[1][2] * q, { t: st.t });
+    if (olay === 'otoliz') {
+      const sw = p < 0.4 ? 1 : p < 0.5 ? 1 + (p - 0.4) * 3 : 1.3;
+      L.forEach(([ux, uy, r], k) => {
+        const [x, y] = at([ux, uy]);
+        liz(ctx, x, y, r * q * sw, { t: st.t, broken: burst, mood: burst ? 'dizzy' : 'wow' });
+        if (burst) {
+          const e = ease(clamp((p - 0.5) / 0.3, 0, 1)), al = 1 - clamp((p - 0.9) / 0.1, 0, 1);
+          ctx.globalAlpha = al;
+          for (let j = 0; j < 7; j++) { const a = j * TAU / 7 + k; dot(ctx, x + Math.cos(a) * (18 + 58 * e) * q, y + Math.sin(a) * (18 + 58 * e) * q, 3.2, LIZ_DK); }
+          ctx.globalAlpha = 1;
+        }
+      });
+    } else if (olay === 'otofaji') {
+      const e = ease(clamp((p - 0.1) / 0.3, 0, 1)), [lx, ly] = at(L[0]);
+      if (p < 0.45) liz(ctx, lerp(lx, mx0, e), lerp(ly, my0, e), 20 * q, { t: st.t, mood: 'happy' });
+      else {
+        liz(ctx, mx0, my0, 27 * q, { t: st.t, mood: 'happy' });
+        const c = clamp((p - 0.55) / 0.3, 0, 1);
+        for (let j = 0; j < 3; j++) { ctx.globalAlpha = c < 1 ? c : 1 - (p - 0.85) / 0.15; lipid(ctx, mx0 - 30 * q + j * 20 * q, my0 - 44 * q - c * 26 * q, 6 * q); }
+        ctx.globalAlpha = 1;
+      }
+      liz(ctx, ...at(L[1]), 17 * q, { t: st.t }); liz(ctx, ...at(L[2]), 14 * q, { t: st.t });
+    } else {
+      L.forEach(([ux, uy, r]) => liz(ctx, ...at([ux, uy]), r * q, { t: st.t, mood: 'sleep' }));
+      /* kabarcıklar (bleb): hücre küçülür, zarından parçalar ayrılır */
+      const e = ease(clamp((p - 0.3) / 0.4, 0, 1)), al = 1 - clamp((p - 0.85) / 0.15, 0, 1);
+      [0.3, 1.35, 2.6, 3.8, 5.1].forEach((a, j) => {
+        const bx = cx + Math.cos(a) * (rx * sc + 8 + 30 * e * q), by = cy + Math.sin(a) * (ry * sc + 8 + 30 * e * q);
+        ctx.globalAlpha = e > 0.02 ? al : 0; cellShape(ctx, bx, by, (15 - j % 2 * 4) * q, (15 - j % 2 * 4) * q, { fill: '#fdf5ea', col: ACC, lw: 3 }); ctx.globalAlpha = 1;
+      });
+    }
+    ctx.restore();
+    if (olay === 'apoptoz' && p < 0.45 && !small) pillIn(ctx, 'başrol: mitokondri', mx0, my0 - 34, { bg: HEAT, size: 11.5, border: COL.ink, w });
+    /* açıklama */
+    if (!small) {
+      pillMark(ctx, I.kontrol ? 'kontrollü' : 'kontrolsüz', 540, 170, !!I.kontrol, { size: 12.5, w });
+      wrapText(ctx, I.text, 470, 204, 142, 18, { size: 12, w: 700, color: COL.ink });
+      if (olay === 'apoptoz') EX.forEach((tx, j) => pillIn(ctx, tx, 540, 290 + j * 24, { ...white, size: 10.5, w }));
+      if (olay === 'otofaji') pillIn(ctx, 'örnek: oruçta olduğu gibi', 540, 290, { ...white, size: 10.5, w });
+      if (olay === 'otoliz') pillIn(ctx, 'otoliz = kontrolsüz yıkım', 540, 290, { ...white, size: 10.5, w });
+      pillIn(ctx, 'lizozom yok: olgun alyuvar · bitki · mantar hücresi', 225, 400, { ...white, size: 12, w });
+      pillIn(ctx, 'KOD · GA: Golgi → Alzheimer, kistik fibrozis · LT: Lizozom → Tay-Sachs', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    } else {
+      pillMark(ctx, I.kontrol ? 'kontrollü' : 'kontrolsüz', w / 2, 326, !!I.kontrol, { size: 10, w });
+      wrapText(ctx, I.text, 16, 352, w - 32, 16, { size: 10, w: 700, color: COL.ink });
+      pillIn(ctx, 'lizozom yok: alyuvar · bitki · mantar', w / 2, 394, { ...white, size: 9.5, w });
+    }
+    kodPill(ctx, 'Liz patlar · Fagi toplar · Ptoz planlar', w, h, small ? 10.5 : 12.5);
+    ctx.restore();
+  };
+});
+
+/* ---- 08 · koful: depo tankları ---- */
+scene('sc-koful', st => {
+  let tur = 'besin', ph = 7, t = 0;
+  const INFO = {
+    besin: { ad: 'besin kofulu', yol: 'endositoz: içerisine alır', yer: 'büyük besinler', etiket: 'besin kofulu · endositoz', not: 'büyük besin endositozla alınır',
+      fb: 'Besin kofulu: çok büyük bir madde hücre zarı cep oluşturarak (endositoz) alınır; besin kofulu oluşur.' },
+    salgi: { ad: 'salgı kofulu', yol: 'ekzositoz: dışarı atar', yer: 'salgı maddeleri', etiket: 'salgı kofulu · ekzositoz', not: 'salgı ekzositozla dışarı atılır',
+      fb: 'Salgı kofulu: salgı maddesi koful içinde hücre zarına yaklaşır, zarla birleşir ve madde dışarı atılır (ekzositoz).' },
+    kontraktil: { ad: 'kontraktil koful', yol: 'ATP harcanarak su atar', yer: 'tatlı su · tek hücreli · çepersiz', etiket: 'kontraktil koful · fazla su', not: 'paramesyum · öglena · amip',
+      fb: 'Kontraktil koful: tatlı suda yaşayan tek hücreli çepersiz canlılar (paramesyum, öglena, amip) fazla suyu ATP harcayarak atar; içinde bir miktar tuz da vardır.' },
+    depo: { ad: 'depo kofulu', yol: 'artıkları biriktirir', yer: 'bitki hücresi (merkezi koful)', etiket: 'depo kofulu · bitkiye özgü', not: 'küçük kofullar birleşir, artık birikir',
+      fb: 'Depo (merkezi) koful bitkiye özgüdür: küçük kofullar birleşir, artıklar biriktirilir. İçindeki antokyan pH’a göre renk verir: asidikte kırmızı, bazikte mavi–mor.' },
+  };
+  const segs = $$('.seg button', st.el), rng = $('input[data-k=ph]', st.el);
+  const renk = v => v < 7 ? `hsl(350 75% ${62 - (7 - v) * 2}%)` : v > 7 ? `hsl(245 70% ${64 - (v - 7) * 2}%)` : '#c08ad8';
+  const ton = v => v < 7 ? 'kırmızı' : v > 7 ? 'mavi–mor' : 'mor';
+  const sync = () => {
+    segs.forEach(b => b.classList.toggle('on', b.dataset.k === tur));
+    const I = INFO[tur]; setH(st, 'tur', I.ad); setH(st, 'yol', I.yol); setH(st, 'yer', I.yer);
+  };
+  segs.forEach(b => b.addEventListener('click', () => { if (b.dataset.k === tur) return; tur = b.dataset.k; t = 0; sync(); setFb(st, INFO[tur].fb, ''); }));
+  rng.addEventListener('input', () => {
+    ph = +rng.value;
+    if (tur !== 'depo') { tur = 'depo'; t = 0; }
+    sync(); setFb(st, 'pH ' + ph + ': ' + (ph < 7 ? 'asidik → kırmızı tonlar' : ph > 7 ? 'bazik → mavi–mor tonlar' : 'nötr → mor') + '. Antokyan pH’a göre renk verir.', '');
+  });
+  sync(); setFb(st, INFO.besin.fb, '');
+  st.restart = () => {};
+  st.update = dt => { t = (t + dt) % 5; };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, p = (t % 5) / 5, q = small ? 0.6 : 1;
+    const cx = small ? 150 : 310, cy = small ? 215 : 245, rx = small ? 130 : 270, ry = small ? 125 : 150;
+    pillIn(ctx, INFO[tur].etiket, w / 2, small ? 50 : 62, { bg: ACC, size: small ? 10.5 : 12.5, border: COL.ink, w });
+    bigCell(ctx, cx, cy, rx, ry, { t: st.t, face: tur !== 'kontraktil', fill: tur === 'kontraktil' ? '#e4f4ea' : '#fdf5ea', col: tur === 'kontraktil' ? '#3fae6a' : ACC });
+    label(ctx, 'dış ortam', small ? 24 : 40, cy - ry - 8, { size: small ? 9.5 : 11, w: 900, color: '#5f554d' });
+    if (tur === 'besin') {
+      const S = [cx + rx * 0.5, cy - ry * 1.32], Mp = [cx + rx * 0.5, cy - ry * 0.866], I2 = [cx + rx * 0.18, cy - ry * 0.08];
+      const A = [cx + rx * 0.42, cy - ry * 0.6];
+      let pos, vacR = 0;
+      if (p < 0.3) pos = [lerp(S[0], Mp[0], ease(p / 0.3)), lerp(S[1], Mp[1], ease(p / 0.3))];
+      else if (p < 0.5) { const e = ease((p - 0.3) / 0.2); pos = [lerp(Mp[0], A[0], e), lerp(Mp[1], A[1], e)]; vacR = 18 * q + 10 * q * e; }
+      else { const e = ease(clamp((p - 0.5) / 0.3, 0, 1)); pos = [lerp(A[0], I2[0], e), lerp(A[1], I2[1], e)]; vacR = 28 * q; }
+      if (vacR) vac(ctx, pos[0], pos[1], vacR, { face: false, fill: '#fbe6d2' });
+      dot(ctx, pos[0], pos[1], 17 * q, '#c98a4b'); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      if (small) label(ctx, 'besin', pos[0] + 15, pos[1] + 4, { size: 9.5, w: 900, color: '#5a3416' });
+      else label(ctx, 'besin', pos[0], pos[1] + 0.5, { size: 10, w: 900, color: '#fff', align: 'center', base: 'middle' });
+      if (p >= 0.8) { const e = ease((p - 0.8) / 0.2), [lx, ly] = [cx - rx * 0.3, cy + ry * 0.1]; liz(ctx, lerp(lx, I2[0] - 40 * q, e), lerp(ly, I2[1], e), 15 * q, { t: st.t }); pillIn(ctx, 'hücre içi sindirim', cx, cy + ry * 0.62, { bg: '#5aa832', size: small ? 9.5 : 11.5, border: COL.ink, w }); }
+    } else if (tur === 'salgi') {
+      const sx = cx - rx * 0.33, sy0 = cy + ry * 0.5, sy1 = cy + ry * 0.943;
+      if (p < 0.4) { const e = ease(p / 0.4); vac(ctx, sx, lerp(sy0, sy1 - 12 * q, e), 12 * q, { face: false }); }
+      else if (p < 0.55) { vac(ctx, sx, sy1, 12 * q * (1 - (p - 0.4) / 0.15), { face: false, alpha: 1 - (p - 0.4) / 0.15 }); }
+      else { const e = clamp((p - 0.55) / 0.3, 0, 1); ctx.globalAlpha = 1 - e; for (let j = 0; j < 3; j++) dot(ctx, sx + (j - 1) * 10 * q, sy1 + 8 * q + e * 36 * q, 4 * q, '#7b5cd6'); ctx.globalAlpha = 1; }
+      if (p < 0.4) for (let j = 0; j < 3; j++) dot(ctx, sx + (j - 1) * 5 * q, lerp(sy0, sy1 - 12 * q, ease(p / 0.4)), 2.4 * q, '#7b5cd6');
+      if (p < 0.6 && !small) label(ctx, 'salgı maddesi', sx + 20, cy + ry * 0.72, { size: 11, w: 800, color: '#5f554d' });
+    } else if (tur === 'kontraktil') {
+      const R0 = 60 * q, r = p < 0.5 ? R0 * (0.3 + 0.7 * (p / 0.5)) : p < 0.6 ? R0 * (1 - 0.8 * ((p - 0.5) / 0.1)) : R0 * (0.2 + 0.1 * ((p - 0.6) / 0.4));
+      vac(ctx, cx, cy + 10 * q, r, { face: false, fill: '#bfe3ff' });
+      if (p < 0.5) for (let j = 0; j < 4; j++) { const e = (p * 2 + j * 0.25) % 1, a = j * 1.6 + 0.5; drop(ctx, cx + Math.cos(a) * rx * 0.6 * (1 - e), cy + Math.sin(a) * ry * 0.6 * (1 - e) + 10 * q, 5 * q); }
+      if (p >= 0.5 && p < 0.8) {
+        const e = (p - 0.5) / 0.3, fy = lerp(cy + 10 * q - r, cy - ry * 1.25, ease(e));
+        for (let j = 0; j < 3; j++) { ctx.globalAlpha = 1 - e * 0.9; drop(ctx, cx + (j - 1) * 12 * q, fy + j * 10 * q, 5 * q); }
+        ctx.globalAlpha = 1;
+        bolt(ctx, cx + R0 + 16 * q, cy, 10 * q); label(ctx, 'ATP', cx + R0 + 16 * q, cy + 22 * q, { size: 10.5, w: 900, color: HEAT_DK, align: 'center' });
+      }
+    } else {
+      const e = ease(clamp(p / 0.4, 0, 1)), R = 80 * q * (0.35 + 0.65 * clamp((p - 0.25) / 0.4, 0, 1));
+      for (let j = 0; j < 5; j++) {
+        const a = j * TAU / 5 - 0.6, al = 1 - clamp((p - 0.3) / 0.1, 0, 1);
+        if (al > 0) vac(ctx, lerp(cx + Math.cos(a) * rx * 0.58, cx, e), lerp(cy + Math.sin(a) * ry * 0.55, cy, e), 16 * q, { alpha: al, fill: '#e3eefc' });
+      }
+      vac(ctx, cx, cy, R, { face: false, fill: renk(ph) });
+      for (let j = 0; j < 6; j++) { const a = j * 1.05 + 0.3; dot(ctx, cx + Math.cos(a) * R * 0.55, cy + Math.sin(a) * R * 0.55, 4 * q, '#8a6a4a'); }
+      label(ctx, 'antokyan', cx, cy + R + 18 * q, { size: small ? 10.5 : 12.5, w: 900, color: COL.ink, align: 'center' });
+      pillIn(ctx, 'pH ' + ph + ' → ' + ton(ph), cx, cy - R - 20 * q, { bg: '#fff', color: COL.ink, size: small ? 10.5 : 12, border: COL.ink, w });
+    }
+    if (!small) {
+      pillIn(ctx, 'köken: hücre zarı · ER · çekirdek zarı · Golgi', w / 2, 412, { ...white, size: 11.5, w });
+      pillIn(ctx, 'KOD · A kırmızı, B mavi: asidikte kırmızı, bazikte mavi–mor', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    } else {
+      pillIn(ctx, 'köken: hücre zarı, ER, çekirdek zarı, Golgi', w / 2, 362, { ...white, size: 9.5, w });
+      pillIn(ctx, tur === 'depo' ? 'pH ' + ph + ' → ' + ton(ph) + ' · ' + INFO.depo.not : INFO[tur].not, w / 2, 386, { ...white, size: 9.5, w });
+    }
+    kodPill(ctx, small ? 'Endo içeri · Ekzo dışarı · Kontraktil su atar' : 'Endo içeri · Ekzo dışarı · Kontraktil su atar · Depo biriktirir', w, h, small ? 10 : 12.5);
+    ctx.restore();
+  };
+});
+
+/* ---- 09 · peroksizom: arıtma istasyonu ---- */
+scene('sc-peroks', st => {
+  let act = null;
+  const btn = $('[data-k=parcala]', st.el);
+  btn.addEventListener('click', () => {
+    if (act) return;
+    act = { t: 0 }; setFb(st, 'Katalaz: H₂O₂ → H₂O + ½O₂. Peroksizom oksijen tüketir ya da açığa çıkarır ama ATP üretemez.', 'good');
+  });
+  setFb(st, 'Düğmeye bas: peroksit su ve oksijene ayrılsın.', '');
+  st.restart = () => {};
+  st.update = dt => { if (act) { act.t += dt / 2.8; if (act.t >= 1) act = null; } };
+  st.draw = () => {
+    const g = sim(st); if (!g) return;
+    const { ctx } = g; ctx.clearRect(0, 0, g.w, g.h);
+    const lay = fit(g, g.w < 440 ? 299 : 621, g.w < 440 ? 440 : 480), w = lay.w, h = lay.h, small = g.w < 440;
+    const white = { bg: '#fff', color: COL.ink, border: COL.ink }, a = act ? clamp(act.t, 0, 1) : -1;
+    pillIn(ctx, 'Peroksizom: arıtma istasyonu', w / 2, 22, { ...white, size: small ? 11 : 12.5, w });
+    /* peroksizom */
+    const px = small ? 150 : 150, py = small ? 150 : 205, pr = small ? 62 : 66;
+    shadow(ctx, px, py + pr * 1.04, pr * 0.8, pr * 0.1);
+    dot(ctx, px, py, pr, PERO_COL); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    dot(ctx, px + pr * 0.3, py - pr * 0.3, pr * 0.32, '#3f6f9f'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    face(ctx, px - pr * 0.22, py + pr * 0.12, pr * 0.95, 'happy', st.t, 0.5);
+    label(ctx, 'peroksizom', px, py + pr + (small ? 22 : 26), { size: small ? 11 : 12.5, w: 900, color: '#1f5f98', align: 'center' });
+    pillIn(ctx, 'katalaz', small ? 222 : 238, small ? 138 : 188, { bg: ACC, size: small ? 10 : 11.5, border: COL.ink, w });
+    /* tepkime */
+    if (a >= 0) {
+      if (a < 0.35) pill(ctx, 'H₂O₂', lerp(small ? 8 : -4, px - pr - 24, ease(a / 0.35)) + 22, py, { bg: COL.bad, size: small ? 10.5 : 12.5, border: COL.ink });
+      else {
+        const g2 = clamp((a - 0.35) / 0.2, 0, 1), m = ease(clamp((a - 0.55) / 0.45, 0, 1));
+        drop(ctx, lerp(px - 14, px - 54, m), lerp(py + 6, py + 46, m), 9 * g2);
+        o2(ctx, lerp(px + 16, px + 74, m), lerp(py - 10, py - 86, m), 11 * g2);
+        if (m > 0.5) { label(ctx, 'su', px - 54, py + 66, { size: small ? 10 : 11.5, w: 900, color: ACC_DK, align: 'center' }); }
+      }
+    }
+    if (small) pillIn(ctx, 'H₂O₂ → H₂O + ½O₂', px, 248, { ...white, size: 10.5, w });
+    else label(ctx, 'H₂O₂ → H₂O + ½O₂', px, 326, { size: 11.5, w: 800, color: COL.ink, align: 'center' });
+    /* karşılaştırma */
+    if (!small) {
+      rr(ctx, 325, 46, 286, 190, 14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.5; ctx.stroke();
+      perox(ctx, 445, 74, 13, { t: st.t }); label(ctx, 'peroksizom', 445, 108, { size: 11, w: 900, color: '#1f5f98', align: 'center' });
+      mito(ctx, 565, 72, 11, { t: st.t, still: true }); label(ctx, 'mitokondri', 565, 108, { size: 11, w: 900, color: '#b5531a', align: 'center' });
+      [['O₂ tüketir', 1, 1], ['ATP üretir', 0, 1], ['ETS enzimi', 0, 1]].forEach(([tx, a1, a2], j) => {
+        const y = 142 + j * 34;
+        label(ctx, tx, 338, y + 0.5, { size: 12.5, w: 800, color: COL.ink, base: 'middle' });
+        [[445, a1], [565, a2]].forEach(([x, v]) => mark(ctx, x, y, 18, !!v, v ? COL.ok : COL.bad));
+      });
+      pillIn(ctx, 'uzun zincirli yağ asitlerini kısaltır → mitokondriye hazır', w / 2, 352, { ...white, size: 11.5, w });
+      pillIn(ctx, 'ilaç ve zehirli maddeleri parçalar (granülsüz ER gibi)', w / 2, 376, { ...white, size: 11.5, w });
+      pillIn(ctx, 'KOD · Peroksizom: Peroksiti Partlar', w / 2, h - 44, { bg: KOD, size: 11.5, border: COL.ink, w });
+    } else {
+      pillIn(ctx, 'peroksizom', w / 2, 274, { bg: '#2a6fa8', size: 10, border: COL.ink, w });
+      [['O₂ tüketir', 1], ['ATP üretir', 0]].forEach(([tx, v], j) => { const x = 34 + j * 140; label(ctx, tx, x, 300, { size: 10, w: 800, color: COL.ink }); mark(ctx, x + 86, 296, 14, !!v, v ? COL.ok : COL.bad); });
+      pillIn(ctx, 'mitokondri', w / 2, 324, { bg: ACC, size: 10, border: COL.ink, w });
+      [['O₂ tüketir', 1], ['ATP üretir', 1]].forEach(([tx, v], j) => { const x = 34 + j * 140; label(ctx, tx, x, 350, { size: 10, w: 800, color: COL.ink }); mark(ctx, x + 86, 346, 14, !!v, v ? COL.ok : COL.bad); });
+      pillIn(ctx, 'yağ asitlerini kısaltır: mitokondriye hazır', w / 2, 374, { ...white, size: 9.5, w });
+      pillIn(ctx, 'ilaç ve zehri parçalar (granülsüz ER gibi)', w / 2, 396, { ...white, size: 9.5, w });
+    }
+    if (!small) pillIn(ctx, 'bitki ve hayvanda ortak · diğer adı: mikrocisimcik', w / 2, 400, { ...white, size: 11.5, w });
+    kodPill(ctx, small ? 'PM oksijen tüketir; ATP’yi yalnız M üretir' : 'PM oksijen tüketir, ATP’yi yalnız M üretir', w, h, small ? 10 : 12.5);
+    ctx.restore();
+  };
+});
+
+'use strict';
+/* =====================================================================
+   Eşleştirme oyunu, mini test, gezinme çubuğu ve ana döngü
+   ===================================================================== */
+
+/* ---- eşleştirme: tanımı organelle bul ---- */
+(function () {
+  const PAIRS = [
+    ['Protein sentezinden sorumludur; alt birimleri çekirdekçikte üretilir.', 'ribo'],
+    ['İ ipliklerini düzenler; 9’ar üçlü mikrotübüllü bir çift sentriolden oluşur.', 'sen'],
+    ['Üzerinde ribozom taşıyan, protein sentezleyen kanallı yapı.', 'ger'],
+    ['Yağ sentezi, kalsiyum deposu ve detoks yapan ER tipi.', 'ser'],
+    ['Proteinleri modifiye eder, paketler; glikoprotein sentezler.', 'gol'],
+    ['Hidrolitik enzim taşıyan, hücre içi sindirim yapan kese.', 'liz'],
+    ['Tatlı suda yaşayan tek hücrelilerde fazla suyu ATP harcayarak atan koful.', 'kon'],
+    ['H₂O₂’yi katalazla parçalar; oksijen tüketir ama ATP üretemez.', 'per'],
+  ];
+  const TERMS = [['ribo', 'Ribozom', '#e8453c'], ['sen', 'Sentrozom', '#d9739a'], ['ger', 'Granüllü ER', '#4a9be0'], ['ser', 'Granülsüz ER', '#1f7fba'],
+    ['gol', 'Golgi', '#e9930b'], ['liz', 'Lizozom', '#5aa832'], ['kon', 'Kontraktil koful', '#4a7fd6'], ['per', 'Peroksizom', '#0ea5b7']];
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const btns = TERMS.map(([k, name, col]) => {
+    const b = document.createElement('button'); b.className = 'vchip wide'; b.textContent = name; b.dataset.k = k;
+    b.style.setProperty('--c', col); b.setAttribute('aria-label', name); chips.appendChild(b); return b;
+  });
+  let order = [], i = 0, ok = 0, wait = false;
+  const show = () => {
+    if (i >= order.length) {
+      dis.textContent = ok + ' / ' + order.length + ' doğru · tekrar için tıkla'; dis.style.cursor = 'pointer';
+      fb.textContent = ok === order.length ? 'Hepsi tamam!' : 'Yanlışladıklarının sahnesine dön, bir kez daha izle.';
+      fb.className = 'qfb ' + (ok === order.length ? 'ok' : 'bad');
+      bar.style.width = '100%'; return;
+    }
+    dis.style.cursor = 'default';
+    dis.textContent = PAIRS[order[i]][0];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    bar.style.width = (i / order.length * 100) + '%';
+  };
+  const start = () => {
+    order = PAIRS.map((_, k) => k).sort(() => Math.random() - 0.5); i = 0; ok = 0; wait = false;
+    fb.textContent = 'Bu tanım hangi yapının?'; fb.className = 'qfb';
+    btns.forEach(b => { b.disabled = false; }); show();
+  };
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || wait || i >= order.length) return;
+    const good = b.dataset.k === PAIRS[order[i]][1];
+    wait = true; if (good) ok++;
+    b.classList.add(good ? 'ok' : 'bad');
+    fb.textContent = good ? 'Doğru: ' + b.textContent : 'Değil. Doğrusu: ' + TERMS.find(x => x[0] === PAIRS[order[i]][1])[1];
+    fb.className = 'qfb ' + (good ? 'ok' : 'bad');
+    setTimeout(() => { b.classList.remove('ok', 'bad'); wait = false; i++; show(); }, 750);
+  });
+  dis.addEventListener('click', () => { if (i >= order.length) start(); });
+  start();
+})();
+
+/* ---- kendini dene: 18 doğru-yanlış ---- */
+(function () {
+  const QS = [
+    ['Prokaryot hücrelerde çekirdek ve zarlı organel bulunmaz.', 1, 'Aslında doğru: prokaryotta çekirdek problemi var (Pro = ProbleM).'],
+    ['Ribozom yalnızca ökaryot hücrelerde bulunur.', 0, 'Yanlış. Ribozom evrenseldir: prokaryot ve ökaryotta, mitokondri ve kloroplastta da vardır.'],
+    ['Ribozomun alt birimleri çekirdekçikte üretilir ve protein sentezi sırasında bir araya gelir.', 1, 'Aslında doğru: Çekirdekçik Çıkartır ribozomu; alt birimler sentez sırasında birleşir.'],
+    ['Çekirdek içinde protein sentezi gerçekleşebilir.', 0, 'Yanlış. Çekirdekte protein sentezi olmaz; ribozomun alt birimleri orada bir araya gelemez.'],
+    ['Polizom, birden fazla mRNA’ya bağlanan tek ribozomdur.', 0, 'Tersi: bir mRNA’ya bağlanan çok sayıda ribozomdur; aynı proteinden çok üretir.'],
+    ['Sentrozom bitki hücrelerinde, insan yumurta hücresinde ve sinir hücresinde bulunmaz.', 1, 'Aslında doğru: BYSA → Bitki, Yumurta, Sinir, Alyuvarda sentrozom yok.'],
+    ['Granülsüz endoplazmik retikulum lipit ve karbohidrat sentezinde görev alır.', 1, 'Aslında doğru: ribozomsuz ER → yağ sentezi (YKD).'],
+    ['Hücre zarında ya da hücre dışında çalışacak proteinler sitoplazmada serbest bulunan ribozomlarda sentezlenir.', 0, 'Yanlış. Endoplazmik retikulumun üzerindeki ribozomlarda sentezlenir.'],
+    ['Golgi, selüloz sentezinden sorumludur.', 0, 'Yanlış. Selüloz hariç: selülozu hücre zarındaki enzimler sentezler.'],
+    ['Glikolipit ve glikoproteinler hücreye kimlik kazandırır; hücre zarının dışında bulunur.', 1, 'Aslında doğru: Gliko = Kimlik; zarın dış yüzeyindedir.'],
+    ['Lizozomun enzimlerini lizozomun kendisi üretir.', 0, 'Yanlış. Enzimleri granüllü ER üzerindeki ribozomlar üretir; Golgi paketler.'],
+    ['Lizozom; ribozom, endoplazmik retikulum ve Golgi’nin işbirliğiyle oluşur.', 1, 'Aslında doğru: enzimi ER’deki ribozom üretir, Golgi paketler.'],
+    ['Apoptoz, kontrolsüz hücre ölümüdür ve başrolde lizozom yer alır.', 0, 'Yanlış. Apoptoz kontrollü hücre ölümüdür; başrol mitokondridir.'],
+    ['Kontraktil koful, tatlı suda yaşayan tek hücreli çepersiz canlılarda fazla suyu ATP harcanarak atar.', 1, 'Aslında doğru: kontraktil koful su atar, bunun için ATP harcar.'],
+    ['Merkezi koful hayvan hücrelerine özgüdür.', 0, 'Yanlış. Merkezi (depo) koful bitkiye özgüdür; hayvan hücrelerinde kofullar küçüktür.'],
+    ['Peroksizom oksijen tüketir ancak ATP üretemez.', 1, 'Aslında doğru: PM oksijen tüketir, ATP’yi yalnız M (mitokondri) üretir.'],
+    ['Koful; mitokondri, ER, çekirdek zarı ve Golgi’den köken alabilir.', 0, 'Yanlış. Kofulun kökeni: hücre zarı, ER, çekirdek zarı ve Golgi. Mitokondri değildir.'],
+    ['Olgun sperm ve olgun alyuvarlarda Golgi bulunmaz.', 1, 'Aslında doğru: Golgi salgı ve paketleme yapan hücrelerde bol; olgun sperm ve olgun alyuvarda yok.'],
+  ];
+  const text = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), next = $('#qnext'), bar = $('#qbar');
+  let i = 0, answered = false, ok = 0;
+  const show = () => {
+    if (i >= QS.length) {
+      text.textContent = `${ok} / ${QS.length} doğru.` + (ok === QS.length ? ' Harikasın!' : ' Yanlışların hangi sahnedeyse oraya dön, bir kez daha izle.');
+      fb.textContent = ''; fb.className = 'qfb';
+      btns.forEach(b => { b.disabled = true; b.style.visibility = 'hidden'; }); next.disabled = false; next.textContent = 'Baştan başlat';
+      bar.style.width = '100%'; return;
+    }
+    text.textContent = (i + 1) + '. ' + QS[i][0];
+    fb.textContent = ''; fb.className = 'qfb'; answered = false;
+    btns.forEach(b => { b.disabled = false; b.className = 'abtn'; });
+    next.disabled = true; next.textContent = 'Sonraki →';
+    bar.style.width = (i / QS.length * 100) + '%';
+  };
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (answered) return;
+    answered = true;
+    const good = +b.dataset.a === QS[i][1];
+    if (good) { b.classList.add('ok'); ok++; fb.textContent = 'Doğru!'; fb.className = 'qfb ok'; }
+    else { b.classList.add('bad'); fb.textContent = QS[i][2] || 'Aslında doğru: ' + QS[i][0]; fb.className = 'qfb bad'; }
+    btns.forEach(x => { x.disabled = true; });
+    next.disabled = false;
+  }));
+  next.addEventListener('click', () => { if (i >= QS.length) { i = 0; ok = 0; show(); return; } i++; show(); });
+  show();
+})();
+
+/* ---- gezinme çubuğu, görünürlük ve ana döngü ---- */
+(function () {
+  const nav = document.getElementById('nav');
+  const ids = ['sc-temel', 'sc-sinif', 'sc-ribozom', 'sc-sentro', 'sc-er', 'sc-golgi', 'sc-lizozom', 'sc-koful', 'sc-peroks'];
+  const links = ids.map((id, i) => {
+    const a = document.createElement('a'); a.href = '#' + id; a.textContent = i + 1; nav.appendChild(a); return a;
+  });
+  const last = document.createElement('a'); last.href = '#sc-ozet'; last.textContent = 'Özet + Oyunlar'; last.className = 'last'; nav.appendChild(last);
+  const secs = ids.map(id => document.getElementById(id));
+  const progress = document.getElementById('progress');
+
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = (max > 0 ? clamp(window.scrollY / max, 0, 1) * 100 : 0) + '%';
+      let active = -1;
+      const lastOn = document.getElementById('sc-ozet').getBoundingClientRect().top <= window.innerHeight * 0.45;
+      if (!lastOn) secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= window.innerHeight * 0.45) active = i; });
+      links.forEach((a, i) => a.classList.toggle('on', i === active));
+      last.classList.toggle('on', lastOn);
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -60px 0px' });
+  $$('.scene').forEach(s => seen.observe(s));
+
+  const activate = st => { st.on = true; if (st.restart) st.restart(); };
+  const vis = new IntersectionObserver(es => es.forEach(e => {
+    const st = stages.find(s => s.el === e.target);
+    if (!st) return;
+    if (e.isIntersecting) { if (!st.on) activate(st); } else st.on = false;
+  }), { rootMargin: '80px 0px' });
+  stages.forEach(s => vis.observe(s.el));
+
+  let lastTs = 0, chk = 0;
+  function frame(ts) {
+    const dt = clamp((ts - lastTs) / 1000 || 0.016, 0.001, 0.05);
+    lastTs = ts;
+    /* yedek: gözlemci bir nedenden atlanırsa görünür sahneyi ölçüp devreye al */
+    chk += dt;
+    if (chk > 0.4) {
+      chk = 0;
+      for (const s of stages) {
+        if (s.on) continue;
+        const r = s.el.getBoundingClientRect();
+        if (r.top < window.innerHeight + 80 && r.bottom > -80) activate(s);
+      }
+    }
+    for (const s of stages) {
+      if (!s.on) continue;
+      const g = sim(s);
+      if (!g) continue;
+      s.t += dt;
+      try { if (s.update) s.update(dt); s.draw(g); stepConf(s, dt); if (s.conf && s.conf.length) drawConf(g.ctx, s); }
+      catch (err) { s.on = false; (window.__errs = window.__errs || []).push(s.el.id + ': ' + (err && err.stack || err)); console.error('Sahne hatası:', s.el.id, err); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4263eb">
+<title>Eşeyli Üreme — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#7a7488; --bg:#f8f7ff; --card:#fff; --accent:#4263eb; --accent-dk:#3b5bdb; --tint:#dfe4fb; --sun:#ffe066;
+  --ok:#3fae6a; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#e6e3f6 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+.bi { width:20px; height:20px; fill:currentColor; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(248,247,255,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(52px,12.5vw,136px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #c9d3fa; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:780px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,32vw,380px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #d8ddf6;
+  opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#c9d3fa; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:7px 14px; border-radius:999px; font:inherit; font-weight:900; font-size:13.5px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.acts { margin-left:auto; display:flex; gap:8px; }
+.btn { border:var(--bw) solid var(--ink); border-radius:999px; padding:9px 18px; font:inherit; font-weight:900; font-size:14.5px; cursor:pointer; background:var(--accent); color:#fff;
+  box-shadow:0 4px 0 var(--ink); transition:.15s; }
+.btn.go { background:var(--ok); }
+.btn.light { background:#fff; color:var(--ink); }
+.btn:hover:not(:disabled) { transform:translateY(-2px) rotate(-1.5deg); box-shadow:0 6px 0 var(--ink); }
+.btn:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+.btn:disabled { opacity:.45; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #ffe3cc; }
+.card.life p b.bag { color:#d9480f; }
+.card.exam { background:#eef1ff; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#f1f3ff; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#f1f3ff; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#eef1ff; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #e3e0f3; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.y { color:var(--ok); font-weight:900; } .n { color:#c3c0d6; font-weight:900; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #e3e0f3; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#dfe4fb; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 16px; height:44px; font:inherit; font-size:14.5px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+.hint { animation:bob 2s ease-in-out infinite; }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:260px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-life" viewBox="0 0 24 24"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm.1 14.6a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zm.4-9.6c2 0 3.5 1.2 3.5 3.1 0 1.4-.7 2.1-1.9 2.9-.9.6-1.1 1-1.1 1.9h-1.8c0-1.7.5-2.4 1.7-3.2.9-.6 1.3-1 1.3-1.7 0-.9-.7-1.4-1.7-1.4s-1.7.6-1.8 1.6H8.4c.2-2 1.7-3.2 4.1-3.2z"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></symbol>
+</svg>
+
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · ÜREME 1 · EŞEYLİ ÜREME</span>
+  <h1>EŞEYLİ<em>ÜREME</em></h1>
+  <p class="lead">İki canlının üreme hücreleri karşılaşır: <b>mayoz</b> + <b>döllenme</b>. Sonuç birbirinin kopyası değil, <b>birbirinden farklı</b> yavrular.</p>
+  <canvas class="sim" aria-label="Anadan ve babadan gelen üreme hücreleri birleşip yavru oluşturur; her tıklamada farklı bir yavru çıkar"></canvas>
+  <p class="hint">Tuvale tıkla: her tıklamada başka bir yavru</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-temel">
+  <div class="head"><span class="num">1</span><h2>Eşeyli üreme = mayoz + döllenme</h2>
+    <p class="sub">İki ayağı var. Biri eksilirse eşeyli üreme olmaz.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Ana ve baba mayozla üreme hücreleri oluşturur, bunlar döllenmeyle birleşir. Mayoz ya da döllenme kapatılınca ne olduğu gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Mayoz <div class="seg" data-ctl="mayoz"><button data-v="1" class="on">Var</button><button data-v="0">Yok</button></div></label>
+      <label>Döllenme <div class="seg" data-ctl="dolle"><button data-v="1" class="on">Var</button><button data-v="0">Yok</button></div></label>
+      <div class="acts"><button class="btn go" data-k="yavru">Yavru oluştur</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Aynı anne ve babadan gelen kardeşler neden birbirine benzemiyor?</b>
+        Anne ve baba, mayozla her biri farklı gen kombinasyonu taşıyan üreme hücreleri üretir. Döllenmede bunlardan biri anneden, biri babadan seçilir ve birleşir.
+        Her kardeşte seçilen ikili başka olduğu için göz rengi, yüz, boy gibi özellikler de başka başka çıkar.
+        <b class="bag">Eşeyli üremenin görevi bu: değişen çevreye karşı birbirinden farklı bireyler oluşturmak.</b></p></div>
+    <div class="check" data-yes="Doğru. Eşeyli üremenin temeli mayoz + döllenme; çeşitliliği sağlayan da bu ikisinin birlikte işlemesi." data-no="Temel neden üreme hücrelerinde: mayozla oluşan gametlerin her biri farklıdır, döllenmede anneden ve babadan gelenler yeniden karışır.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir ailenin üç çocuğu da birbirinden farklı. Bunun en doğru açıklaması hangisi?</p>
+      <div class="opts">
+        <button data-l="A">Çocuklar doğduktan sonra çevrelerine göre değişti.</button>
+        <button data-l="B" data-ok>Mayozla oluşan gametlerin her biri farklı; döllenmede anneden ve babadan gelen kombinasyonlar yeniden karışıyor.</button>
+        <button data-l="C">Mitoz bölünmelerde hata oluşuyor.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Eşeyli üremenin temeli <b>mayoz ve döllenmedir</b>. Mayoz tek başına yetmez: döllenme yoksa eşeyli üreme denmez (partenogenez ve metagenezde de mayoz vardır).
+        Amacı, <b>değişen çevre koşullarına</b> karşı farklı özellikli bireyler oluşturmaktır.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-sperm">
+  <div class="head"><span class="num">2</span><h2>Spermatogenez: bir hücreden dört sperm</h2>
+    <p class="sub">Mayoza giren hücre primer spermatosittir; mayozun sonucu sperm değil, spermatittir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Spermatogonyumdan sperme adımlar: mitoz, mayoz I, mayoz II ve farklılaşma"></canvas></div>
+    <div class="ctl"><div class="acts"><button class="btn go" data-k="ileri">İlerle →</button><button class="btn light" data-k="baslan">Baştan</button></div></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Sperm neden milyonlarca, yumurta neden ayda bir?</b>
+        Spermatogonyumlar ergenlikten sonra mitozla durmadan çoğalır; her primer spermatosit mayoza girip dört sperm verir. Üretim ömür boyu sürer.
+        Oogenezde ise bir hücreden yalnızca tek bir yumurta olur, geri kalanlar (kutup hücreleri) eriyip yok olur.
+        <b class="bag">Fark burada: spermatogenezde bir hücreden 4 ürün, oogenezde 1 ürün çıkar.</b></p></div>
+    <div class="check" data-yes="Doğru. Spermatogonyumlar mitozla çoğaldığı için stok hiç bitmez, üretim ömür boyu sürer." data-no="Erkekte üretim ömür boyu sürer: spermatogonyumlar mitozla çoğalır, her biri mayozla 4 sperme dönüşür. Doğduğunda stoğu hazır olan yumurtalardır.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Ergenlikten sonra erkeklerde sperm üretimi nasıl sürer?</p>
+      <div class="opts">
+        <button data-l="A">Doğduğunda hazır olan spermler sırayla kullanılır.</button>
+        <button data-l="B" data-ok>Spermatogonyumlar mitozla çoğalır, mayozla yeni spermler oluşur; üretim ömür boyu sürer.</button>
+        <button data-l="C">Her ay yalnızca bir sperm oluşur.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Spermatogonyum (2n) <b>mitozla</b> çoğalır, mayoza girmez. Mayoza giren hücre <b>primer spermatosittir</b> (2n).
+        Mayozun son ürünü sperm değil, <b>spermatittir</b> (n). Sperm, spermatidin <b>farklılaşmasıyla</b> (epididimde) oluşur. Bir hücreden <b>4 sperm</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-oogenez">
+  <div class="head"><span class="num">3</span><h2>Oogenez: bekleyen mayoz</h2>
+    <p class="sub">Mayoz anne karnında başlar, döllenmeyle biter. Arada iki kez durur.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Bir kız çocuğunun yumurta hücrelerinde mayozun anne karnında başlayıp profaz birde durduğu, ergenlikte metafaz ikiye kadar ilerlediği ve döllenmeyle tamamlandığı zaman çizelgesi"></canvas></div>
+    <div class="ctl">
+      <label data-hg hidden>Sperm girer mi? <div class="seg" data-ctl="sperm"><button data-v="1" class="on">Girer</button><button data-v="0">Girmez</button></div></label>
+      <div class="acts"><button class="btn go" data-k="ileri">İlerle →</button><button class="btn light" data-k="baslan">Baştan</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">“Biyolojik saat” neden yalnız kadınlardan söz ettirir?</b>
+        Bir kız çocuğu, mayoza başlamış yumurta hücreleriyle doğar. Bu hücreler ergenliğe kadar profaz I evresinde bekletilir; sonra her ay bir tanesi kaldığı yerden devam eder,
+        ama mayoz yine tamamlanmaz. Mayozu bitiren şey döllenmedir. Yani eldeki stok doğduğu günden bellidir ve yenilenmez; erkekte ise üretim ömür boyu sürer.
+        <b class="bag">Yumurta hücrelerinde mayozun duraklaması, biyolojik saatin temelidir.</b></p></div>
+    <div class="check" data-yes="Doğru. Mayoz anne karnında profaz I’de durur, ergenlikte metafaz II’de durur; döllenmeyle tamamlanır." data-no="Mayoz anne karnında başlar ve profaz I’de durur; ergenlikte devam eder, metafaz II’de durur. Tamamlandığı an sperm girişi, yani döllenmedir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir kadının yumurta hücrelerinde mayoz ne zaman tamamlanır?</p>
+      <div class="opts">
+        <button data-l="A">Doğumdan önce, anne karnındayken.</button>
+        <button data-l="B">Ergenlikten sonra, her ay kendiliğinden.</button>
+        <button data-l="C" data-ok>Kendiliğinden hiçbir aşamada değil: sperm girince, yani döllenmeyle.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Oogonyum (2n) → primer oosit (2n) → <b>sekonder oosit (n) + kutup hücresi (n)</b>. Mayoz anne karnında başlar, <b>profaz I’de durur</b>; ergenlikte devam eder,
+        <b>metafaz II’de durur</b>; <b>döllenmeyle</b> tamamlanır. Kutup hücreleri erir: bir hücreden <b>tek yumurta</b>. (AYT)</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-yapi">
+  <div class="head"><span class="num">4</span><h2>Sperm ve oosit: yan yana</h2>
+    <p class="sub">İkisi de özelleşmiş hücre. Sperm hareket eder, oosit bekler.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Spermin ve oositin bölümleri; bir bölüme tıklandığında açıklaması görünür"></canvas></div>
+    <div class="ctl">
+      <label>İncele <div class="seg" data-ctl="hangsi"><button data-v="sperm" class="on">Sperm</button><button data-v="oosit">Oosit</button></div></label>
+      <div class="acts"><button class="btn light" data-k="siradaki">Sıradaki bölüm →</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bazı kalıtsal hastalıklar neden yalnız anneden geçer?</b>
+        Hücrenin enerji üreten mitokondrileri kendi DNA’sını taşır. Sperm yumurtaya girerken yalnızca çekirdeğini verir; boynundaki mitokondriler dışarıda kalır,
+        içeri girenler de oositteki enzimlerle parçalanır. Bu yüzden çocuğun mitokondrileri annesinin yumurtasından gelir ve mitokondriye bağlı hastalıklar babadan geçmez.
+        <b class="bag">Mitokondri %99.9 anneden (maternal) kalıtılır.</b></p></div>
+    <div class="check" data-yes="Doğru. Spermin mitokondrileri yumurtaya girmez; çocuğun tüm mitokondrileri annesinin yumurtasından gelir." data-no="Neden üreme hücrelerinde: spermin mitokondrileri yumurtaya girmez (girenler parçalanır). Çocuğun mitokondrileri annesinden gelir; bu yüzden hastalık babadan geçmez.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Mitokondrileriyle ilgili kalıtsal bir hastalığı olan bir baba var. Bu hastalık çocuklarına geçmez. Neden?</p>
+      <div class="opts">
+        <button data-l="A">Erkekler bu hastalığı taşıyamaz.</button>
+        <button data-l="B" data-ok>Spermin mitokondrileri yumurtaya girmez; çocuğun mitokondrileri annesinden gelir.</button>
+        <button data-l="C">Hastalık döllenme sırasında iyileşir.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Sperm: <b>baş</b> (akrozom), <b>boyun</b> (çok mitokondri), <b>kuyruk</b> (mikrotübül). Oosit: <b>korona radiata → zona pellucida → hücre zarı → sitoplazma → çekirdek</b>.
+        Zona pellucida ilk sperm girdikten sonra ikincisini <b>engeller</b>. Mitokondri <b>%99.9 anneden</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-dollenme">
+  <div class="head"><span class="num">5</span><h2>Döllenme: adım adım</h2>
+    <p class="sub">İnsanda döllenme Fallop tüpünde gerçekleşir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Fallop tüpünde spermlerin yumurtaya ulaşması, akrozom tepkimesi, sperm çekirdeğinin girmesi, zona pellucida reaksiyonu ve zigot"></canvas></div>
+    <div class="ctl"><div class="acts"><button class="btn go" data-k="ileri">İlerle →</button><button class="btn light" data-k="baslan">Baştan</button></div></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Tüp bebek tedavisinde döllenme nerede gerçekleşir?</b>
+        Normalde yumurta yumurtalıktan çıkıp Fallop tüpüne gelir; spermler onu bu tüp içinde karşılar. Oluşan zigot bölünerek rahme ilerler ve oraya yerleşir.
+        Tüp bebek (IVF) tedavisinde ise anneden alınan yumurtalarla babadan alınan spermler laboratuvarda aynı kabın içinde birleştirilir.
+        <b class="bag">Döllenme yeri Fallop tüpüdür; tüp bebekte bu adım laboratuvara taşınır.</b></p></div>
+    <div class="check" data-yes="Doğru. Döllenme vücut dışında, laboratuvarda sağlanır; oluşan embriyo daha sonra rahme yerleştirilir." data-no="Tüp bebekte sperm ile yumurta laboratuvarda, vücut dışında birleştirilir. Rahim yalnızca embriyonun yerleştiği yerdir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Tüp bebek tedavisinde sperm ile yumurta nerede birleştirilir?</p>
+      <div class="opts">
+        <button data-l="A">Rahimde</button>
+        <button data-l="B">Fallop tüpünde</button>
+        <button data-l="C" data-ok>Laboratuvarda, vücut dışında</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Akrozom tepkimesi</b> (enzimler dış hücreleri eritir) → sperm <b>çekirdeği</b> içeri girer → zar altı keseciklerle <b>zona pellucida reaksiyonu</b> (ikinci spermi önler)
+        → oosit mayozunu tamamlar → <b>zigot</b>. İnsanda döllenme <b>Fallop tüpünde</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-ikiz">
+  <div class="head"><span class="num">6</span><h2>İkizler: tek yumurta mı, çift yumurta mı?</h2>
+    <p class="sub">Ayrım noktası zigot sayısı: tek zigot aynı genler, iki zigot iki ayrı kardeş.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim" aria-label="Tek yumurta ikizlerinde tek zigotun hücrelerinin ikiye ayrılması, çift yumurta ikizlerinde iki yumurtanın iki spermle döllenmesi"></canvas></div>
+    <div class="ctl">
+      <label>Tür <div class="seg" data-ctl="tur"><button data-v="tek" class="on">Tek yumurta</button><button data-v="cift">Çift yumurta</button></div></label>
+      <div class="acts"><button class="btn light" data-k="basla">Baştan izle</button></div>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İkizler neden bazen birbirinin kopyası, bazen hiç benzemiyor?</b>
+        Tek yumurta ikizlerinde her şey tek bir yumurta ve tek bir spermle başlar: oluşan zigot mitozla bölünürken hücreler iki gruba ayrılır, her grup ayrı bir bebek olur.
+        İkisi de aynı zigottan geldiği için genetik olarak birbirinin kopyasıdır. Çift yumurta ikizlerinde ise anne aynı ay iki yumurta bırakmıştır ve bunları iki farklı sperm döllemiştir;
+        farklı yıllarda doğan kardeşler kadar farklıdırlar.
+        <b class="bag">Tek zigot = aynı genler; iki zigot = iki ayrı kardeş.</b></p></div>
+    <div class="check" data-yes="Doğru. Tek bir zigotun hücreleri iki gruba ayrılmış; iki bebek de aynı zigottan geldiği için birbirinin kopyası." data-no="Birbirinin kopyası olan ikizler tek bir zigottan gelir: zigotun hücreleri mitoz sırasında iki gruba ayrılır. Bir yumurtaya iki sperm girmez; zona pellucida reaksiyonu bunu engeller.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Okulunuzda birbirine tıpatıp, aynı cinsiyetten iki kardeş var. Bunun açıklaması hangisi?</p>
+      <div class="opts">
+        <button data-l="A">İki ayrı yumurta, iki ayrı sperm.</button>
+        <button data-l="B" data-ok>Tek bir zigotun hücreleri mitoz sırasında iki gruba ayrılmış.</button>
+        <button data-l="C">Tek yumurtaya iki sperm girmiş.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Tek yumurta ikizi: <b>tek zigot</b> → mitozla bölünen hücreler ayrılır → iki birey (aynı genler). Çift yumurta ikizi: aynı ay <b>iki oosit</b>, <b>farklı spermler</b>
+        → farklı zamanlarda doğan kardeşler gibi. İkizler, bir yumurtaya ikinci sperm girmesiyle oluşmaz.</p></div>
+  </aside>
+</section>
+
+<!-- 7 -->
+<section class="scene" id="sc-hermafrodit">
+  <div class="head"><span class="num">7</span><h2>Hermafrodit: iki organ, ama kendini döllemez</h2>
+    <p class="sub">Hem erkek hem dişi organ taşımak, kendini döllemek anlamına gelmez.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Erselik bitkinin çiçeğindeki çanak, taç, erkek organ ve dişi organ; toprak solucanının kendini dölleyemeyip başka bir solucanla çiftleşmesi"></canvas></div>
+    <div class="ctl">
+      <label>Görünüm <div class="seg" data-ctl="gor"><button data-v="cicek" class="on">Erselik bitki</button><button data-v="solucan">Toprak solucanı</button></div></label>
+      <label data-hg hidden>Solucan <div class="seg" data-ctl="mod"><button data-v="tek" class="on">Tek başına</button><button data-v="cift">İki solucan</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bahçeye tek başına dikilen bir kiraz ağacı neden meyve vermez?</b>
+        Birçok kiraz, elma ve armut çeşidi erseliktir: aynı çiçekte hem erkek hem dişi organ taşır. Buna karşın kendi poleniyle meyve oluşmaz; bitki kendi polenini reddeder,
+        polen dişicikte büyüyüp yumurtaya ulaşamaz. Bu, bitkinin kendini döllemesini önleyen bir adaptasyondur. Bu yüzden bahçeye, çiçeklenme dönemleri örtüşen ikinci bir çeşit dikilir:
+        ağaçlar birbirinin çiçeğini döller.
+        <b class="bag">Kendini dölleseydi yavrular birbirinin benzeri olurdu; başka ağaçtan polen alması çeşitliliği artırır.</b></p></div>
+    <div class="check" data-yes="Doğru. Hermafrodit olmak kendini döllemek değildir; solucanın başka bir bireyle çiftleşmesi gerekir." data-no="Hermafrodit olmak kendini döllemek değildir. Solucan kendini dölleyemez; başka bir bireyle çiftleşir. Böylece yavrular daha çeşitli, değişen çevreye daha dayanıklı olur.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Hermafrodit bir toprak solucanı tek başına bırakılırsa yavruları nasıl olur?</p>
+      <div class="opts">
+        <button data-l="A">Kendini dölleyip yavru verir.</button>
+        <button data-l="B" data-ok>Veremez: kendini dölleyemez, başka bir solucanla çiftleşmesi gerekir.</button>
+        <button data-l="C">Kendi kopyalarından oluşan yavrular verir.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p>Hermafrodit (Hermes + Afrodit): <b>hem erkek hem dişi</b> üreme organı taşımak. Bitkideki adı <b>erselik</b> (tam çiçek: çanak, taç, erkek organ, dişi organ).
+        Hayvanda örnek: <b>toprak solucanı</b>, yassı solucan. Hermafrodit birey <b>kendini dölleyemez</b>; amaç çeşitliliği artırmaktır.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">8</span><h2>Özet tablolar</h2>
+    <p class="sub">Videonun sonundaki tablo, üç başlıkta toparlandı.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Mitoz mu, mayoz mu?</h3>
+      <table>
+        <tr><th>Olay</th><th>Mitoz</th><th>Mayoz</th></tr>
+        <tr><td>DNA eşlenmesi (replikasyon)</td><td class="y">✓</td><td class="y">✓</td></tr>
+        <tr><td>Çekirdek zarı, çekirdekçik yok olur; sonra yeniden oluşur</td><td class="y">✓</td><td class="y">✓</td></tr>
+        <tr><td>İğ ipliği oluşur (bitki ve hayvanda)</td><td class="y">✓</td><td class="y">✓</td></tr>
+        <tr><td>Sitoplazma bölünmesi: bitkide ara lamel, hayvanda boğumlanma</td><td class="y">✓</td><td class="y">✓</td></tr>
+        <tr><td>Homolog kromozomlar ayrılır</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>Crossing-over (tetrad)</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>Sentriol, sentrozom</td><td>yalnız hayvan hücresinde</td><td>yalnız hayvan hücresinde</td></tr>
+      </table>
+      <p>Sentromer ≠ sentrozom: sentromer bölünmesi, kardeş kromatidlerin birbirinden ayrılmasıdır.</p></div>
+    <div class="tbl"><h3>Spermatogenez mi, oogenez mi?</h3>
+      <table>
+        <tr><th></th><th>Spermatogenez</th><th>Oogenez</th></tr>
+        <tr><td>Başlangıç hücresi (2n)</td><td>spermatogonyum</td><td>oogonyum</td></tr>
+        <tr><td>Mayoza giren hücre</td><td>primer spermatosit</td><td>primer oosit</td></tr>
+        <tr><td>Mayoz I sonucu</td><td>2 sekonder spermatosit (n)</td><td>sekonder oosit (n) + 1. kutup hücresi</td></tr>
+        <tr><td>Mayoz II sonucu</td><td>4 spermatit (n)</td><td>ovum (n) + 2. kutup hücresi (kutup hücreleri erir)</td></tr>
+        <tr><td>Son ürün</td><td>4 sperm (spermatit farklılaşır)</td><td>1 oosit</td></tr>
+        <tr><td>Ne zaman?</td><td>ergenlikten sonra ömür boyu</td><td>anne karnında başlar; profaz I’de durur, ergenlikte metafaz II’de durur, döllenmeyle biter</td></tr>
+      </table>
+      <p>Bir hücreden: spermatogenezde 4 sperm, oogenezde 1 yumurta (kutup hücreleri erir).</p></div>
+    <div class="tbl"><h3>Tek yumurta mı, çift yumurta mı?</h3>
+      <table>
+        <tr><th></th><th>Tek yumurta ikizi</th><th>Çift yumurta ikizi</th></tr>
+        <tr><td>Zigot sayısı</td><td>1</td><td>2</td></tr>
+        <tr><td>Yumurta + sperm</td><td>1 yumurta + 1 sperm</td><td>2 yumurta + 2 sperm</td></tr>
+        <tr><td>Nasıl?</td><td>zigotun hücreleri mitoz sırasında iki gruba ayrılır</td><td>aynı ay iki yumurta, farklı spermlerle döllenir</td></tr>
+        <tr><td>Genler</td><td>aynı</td><td>farklı (kardeşler gibi)</td></tr>
+      </table>
+      <p>İkizler, tek yumurtaya iki sperm girmesiyle oluşmaz.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">9</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Eşeyli Üreme · TYT Biyoloji · Dr. Biyoloji Eşeyli Üreme videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Eşeyli Üreme — çekirdek: yardımcılar, çizim birimleri, konfeti ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const ema = (p, v, dt, tau) => p + (v - p) * (1 - Math.exp(-dt / tau));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#7a7488', ok: '#3fae6a', bad: '#d9455a' };
+const ACC = '#4263eb', ACC_DK = '#3b5bdb';
+/* olay renkleri: her sahnede aynı */
+const EV = { mitoz: '#0ca678', mayoz: '#f76707', dollenme: '#d6336c' };
+const EV_AD = { mitoz: 'MİTOZ', mayoz: 'MAYOZ', dollenme: 'DÖLLENME' };
+const WP = { bg: '#fff', color: INK, border: INK };
+
+/* ---- çizim birimleri ---- */
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+/* hap biçiminde etiket; genişliğini döndürür */
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* hap: kenardan taşmasın diye merkezini tuval içinde tutar; o.w = tuval genişliği */
+function pillIn(ctx, s, x, y, o = {}) {
+  ctx.font = `800 ${o.size || 12}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, W = o.w || 1e4;
+  return pill(ctx, s, clamp(x, w / 2 + 5, W - w / 2 - 5), y, o);
+}
+function mark(ctx, x, y, s, ok, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (ok) { ctx.moveTo(x - s * 0.45, y + s * 0.02); ctx.lineTo(x - s * 0.12, y + s * 0.34); ctx.lineTo(x + s * 0.48, y - s * 0.34); }
+  else { ctx.moveTo(x - s * 0.33, y - s * 0.33); ctx.lineTo(x + s * 0.33, y + s * 0.33); ctx.moveTo(x + s * 0.33, y - s * 0.33); ctx.lineTo(x - s * 0.33, y + s * 0.33); }
+  ctx.stroke();
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function shadow(ctx, x, y, rx, ry) {
+  ctx.fillStyle = 'rgba(38,34,46,.13)'; ctx.beginPath(); ctx.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU); ctx.fill();
+}
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+/* ok: çizgi + uç */
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s); ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s); ctx.closePath(); ctx.fill();
+}
+/* kutu: yuvarlak köşeli kart */
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+/* satır satır yazan etiket: sonraki satırın y'sini döndürür */
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+/* kromozom rozeti: 2n mor, n mavi */
+function badge(ctx, x, y, txt, hap, o = {}) { return pillIn(ctx, txt, x, y, { bg: hap ? '#1c7ed6' : '#6741d9', size: o.size || 11, border: INK, w: o.w }); }
+
+/* Yüz: mood = happy | sad | wow | sleep | sick | dizzy | angry */
+function face(ctx, x, y, s, mood = 'happy', t = 0, ph = 0, look = [0, 0]) {
+  const r = s * 0.17, ex = s * 0.36, ey = y - s * 0.1, lw = Math.max(1.4, s * 0.07);
+  const blink = mood === 'happy' && ((t + ph) % 3.6) < 0.12;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const sg of [-1, 1]) {
+    const cx = x + sg * ex;
+    if (mood === 'sleep' || blink) {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(cx, ey - r * 0.3, r * 0.95, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
+    } else if (mood === 'dizzy') {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.7, ey - r * 0.7); ctx.lineTo(cx + r * 0.7, ey + r * 0.7);
+      ctx.moveTo(cx + r * 0.7, ey - r * 0.7); ctx.lineTo(cx - r * 0.7, ey + r * 0.7); ctx.stroke();
+    } else if (mood === 'sick') {
+      ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(cx - r, ey); ctx.lineTo(cx + r, ey); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx, ey, r, r * 1.12, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.045); ctx.stroke();
+      const py = ey + (mood === 'sad' ? r * 0.35 : 0) + look[1] * r * 0.35, px = cx + look[0] * r * 0.35;
+      dot(ctx, px, py, r * 0.52, INK);
+      dot(ctx, px - r * 0.2, py - r * 0.25, r * 0.18, '#fff');
+      if (mood === 'angry') {
+        ctx.strokeStyle = INK; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(cx - sg * r * 0.9, ey - r * 1.5); ctx.lineTo(cx + sg * r * 0.8, ey - r * 1.95); ctx.stroke();
+      }
+    }
+  }
+  const my = y + s * 0.36, mw = s * 0.24;
+  ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  ctx.beginPath();
+  if (mood === 'happy' || mood === 'angry') {
+    const f = mood === 'angry' ? -1 : 1;
+    ctx.moveTo(x - mw, my - f * s * 0.06); ctx.quadraticCurveTo(x, my + f * s * 0.26, x + mw, my - f * s * 0.06); ctx.stroke();
+  } else if (mood === 'sad') { ctx.moveTo(x - mw, my + s * 0.1); ctx.quadraticCurveTo(x, my - s * 0.16, x + mw, my + s * 0.1); ctx.stroke(); }
+  else if (mood === 'wow') { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, my, s * 0.1, s * 0.14, 0, 0, TAU); ctx.fill(); }
+  else if (mood === 'sleep') { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, my, s * 0.06, 0, TAU); ctx.fill(); }
+  else { ctx.moveTo(x - mw, my); ctx.quadraticCurveTo(x - mw / 2, my - s * 0.12, x, my); ctx.quadraticCurveTo(x + mw / 2, my + s * 0.12, x + mw, my); ctx.stroke(); }
+}
+
+/* ---- konfeti ---- */
+const CONF = ['#4263eb', '#ff8a3d', '#4a9be0', '#ea5a72', '#2fbfa8', '#ffd84a'];
+function confetti(st, x, y, n = 30, cols = CONF) {
+  st.conf = st.conf || [];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.3, 1.3), v = rnd(150, 380);
+    st.conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, TAU), vr: rnd(-8, 8), col: cols[i % cols.length], life: rnd(0.9, 1.6), w: rnd(6, 11) });
+  }
+}
+function rnd(a = 0, b = 1) { return a + Math.random() * (b - a); }
+function stepConf(st, dt) {
+  if (!st.conf) return;
+  for (const p of st.conf) { p.life -= dt; p.vy += 560 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.vx *= 0.99; }
+  st.conf = st.conf.filter(p => p.life > 0);
+}
+function drawConf(ctx, st) {
+  for (const p of st.conf) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = clamp(p.life / 0.4, 0, 1);
+    ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.w * 0.3, p.w, p.w * 0.6); ctx.restore();
+  }
+}
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  /* sahnedeki bir düğmeye, sürgüye ya da tuvale dokununca “keşfedildi” sayılır (gezinti çubuğunda ✓) */
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+/* sınıfı sayaç kutusuna (.stat) uygular; kutusuz olanlara kendisine */
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) (n.closest('.stat') || n).classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+/* sahnenin ana tuvali; ölçüleri st.g üzerinde de tutulur */
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+/* yerleşim: dw×dh tasarısı tuvale orantılı ve ortalanmış taşınır (dar tuval 299, geniş tuval 621 genişlik).
+   Döndürülen w, h = çizimde kullanılacak mantıksal boyutlar; işin sonunda ctx.restore() */
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+/* sahne çizimini aç: temizle + tasarı genişliğine oturt (dar / geniş yüksekliğiyle); işin sonunda ctx.restore() */
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+/* tuvale tıklama: tuval koordinatla geri çağırır */
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+/* geri bildirim satırı: metin ve iyi/kötü rengi */
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+/* .seg[data-ctl] anahtarları: seçim değişince fn(değer) çağrılır; döndürülen işlevle seçim işaretlenir */
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+const fmtN = n => Math.round(n).toLocaleString('tr-TR');
+
+/* ---- çok parçalı gövdeler: kaydet/döndür/ölçekle ve birleşik dış çizgi ---- */
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+/* çok parçalı gövdeyi dikişsiz çizer: önce tam boy kontur, sonra içeri oturmuş dolgu parçaların iç çizgilerini örter */
+function union(ctx, parts, col, lw = 2.6, stroke = INK) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const p of parts) { ctx.beginPath(); p(ctx, 0); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  for (const p of parts) { ctx.beginPath(); p(ctx, lw / 2 + 0.3); ctx.fillStyle = col; ctx.fill(); }
+}
+/* parça: elips (ins = içeri çekme miktarı, px) */
+const ell = (x, y, rx, ry, rot = 0) => (ctx, ins) => ctx.ellipse(x, y, Math.max(0.4, rx - ins), Math.max(0.4, ry - ins), rot, 0, TAU);
+/* parça: kapsül */
+const cap = (x, y, hw, hh, rot = 0) => (ctx, ins) => {
+  const a = Math.max(0.4, hw - ins), b = Math.max(0.4, hh - ins);
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); rr(ctx, -a, -b, 2 * a, 2 * b, b); ctx.restore();
+};
+/* parça: çokgen (köşeler ağırlık merkezinden içeri çekilir) */
+const poly = pts => (ctx, ins) => {
+  const n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cy = pts.reduce((s, p) => s + p[1], 0) / n;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => { const d = Math.hypot(x - cx, y - cy) || 1, k = Math.max(0, d - ins) / d; i ? ctx.lineTo(cx + (x - cx) * k, cy + (y - cy) * k) : ctx.moveTo(cx + (x - cx) * k, cy + (y - cy) * k); });
+  ctx.closePath();
+};
+
+/* ---- kullanılan çıkartmalar ---- */
+function sperm(ctx, s, col = '#4a9be0', t = 0, ph = 0) {  /* (x, y) başın merkezi; kuyruğu sağa */
+  const lw = Math.max(1.2, s * 0.3);
+  ctx.beginPath(); ctx.moveTo(s * 0.7, 0); for (let k = 1; k <= 8; k++) { const u = k / 8; ctx.lineTo(s * (0.7 + u * 2.2), Math.sin(u * TAU * 1.2 - t * 10 + ph) * s * 0.6 * u); }
+  ctx.strokeStyle = INK; ctx.lineWidth = lw * 1.9; ctx.lineCap = 'round'; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = lw * 0.9; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.72, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+}
+
+function yumurta(ctx, r, o = {}) {  /* (x, y) merkez */
+  const t = o.t || 0, lw = Math.max(1.5, r * 0.08), wob = 1 + Math.sin(t * 3) * 0.03;
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.92 * wob, 0, 0, TAU); ctx.fillStyle = '#fff3bf'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  for (const [x, y, k] of [[-0.42, 0.32, 0.1], [0.36, 0.44, 0.08], [0.22, -0.46, 0.07], [-0.48, -0.26, 0.06], [0.52, -0.06, 0.09]]) dot(ctx, x * r, y * r, k * r * 2, '#ffe066');
+  if (o.nuc !== false) { dot(ctx, -0.14 * r, -0.1 * r, r * 0.26, '#ffc078'); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.7; ctx.stroke(); dot(ctx, -0.14 * r, -0.1 * r, r * 0.09, INK); }
+}
+
+function canli(ctx, s, col, o = {}) {
+  const t = o.t || 0, lw = Math.max(1.3, s * 0.09);
+  ctx.lineCap = 'round';
+  for (let k = -2; k <= 2; k++) { const a = -Math.PI / 2 + k * 0.42, c = Math.cos(a), sn = Math.sin(a), wv = Math.sin(t * 5 + k + (o.ph || 0)) * 0.12; line(ctx, c * s * 0.9, sn * s * 0.78, c * s * (1.3 + wv), sn * s * (1.12 + wv), INK, lw); }
+  ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.86, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-s * 0.38, -s * 0.4, s * 0.26, s * 0.12, -0.5, 0, TAU); ctx.fill();
+  if (o.mood !== 'none') face(ctx, 0, s * 0.02, s * 0.9, o.mood || 'happy', t, o.ph || 0);
+}
+
+/* =====================================================================
+   Ortak sahne yardımcıları
+   ===================================================================== */
+const PA3 = [['#e8590c', '#ffa94d', '#ffd8a8'], ['#1971c2', '#4dabf7', '#a5d8ff'], ['#2f9e44', '#69db7c', '#b2f2bb']];
+const BODY8 = ['#b197fc', '#63e6be', '#ffa94d', '#74c0fc', '#ff8787', '#ffd43b', '#96f2d7', '#fcc2d7'];
+const pn = (ctx, x, y, hap, o = {}) => badge(ctx, x, y, hap ? 'n' : '2n', hap, { size: o.size || 10, w: o.w });
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, dw = small ? 299 : 621, dh = small ? hs : hw;
+  const k = Math.min(g.w / dw, g.h / dh);
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small };
+}
+function along(pts, u) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
+  if (!tot) return pts[0];
+  let d = clamp(u, 0, 1) * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i]) return [lerp(pts[i][0], pts[i + 1][0], d / (seg[i] || 1)), lerp(pts[i][1], pts[i + 1][1], d / (seg[i] || 1))];
+    d -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+function flow(ctx, pts, col, t, n = 3, r = 3.6) {
+  for (let k = 0; k < n; k++) {
+    const [x, y] = along(pts, (t * 0.34 + k / n) % 1);
+    dot(ctx, x, y, r, '#fff'); ctx.strokeStyle = col; ctx.lineWidth = 2.1; ctx.stroke();
+  }
+}
+function cell(ctx, x, y, r, col, o = {}) {
+  dot(ctx, x, y, r, col);
+  ctx.strokeStyle = o.stroke || INK; ctx.lineWidth = o.lw || Math.max(1.5, r * 0.08); ctx.stroke();
+  if (o.genes) {
+    o.genes.forEach((c, i) => {
+      const gx = x + (i - (o.genes.length - 1) / 2) * r * 0.52, gy = y + r * 0.28;
+      dot(ctx, gx, gy, Math.max(1.6, r * 0.17), c);
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, r * 0.045); ctx.stroke();
+    });
+    return;
+  }
+  dot(ctx, x - r * 0.12, y - r * 0.06, r * 0.35, 'rgba(255,255,255,.62)');
+  ctx.strokeStyle = 'rgba(38,34,46,.32)'; ctx.lineWidth = Math.max(1, r * 0.04); ctx.stroke();
+  for (const [ux, uy] of [[-0.48, 0.42], [0.48, 0.38], [0.44, -0.48]]) dot(ctx, x + ux * r, y + uy * r, Math.max(1.2, r * 0.09), 'rgba(38,34,46,.16)');
+}
+function kid(ctx, x, y, r, g, t, o = {}) {
+  const idx = (g[0] ? 1 : 0) + (g[1] ? 2 : 0) + (g[2] ? 4 : 0) + (g[0] === 2 ? 1 : 0) + (g[2] === 2 ? 2 : 0);
+  const bg = o.bg || BODY8[idx % BODY8.length];
+  cell(ctx, x, y, r, bg, { genes: g.map((v, i) => PA3[i][v]) });
+  face(ctx, x, y - r * 0.28, r * 0.58, o.mood || 'happy', t, o.ph || 0);
+}
+
+/* ---- açılış: her tıklamada başka bir yavru ---- */
+scene('sc-hero', st => {
+  const GA = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]];
+  const GB = [[1, 1, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]];
+  let kids = [[1, 1, 0]], anim = null, lastKey = '0-0';
+  onClick(st, () => {
+    if (anim) return;
+    const n = st.g && st.g.w < 440 ? 2 : 4;
+    let a = 0, b = 0;
+    for (let tries = 0; tries < 8; tries++) {
+      a = Math.floor(Math.random() * n); b = Math.floor(Math.random() * n);
+      if (`${a}-${b}` !== lastKey) break;
+    }
+    lastKey = `${a}-${b}`;
+    anim = { t: 0, a, b, burst: false };
+  });
+  st.update = dt => {
+    stepConf(st, dt);
+    if (!anim) return;
+    anim.t += dt / 1.45;
+    if (!anim.burst && anim.t >= 0.46) {
+      anim.burst = true;
+      const sm = st.g && st.g.w < 440;
+      confetti(st, sm ? 222 : 580, sm ? 125 : 160, 18);
+    }
+    if (anim.t >= 1) {
+      const kmax = st.g && st.g.w < 440 ? 3 : 4;
+      kids.push([0, 1, 2].map(i => GA[anim.a][i] + GB[anim.b][i]));
+      if (kids.length > kmax) kids.shift();
+      anim = null;
+    }
+  };
+  st.draw = g => {
+    g.ctx.clearRect(0, 0, g.w, g.h);
+    const sm = g.w < 440, lay = fit(g, sm ? 340 : 960, sm ? 250 : 320), ctx = g.ctx;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const n = sm ? 2 : 4, pr = sm ? 22 : 34, gr = sm ? 13 : 19, kr = sm ? 21 : 30;
+    const mx = sm ? 44 : 76, ya = sm ? 56 : 86, yb = sm ? 194 : 234;
+    const gx = k => (sm ? 114 : 206) + k * (sm ? 48 : 80);
+    const M = sm ? [222, 125] : [580, 160];
+    const kpos = i => (sm ? [294, 52 + i * 73] : [748 + (i % 2) * 108, 108 + Math.floor(i / 2) * 104]);
+    const kmax = sm ? 3 : 4, full = kids.length >= kmax;
+    const t = anim ? anim.t : 0, e1 = ease(t / 0.45), e3 = ease((t - 0.6) / 0.4);
+
+    // hafif oklar
+    const arrowRow = y => {
+      line(ctx, mx + pr + 6, y, gx(0) - gr - 8, y, 'rgba(38,34,46,.22)', 2);
+      if (!sm) pillIn(ctx, 'mayoz', (mx + pr + gx(0) - gr) / 2, y - 16, { bg: EV.mayoz, size: 9.5, border: INK, w: lay.w });
+    };
+    arrowRow(ya); arrowRow(yb);
+
+    // birleşme çemberi
+    ctx.save(); ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(66,99,235,.38)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(M[0], M[1], sm ? 22 : 32, 0, TAU); ctx.stroke();
+    ctx.restore();
+    if (!anim) {
+      label(ctx, '+', M[0], M[1] + 2, { size: sm ? 20 : 28, w: 900, color: 'rgba(66,99,235,.45)', align: 'center', base: 'middle' });
+      if (!sm) label(ctx, 'döllenme', M[0], M[1] + 48, { size: 11, w: 800, color: EV.dollenme, align: 'center' });
+    }
+
+    const parent = (x, y, nm, bg) => {
+      cell(ctx, x, y, pr, bg);
+      [0, 1, 2].forEach(i => {
+        const a = -Math.PI / 2 + i * TAU / 3, px = x + Math.cos(a) * pr * 0.44, py = y + Math.sin(a) * pr * 0.44;
+        dot(ctx, px, py, pr * 0.16, PA3[i][0]);
+        dot(ctx, px + pr * 0.09, py - pr * 0.08, pr * 0.09, PA3[i][2]);
+      });
+      label(ctx, nm, x, y + pr + (sm ? 14 : 18), { size: sm ? 9.5 : 12, w: 900, color: INK, align: 'center' });
+    };
+    parent(mx, ya, 'ana (2n)', '#a5d8ff');
+    parent(mx, yb, 'baba (2n)', '#ffd8a8');
+
+    const gdraw = (G, k, y, row) => {
+      const pick = anim && (row ? anim.b : anim.a) === k, x0 = gx(k);
+      let x = x0, yy = y, a = 1;
+      if (anim) {
+        if (pick && t < 0.48) { x = lerp(x0, M[0], e1); yy = lerp(y, M[1], e1); }
+        else a = t < 0.45 ? lerp(1, 0.28, t / 0.45) : lerp(0.28, 1, clamp((t - 0.5) / 0.2, 0, 1));
+      }
+      ctx.globalAlpha = pick && t >= 0.48 ? 0 : a;
+      cell(ctx, x, yy, gr, '#fff');
+      G.forEach((v, i) => {
+        const dx = x + (i - 1) * gr * 0.52, dy = yy + gr * 0.15;
+        dot(ctx, dx, dy, Math.max(1.8, gr * 0.19), PA3[i][v ? 2 : 0]);
+        ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    };
+    GA.forEach((G, k) => k < n && gdraw(G, k, ya, 0));
+    GB.forEach((G, k) => k < n && gdraw(G, k, yb, 1));
+
+    if (anim && t > 0.42 && t < 0.72) {
+      const u = (t - 0.42) / 0.3;
+      ctx.globalAlpha = 1 - u; ctx.strokeStyle = EV.dollenme; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(M[0], M[1], 18 + u * 44, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // yavru alanı
+    if (!sm) {
+      box(ctx, 682, 42, 240, 224, { bg: '#fbfaff', col: 'rgba(38,34,46,.18)', lw: 2, r: 22 });
+      label(ctx, 'yavrular: her biri farklı', 802, 290, { size: 12, w: 800, color: COL.muted, align: 'center' });
+    }
+    kids.forEach((gk, i) => {
+      const ti = full && anim ? i - 1 : i;
+      if (ti < 0) return;
+      const p0 = kpos(i), p1 = kpos(ti);
+      const px = anim && full ? lerp(p0[0], p1[0], e3) : p0[0];
+      const py = anim && full ? lerp(p0[1], p1[1], e3) : p0[1];
+      kid(ctx, px, py, kr, gk, st.t, { ph: i * 1.1 });
+    });
+    if (anim && t > 0.45) {
+      const gk = [0, 1, 2].map(i => GA[anim.a][i] + GB[anim.b][i]);
+      const ti = Math.min(kids.length, kmax - 1), dst = kpos(ti);
+      const s = back(clamp((t - 0.45) / 0.16, 0, 1));
+      at(ctx, lerp(M[0], dst[0], e3), lerp(M[1], dst[1], e3), 0, s, () => kid(ctx, 0, 0, kr, gk, st.t));
+    }
+    if (st.conf && st.conf.length) drawConf(ctx, st);
+    ctx.restore();
+  };
+});
+
+/* =====================================================================
+   Sahneler 01–03
+   ===================================================================== */
+
+/* ---- 01 · eşeyli üreme = mayoz + döllenme ---- */
+scene('sc-temel', st => {
+  let mayoz = 1, dolle = 1, kids = [[1, 0, 2]], anim = null;
+  const G1 = [[0, 1, 1], [1, 0, 1]], G2 = [[1, 0, 0], [0, 1, 0]], bY = $('[data-k=yavru]', st.el);
+  const setM = seg(st, 'mayoz', v => { mayoz = +v; sync(); });
+  const setD = seg(st, 'dolle', v => { dolle = +v; sync(); });
+  const both = () => mayoz === 1 && dolle === 1;
+  const spawn = () => {
+    if (!both() || anim) return;
+    let g = [0, 1, 2].map(() => Math.floor(Math.random() * 3));
+    const prev = kids[kids.length - 1];
+    if (prev && g.every((v, i) => v === prev[i])) g[0] = (g[0] + 1) % 3;
+    anim = { t: 0, g };
+  };
+  bY.addEventListener('click', spawn);
+  onClick(st, spawn);
+  const sync = () => {
+    setM(mayoz); setD(dolle); bY.disabled = !both();
+    setFb(st, both()
+      ? 'Mayoz + döllenme: eşeyli üreme. “Yavru oluştur”a (ya da tuvale) bas.'
+      : mayoz
+        ? 'Mayoz var, döllenme yok: gametler birleşmiyor. Bu eşeyli üreme sayılmaz.'
+        : dolle
+          ? 'Mayoz yok: iki 2n hücre birleşir, 4n olur. Türün kromozom sayısı bozulur.'
+          : 'Ne mayoz var ne döllenme: üreme yok.', both() ? 'good' : 'bad');
+  };
+  sync();
+  st.update = dt => {
+    if (!anim) return;
+    anim.t += dt / 1.1;
+    if (anim.t >= 1) {
+      kids.push(anim.g); if (kids.length > 4) kids.shift();
+      anim = null;
+      setFb(st, 'Yeni bir yavru: anneden ve babadan gelen genlerin farklı bir karışımı. Bir daha bas!', 'good');
+    }
+  };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, on = both(), fs = small ? 9.5 : 11.5;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const L = small
+      ? { A: [58, 76], Bb: [241, 76], pr: 20, ga: [[58, 156]], gb: [[241, 156]], gr: 13, Z: [150, 244], zr: 19, C: [150, 322], cr: 18 }
+      : { A: [78, 118], Bb: [78, 266], pr: 32, ga: [[236, 86], [236, 150]], gb: [[236, 234], [236, 298]], gr: 16, Z: [388, 192], zr: 28, C: [540, 192], cr: 27 };
+    const named = (p, nm, col) => {
+      cell(ctx, p[0], p[1], L.pr, col);
+      if (small) {
+        label(ctx, nm, p[0], p[1] - L.pr - 28, { size: fs, w: 900, color: INK, align: 'center' });
+        pn(ctx, p[0], p[1] - L.pr - 13, false, { size: 8.5, w });
+      } else {
+        label(ctx, nm, p[0], p[1] + L.pr + 17, { size: fs, w: 900, color: INK, align: 'center' });
+        pn(ctx, p[0], p[1] + L.pr + 36, false, { size: 10, w });
+      }
+    };
+    const lp = (txt, x, y, bg) => pillIn(ctx, txt, x, y, { bg, size: small ? 9 : 10.5, border: INK, w });
+    const gamete = (p, G) => {
+      cell(ctx, p[0], p[1], L.gr, '#fff');
+      G.forEach((v, i) => {
+        const dx = p[0] + (i - 1) * L.gr * 0.52, dy = p[1] + L.gr * 0.18;
+        dot(ctx, dx, dy, Math.max(1.6, L.gr * 0.18), PA3[i][v ? 2 : 0]);
+        ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+      });
+    };
+    named(L.A, 'ana', '#a5d8ff');
+    named(L.Bb, 'baba', '#ffd8a8');
+
+    const P = { a: null, b: null };
+    if (mayoz) {
+      L.ga.forEach((p, j) => gamete(p, G1[j]));
+      L.gb.forEach((p, j) => gamete(p, G2[j]));
+      if (small) {
+        arrow(ctx, 58, 100, 58, 138, EV.mayoz, 2.4);
+        arrow(ctx, 241, 100, 241, 138, EV.mayoz, 2.4);
+        lp('mayoz', 150, 118, EV.mayoz);
+        pn(ctx, 24, 156, true, { size: 8.5, w }); pn(ctx, 275, 156, true, { size: 8.5, w });
+        P.a = [[58, 100], [58, 156], [132, 230], [150, 244], [150, 300]];
+        P.b = [[241, 100], [241, 156], [168, 230], [150, 244], [150, 300]];
+      } else {
+        [[L.A, L.ga], [L.Bb, L.gb]].forEach(([p, gs]) => {
+          const fx = gs[0][0] - L.gr - 14;
+          line(ctx, p[0] + L.pr + 5, p[1], fx - 12, p[1], EV.mayoz, 2.5);
+          gs.forEach(q => arrow(ctx, fx - 12, p[1], q[0] - L.gr - 5, q[1], EV.mayoz, 2.2));
+          lp('mayoz', (p[0] + L.pr + fx - 10) / 2, p[1] - 18, EV.mayoz);
+        });
+        pn(ctx, 236, 52, true, { size: 10, w }); pn(ctx, 236, 332, true, { size: 10, w });
+        P.a = [[115, 118], [194, 118], [236, 150], [354, 180], [388, 192], [508, 192]];
+        P.b = [[115, 266], [194, 266], [236, 234], [354, 204], [388, 192], [508, 192]];
+      }
+    }
+
+    if (mayoz && dolle) {
+      if (small) {
+        arrow(ctx, 70, 168, 132, 230, EV.dollenme, 2.4);
+        arrow(ctx, 229, 168, 168, 230, EV.dollenme, 2.4);
+        lp('döllenme', 150, 186, EV.dollenme);
+      } else {
+        arrow(ctx, 257, 155, 355, 180, EV.dollenme, 2.6);
+        arrow(ctx, 257, 229, 355, 204, EV.dollenme, 2.6);
+        lp('döllenme', 310, 192, EV.dollenme);
+      }
+    } else if (!mayoz && dolle) {
+      if (small) {
+        arrow(ctx, 78, 86, 132, 228, COL.bad, 2.4);
+        arrow(ctx, 221, 86, 168, 228, COL.bad, 2.4);
+        lp('2n + 2n', 150, 152, COL.bad);
+      } else {
+        arrow(ctx, 115, 126, 356, 180, COL.bad, 2.6);
+        arrow(ctx, 115, 258, 356, 204, COL.bad, 2.6);
+        lp('2n + 2n', 252, 192, COL.bad);
+      }
+    }
+
+    // zigot
+    ctx.globalAlpha = dolle ? 1 : 0.22;
+    cell(ctx, L.Z[0], L.Z[1], L.zr, mayoz ? '#fff3bf' : '#ffc9c9', { stroke: mayoz ? INK : COL.bad, lw: 2.4 });
+    if (dolle) label(ctx, 'zigot', L.Z[0], L.Z[1] - L.zr - (small ? 7 : 10), { size: small ? 9 : 11, w: 900, color: mayoz ? INK : COL.bad, align: 'center' });
+    ctx.globalAlpha = 1;
+    if (dolle) {
+      if (mayoz) pn(ctx, small ? 202 : 388, small ? 244 : 238, false, { size: small ? 8.5 : 10, w });
+      else pillIn(ctx, '4n ✗', small ? 204 : 388, small ? 244 : 238, { bg: COL.bad, size: small ? 9 : 10.5, border: INK, w });
+    }
+
+    // mitoz -> yavru
+    if (on) {
+      if (small) { arrow(ctx, 150, 267, 150, 299, EV.mitoz, 2.4); lp('mitoz', 198, 283, EV.mitoz); }
+      else { arrow(ctx, 422, 192, 506, 192, EV.mitoz, 2.6); lp('mitoz', 464, 172, EV.mitoz); }
+    } else {
+      ctx.globalAlpha = 0.16;
+      if (small) line(ctx, 150, 267, 150, 299, INK, 2); else line(ctx, 422, 192, 506, 192, INK, 2);
+      ctx.globalAlpha = 1;
+    }
+
+    const last = kids[kids.length - 1] || [1, 1, 1], u = anim ? anim.t : 1;
+    ctx.globalAlpha = on ? 1 : 0.2;
+    const sc = anim ? (u < 0.5 ? lerp(0.86, 1.1, Math.sin(u * Math.PI)) : lerp(1.1, 1, ease((u - 0.5) / 0.35))) : 1;
+    kid(ctx, L.C[0], L.C[1], L.cr * sc, anim && u > 0.5 ? anim.g : last, st.t);
+    ctx.globalAlpha = 1;
+
+    if (!small) {
+      ctx.globalAlpha = on ? 1 : 0.22;
+      kids.forEach((g2, i) => kid(ctx, 412 + i * 52, 344, 16, g2, st.t, { ph: i * 1.2 }));
+      ctx.globalAlpha = 1;
+      if (on && kids.length) label(ctx, 'yavrular: her biri farklı', 490, 382, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+    }
+
+    const status = on ? 'eşeyli üreme ✓' : mayoz ? 'döllenme yok → eşeyli üreme olmaz' : dolle ? 'mayoz yok → 4n olur ✗' : 'üreme yok';
+    pillIn(ctx, status, small ? 150 : 158, small ? 374 : 386, { bg: on ? COL.ok : mayoz || dolle ? COL.bad : COL.muted, size: small ? 9.5 : 11, border: INK, w });
+
+    if (on) { flow(ctx, P.a, EV.mayoz, st.t, 3, 3.4); flow(ctx, P.b, EV.mayoz, st.t + 0.5, 3, 3.4); }
+    ctx.restore();
+  };
+});
+
+/* ---- 02 · spermatogenez: bir hücreden dört sperm ---- */
+scene('sc-sperm', st => {
+  let step = 0, anim = 1;
+  const NOTE = [
+    '1/5 · Spermatogonyum (2n): mitozla çoğalır, mayoza girmez.',
+    '2/5 · Primer spermatosit (2n): büyüdü. Mayoza giren hücre budur!',
+    '3/5 · Mayoz I bitti: 2 sekonder spermatosit (n). Kromozom yarıya indi.',
+    '4/5 · Mayoz II bitti: 4 spermatit (n). Dikkat: mayozun sonucu sperm değil, spermatittir.',
+    '5/5 · Sperm (n): spermatitler epididimde farklılaşır, kuyruk kazanır. Bir hücreden 4 sperm!',
+  ];
+  const say = () => setFb(st, NOTE[step], step === 4 ? 'good' : '');
+  $('[data-k=ileri]', st.el).addEventListener('click', () => { step = (step + 1) % 5; anim = 0; say(); });
+  $('[data-k=baslan]', st.el).addEventListener('click', () => { step = 0; anim = 0; say(); });
+  say();
+  st.update = dt => { anim = Math.min(1, anim + dt / 0.65); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, fs = small ? 9.5 : 11.5, pop = back(anim);
+    const V2 = '#b197fc', N1 = '#74c0fc';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const A = i => (i <= step ? 1 : 0.2), K = k => (k < step ? 1 : 0.16), P = i => Math.max(0.05, i === step ? pop : 1);
+    const one = (x, y, r, col, a, k2 = 1, hi = false) => {
+      ctx.globalAlpha = a;
+      if (hi) { ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * k2 + 6, 0, TAU); ctx.stroke(); }
+      cell(ctx, x, y, r * k2, col);
+      ctx.globalAlpha = 1;
+    };
+    const ar = (x1, y1, x2, y2, col, a) => { ctx.globalAlpha = a; arrow(ctx, x1, y1, x2, y2, col, 2.5); ctx.globalAlpha = 1; };
+    const evl = (txt, x, y, bg, a) => { ctx.globalAlpha = Math.min(1, a + 0.35); pillIn(ctx, txt, x, y, { bg, size: small ? 8.5 : 10.5, border: INK, w }); ctx.globalAlpha = 1; };
+    const EVS = [EV.mitoz, EV.mayoz, EV.mayoz, ACC];
+
+    if (small) {
+      const Y = [46, 128, 210, 290, 364], R = [18, 22, 14, 9, 7];
+      const gapY = [[68, 102], [154, 190], [228, 276], [304, 342]];
+      ['mitoz', 'mayoz I', 'mayoz II', 'farklılaşma'].forEach((nm, k) => {
+        ar(96, gapY[k][0], 96, gapY[k][1], EVS[k], K(k));
+        evl(nm, 40, (gapY[k][0] + gapY[k][1]) / 2, EVS[k], K(k));
+      });
+      const rlab = (y, nm, hap, a) => {
+        ctx.globalAlpha = a;
+        label(ctx, nm, 154, y - 2, { size: fs, w: 900, color: INK, align: 'left' });
+        pn(ctx, 170, y + 14, hap, { size: 8.5, w });
+        ctx.globalAlpha = 1;
+      };
+      one(96, Y[0], R[0], V2, A(0), P(0), step === 0); rlab(Y[0], 'spermatogonyum', false, A(0));
+      one(96, Y[1], R[1], V2, A(1), P(1), step === 1); rlab(Y[1], 'primer spermatosit', false, A(1));
+      [74, 118].forEach(x => one(x, Y[2], R[2], N1, A(2), P(2), step === 2)); rlab(Y[2], 'sekonder spermatosit', true, A(2));
+      [60, 84, 108, 132].forEach(x => one(x, Y[3], R[3], N1, A(3), P(3))); rlab(Y[3], 'spermatit', true, A(3));
+      [[64, Y[4] - 10], [108, Y[4] - 10], [64, Y[4] + 10], [108, Y[4] + 10]].forEach(([x, y], j) => {
+        ctx.globalAlpha = A(4); at(ctx, x, y, 0, P(4), () => sperm(ctx, R[4], N1, st.t, j)); ctx.globalAlpha = 1;
+      });
+      rlab(Y[4], '4 sperm', true, A(4));
+    } else {
+      const lab = (x, y, nm, hap, a) => {
+        ctx.globalAlpha = a;
+        label(ctx, nm, x, y, { size: fs, w: 900, color: INK, align: 'center' });
+        pn(ctx, x, y + 18, hap, { size: 10, w });
+        ctx.globalAlpha = 1;
+      };
+      ar(118, 108, 214, 108, EVS[0], K(0)); evl('mitoz', 166, 86, EVS[0], K(0));
+      ar(302, 108, 412, 108, EVS[1], K(1)); evl('mayoz I', 357, 86, EVS[1], K(1));
+      ar(481, 186, 481, 264, EVS[2], K(2)); evl('mayoz II', 546, 225, EVS[2], K(2));
+      ar(370, 290, 266, 290, EVS[3], K(3)); evl('farklılaşma', 318, 266, EVS[3], K(3));
+
+      one(86, 108, 26, V2, A(0), P(0), step === 0); lab(86, 152, 'spermatogonyum', false, A(0));
+      one(260, 108, 36, V2, A(1), P(1), step === 1); lab(260, 162, 'primer spermatosit', false, A(1));
+      [446, 516].forEach(x => one(x, 108, 22, N1, A(2), P(2), step === 2)); lab(481, 148, 'sekonder spermatosit', true, A(2));
+      [392, 442, 492, 542].forEach(x => one(x, 290, 15, N1, A(3), P(3))); lab(467, 326, 'spermatit', true, A(3));
+
+      [[72, 272], [164, 272], [72, 308], [164, 308]].forEach(([x, y], j) => {
+        ctx.globalAlpha = A(4); at(ctx, x, y, 0, P(4), () => sperm(ctx, 12, N1, st.t, j)); ctx.globalAlpha = 1;
+      });
+      lab(136, 344, '4 sperm', true, A(4));
+      if (step === 4) label(ctx, 'epididimde kuyruk kazanır', 136, 386, { size: 10.5, w: 800, color: ACC_DK, align: 'center' });
+      label(ctx, `Adım ${step + 1} / 5`, 598, 26, { size: 11, w: 800, color: COL.muted, align: 'right' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 03 · oogenez: bekleyen mayoz ---- */
+scene('sc-oogenez', st => {
+  let step = 0, spermOn = 1, anim = 1;
+  const NOTE = [
+    'Anne karnında: oogonyum (2n) mitozla çoğalır, primer oosite (2n) dönüşür. Mayoz başlar ve profaz I’de durur.',
+    'Doğum: kız çocuğu, mayozu profaz I’de durmuş primer oositlerle doğar. Stok bundan sonra artmaz.',
+    'Ergenlik (her ay): bir hücre devam eder, mayoz I biter: sekonder oosit (n) + 1. kutup hücresi (n). Sonra metafaz II’de durur.',
+  ];
+  const LAST = [
+    'Sperm girdi: mayoz tamamlandı! Ovum (n) + 2. kutup hücresi oluşur; sperm çekirdeğiyle birleşince zigot (2n). Kutup hücreleri eriyip yok olur.',
+    'Sperm girmedi: mayoz hiç tamamlanamaz. Sekonder oosit yok olur.',
+  ];
+  const hCtl = $('[data-hg]', st.el);
+  const setS = seg(st, 'sperm', v => { spermOn = +v; setS(spermOn); anim = 0; say(); });
+  const say = () => setFb(st, step < 3 ? NOTE[step] : LAST[1 - spermOn], step === 3 ? (spermOn ? 'good' : 'bad') : '');
+  const move = s => { step = s; anim = 0; hCtl.hidden = step !== 3; setS(spermOn); say(); };
+  $('[data-k=ileri]', st.el).addEventListener('click', () => move((step + 1) % 4));
+  $('[data-k=baslan]', st.el).addEventListener('click', () => move(0));
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420);
+    const X = p.small ? [42, 114, 186, 258] : [90, 237, 384, 531], ty = p.small ? 336 : 342;
+    X.forEach((x, i) => { if (Math.hypot(p.x - x, p.y - ty) < 28) move(i); });
+  });
+  move(0);
+  st.update = dt => { anim = Math.min(1, anim + dt / 0.65); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, fs = small ? 9.5 : 11.5, pop = back(anim);
+    const V2 = '#b197fc', N1 = '#74c0fc', dim = 'rgba(38,34,46,.14)';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // zaman çizelgesi
+    const X = small ? [42, 114, 186, 258] : [90, 237, 384, 531], ty = small ? 336 : 342;
+    const NM = small ? ['anne karnı', 'doğum', 'ergenlik', 'döllenme'] : ['anne karnında', 'doğum', 'ergenlik · her ay', 'döllenme'];
+    line(ctx, X[0], ty, X[3], ty, dim, 3.5);
+    for (let i = 1; i < 4; i++) if (i <= step) line(ctx, X[i - 1], ty, X[i], ty, COL.ok, 3.5);
+    X.forEach((x, i) => {
+      const on = i === step;
+      dot(ctx, x, ty, on ? 12 : 9, on ? ACC : i < step ? COL.ok : '#fff');
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      label(ctx, NM[i], x, ty + 27, { size: small ? 8.5 : 11, w: on ? 900 : 800, color: on ? ACC_DK : COL.muted, align: 'center' });
+    });
+
+    const cx = small ? 150 : 310, cy = small ? 148 : 148, R0 = small ? 0.72 : 1;
+    const tag = (x, y, txt, hap) => {
+      label(ctx, txt, x, y, { size: fs, w: 900, color: INK, align: 'center' });
+      pn(ctx, x, y + (small ? 15 : 18), hap, { size: small ? 8.5 : 10, w });
+    };
+    const pil = (txt, bg) => pillIn(ctx, txt, cx, small ? 264 : 268, { bg, size: small ? 9 : 11, border: INK, w });
+
+    if (step === 0) {
+      const a = small ? [74, 162] : [170, 164], b = small ? [204, 156] : [362, 158];
+      cell(ctx, a[0], a[1], 24 * R0 * pop, V2);
+      cell(ctx, b[0], b[1], 46 * R0 * pop, V2);
+      arrow(ctx, a[0] + 28 * R0, a[1] - 2, b[0] - 52 * R0, b[1] + 2, EV.mitoz, 2.5);
+      pillIn(ctx, 'mitoz', (a[0] + b[0]) / 2 - (small ? 8 : 6), small ? 132 : 134, { bg: EV.mitoz, size: small ? 8.5 : 10.5, border: INK, w });
+      tag(a[0], a[1] - (small ? 52 : 62), 'oogonyum', false);
+      tag(b[0], b[1] - (small ? 68 : 84), 'primer oosit', false);
+      pil('❚❚ mayoz başladı → profaz I’de durdu', EV.mayoz);
+    } else if (step === 1) {
+      const r = 48 * R0 * pop;
+      cell(ctx, cx, cy + 8, r, V2);
+      face(ctx, cx, cy + 10, r * 0.65, 'sleep', st.t);
+      const bob = Math.sin(st.t * 2.5) * 3;
+      label(ctx, 'z', cx + r * 0.85, cy - r * 0.64 + bob, { size: small ? 12 : 16, w: 900, color: COL.muted });
+      label(ctx, 'z', cx + r * 1.15, cy - r * 1.0 + bob * 1.3, { size: small ? 9 : 12, w: 900, color: COL.muted });
+      tag(cx, cy - (small ? 62 : 78), 'primer oosit', false);
+      pil('doğumda stok hazır · profaz I’de bekliyor', COL.muted);
+    } else if (step === 2) {
+      const p1 = small ? [116, 164] : [256, 166], p2 = small ? [214, 146] : [396, 148];
+      cell(ctx, p1[0], p1[1], 44 * R0 * pop, N1);
+      cell(ctx, p2[0], p2[1], 16 * R0 * pop, N1);
+      tag(p1[0], p1[1] - (small ? 66 : 82), 'sekonder oosit', true);
+      tag(p2[0], p2[1] - (small ? 48 : 56), '1. kutup hücresi', true);
+      pil('❚❚ mayoz I bitti → metafaz II’de durdu', EV.mayoz);
+    } else if (spermOn) {
+      const zc = small ? [112, 162] : [274, 164], r = 46 * R0;
+      const u = ease(anim);
+      at(ctx, zc[0] + r * 0.96, zc[1] - r * 0.72, -0.68, R0 * 1.05, () => sperm(ctx, 11, N1, st.t, 0));
+      cell(ctx, zc[0], zc[1], r * pop, '#fff3bf');
+      dot(ctx, zc[0] - r * 0.14, zc[1] - r * 0.06, r * 0.24, '#ffc078'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+      dot(ctx, lerp(zc[0] + r * 0.62, zc[0] + r * 0.06, u), lerp(zc[1] - r * 0.24, zc[1] - r * 0.02, u), r * 0.18, N1); ctx.strokeStyle = INK; ctx.stroke();
+      ctx.globalAlpha = 0.34;
+      const k1 = small ? [208, 132] : [400, 126], k2 = small ? [218, 172] : [416, 172];
+      cell(ctx, k1[0], k1[1], 13 * R0, N1); cell(ctx, k2[0], k2[1], 12 * R0, N1);
+      ctx.globalAlpha = 1;
+      if (small) {
+        label(ctx, 'kutup hücreleri', 238, 204, { size: 8.5, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, 'eriyip yok olur', 238, 216, { size: 8.5, w: 800, color: COL.muted, align: 'center' });
+      } else {
+        label(ctx, 'kutup hücreleri eriyip yok olur', 442, 152, { size: 10.5, w: 800, color: COL.muted, align: 'left' });
+      }
+      tag(zc[0], zc[1] - (small ? 68 : 84), 'zigot', false);
+      pil('mayoz tamamlandı → tek yumurta → zigot ✓', COL.ok);
+    } else {
+      ctx.globalAlpha = lerp(1, 0.25, ease(anim));
+      cell(ctx, cx, cy + 8, 44 * R0, N1);
+      ctx.globalAlpha = 1;
+      mark(ctx, cx + (small ? 32 : 46), cy - (small ? 20 : 30), small ? 12 : 16, false, COL.bad);
+      tag(cx, cy - (small ? 62 : 78), 'sekonder oosit', true);
+      pil('sperm girmedi → mayoz tamamlanamaz ✗', COL.bad);
+    }
+    ctx.restore();
+  };
+});
+/* =====================================================================
+   Sahneler 04–07
+   ===================================================================== */
+
+/* ---- 04 · sperm ve oosit: yan yana ---- */
+scene('sc-yapi', st => {
+  const SPERM_P = [
+    { id: 'akrozom', ad: 'Akrozom', col: '#f59f00', txt: 'Başın ucundaki kesecik. Oositin dış tabakalarını eritecek hidrolitik enzimleri taşır.' },
+    { id: 'bas', ad: 'Baş (çekirdek)', col: '#4263eb', txt: 'n kromozomlu çekirdeği taşır. Döllenmede yumurtaya giren bölüm burasıdır.' },
+    { id: 'boyun', ad: 'Boyun (mitokondriler)', col: '#f76707', txt: 'Kuyruğun hareketi için enerji üreten bolca mitokondri buradadır. Yumurtaya girmez!' },
+    { id: 'kuyruk', ad: 'Kuyruk (kamçı)', col: '#1c7ed6', txt: 'Mikrotübüllerden oluşur. Spermin yüzerek Fallop tüpündeki yumurtaya ulaşmasını sağlar.' },
+  ];
+  const OOSIT_P = [
+    { id: 'korona', ad: 'Korona radiata', col: '#2f9e44', txt: 'En dıştaki folikül hücre tabakası. Sperm akrozom enzimleriyle önce burayı aşar.' },
+    { id: 'zona', ad: 'Zona pellucida', col: '#d6336c', txt: 'Glikoprotein tabaka. İlk sperm girdikten sonra sertleşip ikinci spermin girmesini engeller.' },
+    { id: 'zar', ad: 'Hücre zarı', col: '#6741d9', txt: 'Sperm başının tutunduğu ve kaynaştığı seçici zar.' },
+    { id: 'sitoplazma', ad: 'Sitoplazma', col: '#f08c00', txt: 'Embriyo için besin ve annenin mitokondrilerini taşır. Zar altında kesecikler vardır.' },
+    { id: 'cekirdek', ad: 'Çekirdek (n)', col: '#e8590c', txt: 'n kromozom taşır; sperm çekirdeğiyle birleştiğinde 2n zigot oluşur.' },
+  ];
+  let mode = 'sperm', idx = 0;
+  const list = () => (mode === 'sperm' ? SPERM_P : OOSIT_P);
+  const say = () => {
+    const p = list()[idx];
+    setFb(st, `Şu an: ${p.ad} (${idx + 1}/${list().length}) — çizimdeki diğer parçalara da tıklayabilirsin.`, '');
+  };
+  const setM = seg(st, 'hangsi', v => { mode = v; idx = 0; setM(mode); say(); });
+  $('[data-k=siradaki]', st.el).addEventListener('click', () => { idx = (idx + 1) % list().length; say(); });
+
+  const geom = small => (small
+    ? { scx: 150, scy: 122, sk: 0.72, ocx: 150, ocy: 126, rMem: 52, rZona: 63, rKor: 78, nx: 138, ny: 118, rNuc: 18 }
+    : { scx: 194, scy: 210, sk: 1.0, ocx: 192, ocy: 210, rMem: 74, rZona: 89, rKor: 110, nx: 175, ny: 198, rNuc: 25 });
+
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420), G = geom(p.small);
+    if (mode === 'sperm') {
+      const lx = (p.x - G.scx) / G.sk, ly = (p.y - G.scy) / G.sk;
+      if (Math.abs(ly) > 74) return;
+      if (lx < -96 && lx > -165) idx = 0;
+      else if (lx >= -96 && lx < -26) idx = 1;
+      else if (lx >= -26 && lx < 36) idx = 2;
+      else if (lx >= 36 && lx < 175) idx = 3;
+      else return;
+      say();
+    } else {
+      const dn = Math.hypot(p.x - G.nx, p.y - G.ny), d = Math.hypot(p.x - G.ocx, p.y - G.ocy);
+      if (dn <= G.rNuc + 4) idx = 4;
+      else if (d < G.rMem - 8) idx = 3;
+      else if (d <= G.rMem + 6) idx = 2;
+      else if (d <= G.rZona + 6) idx = 1;
+      else if (d <= G.rKor + 18) idx = 0;
+      else return;
+      say();
+    }
+  });
+  setM(mode); say();
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, G = geom(small), cur = list()[idx];
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    const drawCard = () => {
+      const cx = small ? 12 : 382, cy = small ? 248 : 42, cw = small ? 275 : 222, ch = small ? 140 : 334;
+      box(ctx, cx, cy, cw, ch, { bg: '#fbfaff', col: INK, lw: 2.2, r: 18 });
+      pillIn(ctx, `${idx + 1} / ${list().length}`, cx + 32, cy + 24, { bg: cur.col, size: small ? 9.5 : 10.5, border: INK, w });
+      label(ctx, mode === 'sperm' ? 'SPERM (n)' : 'OOSİT (n)', cx + cw - 14, cy + 28, { size: small ? 9 : 10.5, w: 900, color: COL.muted, align: 'right' });
+      label(ctx, cur.ad, cx + 14, cy + (small ? 56 : 68), { size: small ? 13 : 16, w: 900, color: INK });
+      wrapText(ctx, cur.txt, cx + 14, cy + (small ? 78 : 98), cw - 28, small ? 16 : 21, { size: small ? 10.5 : 12.5, w: 700, color: '#49445a' });
+      if (!small) {
+        label(ctx, 'Çizimdeki parçalara tıklayabilirsin', cx + cw / 2, cy + ch - 18, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      }
+    };
+
+    if (mode === 'sperm') {
+      at(ctx, G.scx, G.scy, 0, G.sk, () => {
+        const hi = id => cur.id === id;
+        // kuyruk (mikrotübül)
+        const tail = (lw, col) => {
+          ctx.beginPath(); ctx.moveTo(30, 0);
+          for (let k = 1; k <= 24; k++) {
+            const u = k / 24, x = 30 + u * 136, y = Math.sin(u * TAU * 1.5 - st.t * 7) * (5 + 14 * u);
+            ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+        };
+        if (hi('kuyruk')) tail(18, 'rgba(28,126,214,.28)');
+        tail(10, INK); tail(5.2, hi('kuyruk') ? '#339af0' : '#74c0fc');
+
+        // boyun (mitokondriler)
+        if (hi('boyun')) { rr(ctx, -32, -23, 66, 46, 18); ctx.fillStyle = 'rgba(247,103,7,.24)'; ctx.fill(); }
+        rr(ctx, -26, -16, 56, 32, 12); ctx.fillStyle = hi('boyun') ? '#ffa94d' : '#ffd8a8'; ctx.fill();
+        ctx.strokeStyle = hi('boyun') ? '#d9480f' : INK; ctx.lineWidth = hi('boyun') ? 3.2 : 2.5; ctx.stroke();
+        // mitokondri boncukları
+        for (let r2 = -1; r2 <= 1; r2 += 2) {
+          for (let c2 = 0; c2 < 3; c2++) {
+            ctx.beginPath(); ctx.ellipse(-13 + c2 * 14, r2 * 6.5, 5.2, 3.3, 0, 0, TAU);
+            ctx.fillStyle = hi('boyun') ? '#e8590c' : '#f76707'; ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+          }
+        }
+
+        // baş (çekirdek)
+        if (hi('bas')) { ctx.beginPath(); ctx.ellipse(-78, 0, 56, 39, 0, 0, TAU); ctx.fillStyle = 'rgba(66,99,235,.22)'; ctx.fill(); }
+        ctx.beginPath(); ctx.ellipse(-78, 0, 50, 33, 0, 0, TAU);
+        ctx.fillStyle = hi('bas') ? '#74c0fc' : '#a5d8ff'; ctx.fill();
+        ctx.strokeStyle = hi('bas') ? ACC_DK : INK; ctx.lineWidth = hi('bas') ? 3.2 : 2.6; ctx.stroke();
+
+        // akrozom (başın ucundaki kesecik)
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(-78, 0, 50, 33, 0, 0, TAU); ctx.clip();
+        ctx.beginPath(); ctx.ellipse(-116, 0, 30, 36, 0, 0, TAU);
+        ctx.fillStyle = hi('akrozom') ? '#ffd43b' : '#ffe066'; ctx.fill();
+        ctx.strokeStyle = hi('akrozom') ? '#e67700' : INK; ctx.lineWidth = hi('akrozom') ? 3.5 : 2.2; ctx.stroke();
+        for (const [ex, ey] of [[-114, -10], [-106, 2], [-116, 10], [-100, -14]]) dot(ctx, ex, ey, 2.6, '#e67700');
+        ctx.restore();
+        if (hi('akrozom')) {
+          ctx.beginPath(); ctx.ellipse(-108, 0, 26, 32, 0, Math.PI * 0.65, Math.PI * 1.35);
+          ctx.strokeStyle = '#f59f00'; ctx.lineWidth = 4; ctx.stroke();
+        }
+
+        // çekirdek
+        dot(ctx, -68, 0, 17, hi('bas') ? ACC : '#5c7cfa');
+        ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+        label(ctx, 'n', -68, 1, { size: 12, w: 900, color: '#fff', align: 'center', base: 'middle' });
+      });
+      // aktif parça etiketi tuval koordinatıyla (taşmasız ve hizalı)
+      const pts = { akrozom: [-112, -56, -112, -24], bas: [-68, 56, -68, 30], boyun: [2, -56, 2, -18], kuyruk: [106, 56, 106, 14] }[cur.id];
+      const lx1 = G.scx + pts[0] * G.sk, ly1 = G.scy + pts[1] * G.sk;
+      const lx2 = G.scx + pts[2] * G.sk, ly2 = G.scy + pts[3] * G.sk;
+      line(ctx, lx1, ly1, lx2, ly2, cur.col, 2.2);
+      dot(ctx, lx2, ly2, 4, cur.col);
+      pillIn(ctx, cur.ad, lx1, ly1 + (pts[1] < 0 ? -12 : 12), { bg: cur.col, size: small ? 9.5 : 11, border: INK, w: small ? w : 374 });
+    } else {
+      const hi = id => cur.id === id;
+      const { ocx, ocy, rMem, rZona, rKor, nx, ny, rNuc } = G;
+
+      // korona radiata (dış folikül hücreleri halkası)
+      const N = 14;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * TAU + st.t * 0.08, x = ocx + Math.cos(a) * rKor, y = ocy + Math.sin(a) * rKor, rc = small ? 11.5 : 16;
+        dot(ctx, x, y, rc, hi('korona') ? '#8ce99a' : '#d3f9d8');
+        ctx.strokeStyle = hi('korona') ? '#2b8a3e' : INK; ctx.lineWidth = hi('korona') ? 2.6 : 1.7; ctx.stroke();
+        dot(ctx, x, y, rc * 0.28, 'rgba(43,138,62,.35)');
+      }
+
+      // zona pellucida
+      dot(ctx, ocx, ocy, rZona, hi('zona') ? '#faa2c1' : '#ffdeeb');
+      ctx.strokeStyle = hi('zona') ? '#c2255c' : INK; ctx.lineWidth = hi('zona') ? 3.5 : 2.2; ctx.stroke();
+
+      // hücre zarı + sitoplazma
+      dot(ctx, ocx, ocy, rMem, hi('sitoplazma') ? '#ffe066' : '#fff3bf');
+      ctx.strokeStyle = hi('zar') ? '#6741d9' : INK; ctx.lineWidth = hi('zar') ? 5 : 2.6; ctx.stroke();
+      if (hi('zar')) { ctx.strokeStyle = 'rgba(103,65,217,.3)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(ocx, ocy, rMem, 0, TAU); ctx.stroke(); }
+
+      // zar altı kesecikler + annenin mitokondrileri
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU, r = rMem - (small ? 7 : 10);
+        dot(ctx, ocx + Math.cos(a) * r, ocy + Math.sin(a) * r, small ? 2.3 : 3.2, '#f08c00');
+      }
+      for (const [ux, uy] of [[0.38, 0.28], [0.42, -0.26], [-0.46, 0.34], [0.06, 0.46]]) {
+        ctx.beginPath(); ctx.ellipse(ocx + ux * rMem, ocy + uy * rMem, small ? 4.5 : 6.5, small ? 2.6 : 3.8, ux, 0, TAU);
+        ctx.fillStyle = hi('sitoplazma') ? '#e8590c' : '#ffa94d'; ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // çekirdek
+      dot(ctx, nx, ny, rNuc, hi('cekirdek') ? '#ff922b' : '#ffc078');
+      ctx.strokeStyle = hi('cekirdek') ? '#d9480f' : INK; ctx.lineWidth = hi('cekirdek') ? 3.2 : 2; ctx.stroke();
+      label(ctx, 'n', nx, ny + 1, { size: small ? 10.5 : 13, w: 900, color: INK, align: 'center', base: 'middle' });
+
+      // aktif katman etiketi
+      const target = {
+        korona: [ocx + rKor * 0.72, ocy - rKor * 0.72],
+        zona: [ocx + (rMem + rZona) * 0.36, ocy - (rMem + rZona) * 0.36],
+        zar: [ocx + rMem * 0.72, ocy + rMem * 0.7],
+        sitoplazma: [ocx + rMem * 0.35, ocy + rMem * 0.32],
+        cekirdek: [nx, ny],
+      }[cur.id];
+      const py = small ? 20 : 32;
+      line(ctx, target[0], target[1], ocx, py + 10, cur.col, 2);
+      dot(ctx, target[0], target[1], 4, cur.col);
+      pillIn(ctx, cur.ad, ocx, py, { bg: cur.col, size: small ? 9.5 : 11, border: INK, w });
+    }
+    drawCard();
+    ctx.restore();
+  };
+});
+
+/* ---- 05 · döllenme: adım adım ---- */
+scene('sc-dollenme', st => {
+  let step = 0, anim = 1;
+  const STEPS = [
+    { ad: 'Spermler ulaştı', fb: '1/5 · Fallop tüpünde bekleyen oosite çok sayıda sperm ulaşır.' },
+    { ad: 'Akrozom tepkimesi', fb: '2/5 · İlk ulaşan spermin akrozomu açılır; hidrolitik enzimler dış hücreleri ve zona pellucidayı deler.' },
+    { ad: 'Çekirdek girer', fb: '3/5 · Spermin yalnızca çekirdeği içeri girer; boynundaki mitokondriler ve kuyruk dışarıda kalır.' },
+    { ad: 'Zona pellucida reaksiyonu', fb: '4/5 · Zar altındaki kesecikler dışarı boşalır, zona pellucida sertleşir. Diğer spermler içeri giremez!' },
+    { ad: 'Mayoz biter → zigot', fb: '5/5 · Oosit mayozunu tamamlar; iki çekirdek (n + n) birleşir ve 2n zigot oluşur!', good: true },
+  ];
+  const go = s => {
+    step = s; anim = 0;
+    if (step === 4) { const sm = st.g && st.g.w < 440; confetti(st, sm ? 106 : 240, sm ? 168 : 184, 24); }
+    setFb(st, STEPS[step].fb, STEPS[step].good ? 'good' : '');
+  };
+  $('[data-k=ileri]', st.el).addEventListener('click', () => go((step + 1) % 5));
+  $('[data-k=baslan]', st.el).addEventListener('click', () => go(0));
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 400, 420);
+    const ty = p.small ? 364 : 374, X = p.small ? [40, 95, 150, 205, 260] : [130, 220, 310, 400, 490];
+    X.forEach((x, i) => { if (Math.hypot(p.x - x, p.y - ty) < 22) go(i); });
+  });
+  go(0);
+  st.update = dt => { anim = Math.min(1, anim + dt / 0.85); stepConf(st, dt); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B, u = ease(anim);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // Fallop tüpü duvarları
+    const topY = small ? 36 : 44, botY = small ? 302 : 322;
+    ctx.fillStyle = '#fff5f7';
+    ctx.fillRect(0, topY, w, botY - topY);
+    for (const wy of [topY, botY]) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 20) {
+        const y = wy + Math.sin(x * 0.045 + wy) * 4;
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = '#f783ac'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    label(ctx, 'FALLOP TÜPÜ', small ? 12 : 20, topY - 12, { size: small ? 9 : 11, w: 900, color: '#c2255c' });
+
+    const ox = small ? 106 : 238, oy = small ? 168 : 184;
+    const rMem = small ? 42 : 62, rZona = small ? 51 : 75, rKor = small ? 63 : 92;
+    const locked = step >= 3;
+
+    // korona radiata (adım >=1'de sağda delik açılır)
+    const N = 14;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU;
+      if (step >= 1 && Math.abs(Math.sin(a)) < 0.25 && Math.cos(a) > 0.8) continue;
+      const x = ox + Math.cos(a) * rKor, y = oy + Math.sin(a) * rKor, rc = small ? 9.5 : 13.5;
+      dot(ctx, x, y, rc, '#d3f9d8'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+
+    // zona pellucida (adım >=3'te kalın kilit halkası!)
+    dot(ctx, ox, oy, rZona, locked ? '#faa2c1' : '#ffdeeb');
+    ctx.strokeStyle = locked ? '#c2255c' : INK; ctx.lineWidth = locked ? 4.2 : 2; ctx.stroke();
+    if (step === 3) {
+      const pulse = 1 + Math.sin(st.t * 6) * 0.03;
+      ctx.strokeStyle = 'rgba(214,51,108,.45)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(ox, oy, (rZona + 5) * pulse, 0, TAU); ctx.stroke();
+    }
+
+    // sitoplazma + hücre zarı
+    dot(ctx, ox, oy, rMem, step === 4 ? '#fff3bf' : '#fff9db');
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+
+    // zar altı kesecikler (adım 3'te dışa patlar)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      const rr2 = step < 3 ? rMem - (small ? 6 : 9) : step === 3 ? lerp(rMem - 8, rZona - 3, u) : rZona - 3;
+      ctx.globalAlpha = step === 4 ? 0.35 : 1;
+      dot(ctx, ox + Math.cos(a) * rr2, oy + Math.sin(a) * rr2, small ? 2.2 : 3, '#d6336c');
+      ctx.globalAlpha = 1;
+    }
+
+    // yumurta çekirdeği (+ zigot birleşmesi)
+    const eggNx = ox - rMem * 0.22, eggNy = oy - rMem * 0.08, nr = small ? 13 : 19;
+    if (step < 4) {
+      dot(ctx, eggNx, eggNy, nr, '#ffc078'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+      label(ctx, 'n', eggNx, eggNy + 1, { size: small ? 9 : 11, w: 900, color: INK, align: 'center', base: 'middle' });
+    } else {
+      const mx = lerp(eggNx, ox, u), spx = lerp(ox + rMem * 0.38, ox, u);
+      if (u < 0.75) {
+        dot(ctx, mx, oy, nr, '#ffc078'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+        dot(ctx, spx, oy, nr * 0.85, '#74c0fc'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+      } else {
+        const s = back((u - 0.75) / 0.25);
+        dot(ctx, ox, oy, nr * 1.28 * s, '#b197fc'); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+        label(ctx, '2n', ox, oy + 1, { size: small ? 10 : 13, w: 900, color: '#fff', align: 'center', base: 'middle' });
+      }
+      // 2. kutup hücresi kenarda
+      ctx.globalAlpha = 0.45;
+      cell(ctx, ox - rMem * 0.85, oy - rMem * 0.95, small ? 7 : 10, '#74c0fc');
+      ctx.globalAlpha = 1;
+    }
+
+    // kazanan sperm (y = oy, sağdan sola!)
+    const spS = small ? 8.5 : 12;
+    const tagX = small ? 196 : 458, tagTop = topY + (small ? 22 : 26), tagBot = botY - (small ? 22 : 24);
+    if (step === 0) {
+      const sx = lerp(w - 46, ox + rKor + 30, u);
+      at(ctx, sx, oy, 0, 1, () => sperm(ctx, spS, '#339af0', st.t, 0));
+    } else if (step === 1) {
+      const sx = lerp(ox + rKor + 24, ox + rZona + 2, u);
+      at(ctx, sx, oy, 0, 1, () => sperm(ctx, spS, '#339af0', st.t, 0));
+      // akrozom enzim kıvılcımları
+      for (let k = 0; k < 7; k++) {
+        const ang = -0.7 + (k / 6) * 1.4, dist = (8 + (st.t * 28 + k * 7) % 18);
+        dot(ctx, sx - spS - Math.cos(ang) * dist, oy + Math.sin(ang) * dist, small ? 2.2 : 3.2, '#f59f00');
+      }
+      pillIn(ctx, 'enzimler dış tabakayı deler', tagX, tagTop, { bg: '#f59f00', size: small ? 8.5 : 10.5, border: INK, w });
+    } else if (step >= 2) {
+      // dışarıda kalan boyun/kuyruk
+      ctx.globalAlpha = step === 2 ? lerp(0.85, 0.38, u) : 0.25;
+      at(ctx, ox + rZona + 12, oy, 0, 0.92, () => sperm(ctx, spS, '#adb5bd', st.t * 0.2, 0));
+      ctx.globalAlpha = 1;
+      if (step === 2) {
+        const nx2 = lerp(ox + rMem - 4, ox + rMem * 0.36, u);
+        dot(ctx, nx2, oy, small ? 9 : 13, '#4dabf7'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+        label(ctx, 'n', nx2, oy + 1, { size: small ? 8.5 : 10, w: 900, color: '#fff', align: 'center', base: 'middle' });
+        pillIn(ctx, 'kuyruk + mitokondri dışarıda', tagX, tagBot, { bg: '#f76707', size: small ? 8.5 : 10.5, border: INK, w });
+      } else if (step === 3) {
+        dot(ctx, ox + rMem * 0.36, oy, small ? 9 : 13, '#4dabf7'); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+        label(ctx, 'n', ox + rMem * 0.36, oy + 1, { size: small ? 8.5 : 10, w: 900, color: '#fff', align: 'center', base: 'middle' });
+        pillIn(ctx, 'KİLİT: ikinci sperm giremez!', tagX, tagTop, { bg: '#d6336c', size: small ? 8.5 : 11, border: INK, w });
+      } else {
+        pillIn(ctx, 'zigot (2n) oluştu ✓', tagX, tagTop, { bg: COL.ok, size: small ? 9 : 11, border: INK, w });
+      }
+    }
+
+    // diğer spermler (adım 3'te çarpıp geri seker!)
+    const rivals = small
+      ? [[-46, 0.16], [-18, 0.06], [28, -0.08], [62, -0.18]]
+      : [[-58, 0.16], [-22, 0.06], [30, -0.08], [72, -0.18]];
+    rivals.forEach(([dy, rot], j) => {
+      const baseX = ox + rKor + (small ? 36 : 86) + (j % 2) * (small ? 18 : 34);
+      const bounce = locked ? lerp(0, small ? 28 : 54, step === 3 ? u : 1) : Math.sin(st.t * 2.4 + j) * 6;
+      const rx = Math.min(w - (small ? 26 : 42), baseX + bounce);
+      const ry = oy + dy;
+      ctx.globalAlpha = locked ? 0.55 : 0.92;
+      at(ctx, rx, ry, rot, 0.88, () => sperm(ctx, spS * 0.9, '#74c0fc', st.t, j + 1));
+      ctx.globalAlpha = 1;
+      if (locked) mark(ctx, rx - spS * 1.4, ry, small ? 8 : 11, false, COL.bad);
+    });
+
+    // alt adım çubuğu
+    const ty = small ? 360 : 374, X = small ? [36, 93, 150, 207, 264] : [130, 220, 310, 400, 490];
+    line(ctx, X[0], ty, X[4], ty, 'rgba(38,34,46,.15)', 3);
+    for (let i = 1; i <= step; i++) line(ctx, X[i - 1], ty, X[i], ty, ACC, 3);
+    X.forEach((x, i) => {
+      const on = i === step;
+      dot(ctx, x, ty, on ? 12 : 9, on ? ACC : i < step ? COL.ok : '#fff');
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      label(ctx, String(i + 1), x, ty + 1, { size: on ? 11 : 9.5, w: 900, color: on || i < step ? '#fff' : INK, align: 'center', base: 'middle' });
+    });
+    label(ctx, STEPS[step].ad, w / 2, ty - 22, { size: small ? 10 : 12, w: 900, color: ACC_DK, align: 'center' });
+    if (st.conf && st.conf.length) drawConf(ctx, st);
+    ctx.restore();
+  };
+});
+
+/* ---- 06 · ikizler: tek yumurta mı, çift yumurta mı? ---- */
+scene('sc-ikiz', st => {
+  let tur = 'tek', prog = 0;
+  const say = () => setFb(st, tur === 'tek'
+    ? 'Tek yumurta ikizi: 1 yumurta + 1 sperm → 1 zigot → mitozda hücreler iki gruba ayrılır → aynı genli iki bebek!'
+    : 'Çift yumurta ikizi: aynı ay 2 farklı yumurta + 2 farklı sperm → 2 zigot → farklı genli iki kardeş!', 'good');
+  const setT = seg(st, 'tur', v => { tur = v; prog = 0; setT(tur); say(); });
+  $('[data-k=basla]', st.el).addEventListener('click', () => { prog = 0; });
+  setT(tur); say();
+  st.update = dt => { prog = Math.min(6.4, prog + dt); };
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p1 = ease(clamp(prog / 1.4, 0, 1));
+    const p2 = ease(clamp((prog - 1.4) / 1.5, 0, 1));
+    const p3 = ease(clamp((prog - 2.9) / 1.6, 0, 1));
+    const p4 = ease(clamp((prog - 4.5) / 1.4, 0, 1));
+    const G_SAME = [0, 1, 2], G_A = [0, 0, 2], G_B = [2, 2, 0];
+
+    const eggSperm = (x, y, u, col, r) => {
+      at(ctx, x, y, 0, 1, () => yumurta(ctx, r, { t: st.t }));
+      const sx = lerp(x + r * 2.1, x + r * 0.72, u);
+      if (u < 0.95) at(ctx, sx, y, 0, 1, () => sperm(ctx, r * 0.44, col, st.t, 0));
+    };
+    const cluster = (x, y, r, col) => {
+      const off = [[-0.48, -0.35], [0.48, -0.35], [-0.48, 0.38], [0.48, 0.38]];
+      off.forEach(([ox, oy]) => cell(ctx, x + ox * r, y + oy * r, r * 0.54, col));
+    };
+
+    if (!small) {
+      const X = [86, 224, 366, 524];
+      const hdrs = ['1. döllenme', '2. zigot (2n)', '3. mitoz', '4. ikizler'];
+      hdrs.forEach((t2, i) => label(ctx, t2, X[i], 30, { size: 11, w: 900, color: COL.muted, align: 'center' }));
+
+      if (tur === 'tek') {
+        eggSperm(X[0], 200, p1, '#339af0', 25);
+        label(ctx, '1 yumurta + 1 sperm', X[0], 252, { size: 10.5, w: 800, color: INK, align: 'center' });
+
+        if (p2 > 0.02) {
+          arrow(ctx, X[0] + 40, 200, X[1] - 34, 200, EV.dollenme, 2.5);
+          cell(ctx, X[1], 200, 28 * back(p2), '#fff3bf');
+          pn(ctx, X[1], 244, false, { size: 10, w });
+          label(ctx, 'tek zigot', X[1], 158, { size: 11, w: 900, color: INK, align: 'center' });
+        }
+        if (p3 > 0.02) {
+          arrow(ctx, X[1] + 34, 200, X[2] - 42, 200, EV.mitoz, 2.5);
+          pillIn(ctx, 'mitoz', (X[1] + X[2]) / 2, 178, { bg: EV.mitoz, size: 9.5, border: INK, w });
+          const dy = lerp(18, 86, p3);
+          cluster(X[2], 200 - dy, 20, '#b2f2bb');
+          cluster(X[2], 200 + dy, 20, '#b2f2bb');
+          if (p3 > 0.4) {
+            ctx.save(); ctx.setLineDash([4, 4]);
+            line(ctx, X[2], 200 - dy + 24, X[2], 200 + dy - 24, EV.mayoz, 2.2);
+            ctx.restore();
+            pillIn(ctx, 'hücreler ayrılır!', X[2], 200, { bg: EV.mayoz, size: 9.5, border: INK, w });
+          }
+        }
+        if (p4 > 0.02) {
+          arrow(ctx, X[2] + 36, 114, X[3] - 40, 114, EV.mitoz, 2.5);
+          arrow(ctx, X[2] + 36, 286, X[3] - 40, 286, EV.mitoz, 2.5);
+          const s = back(p4);
+          at(ctx, X[3], 114, 0, s, () => kid(ctx, 0, 0, 32, G_SAME, st.t, { bg: '#b197fc', ph: 0 }));
+          at(ctx, X[3], 286, 0, s, () => kid(ctx, 0, 0, 32, G_SAME, st.t, { bg: '#b197fc', ph: 0.4 }));
+          pillIn(ctx, 'aynı genler ✓', X[3], 200, { bg: COL.ok, size: 11, border: INK, w });
+        }
+      } else {
+        const Y = [118, 282];
+        eggSperm(X[0], Y[0], p1, '#339af0', 22);
+        eggSperm(X[0], Y[1], p1, '#f76707', 22);
+        label(ctx, '2 yumurta + 2 sperm', X[0], 202, { size: 10.5, w: 800, color: INK, align: 'center' });
+
+        if (p2 > 0.02) {
+          Y.forEach((y, j) => {
+            arrow(ctx, X[0] + 36, y, X[1] - 32, y, EV.dollenme, 2.4);
+            cell(ctx, X[1], y, 25 * back(p2), j ? '#ffe8cc' : '#d0ebff');
+            pn(ctx, X[1], y + 38, false, { size: 9.5, w });
+          });
+          label(ctx, '2 ayrı zigot', X[1], 202, { size: 10.5, w: 900, color: INK, align: 'center' });
+        }
+        if (p3 > 0.02) {
+          Y.forEach((y, j) => {
+            arrow(ctx, X[1] + 32, y, X[2] - 36, y, EV.mitoz, 2.4);
+            cluster(X[2], y, 20 * back(p3), j ? '#ffd8a8' : '#a5d8ff');
+          });
+          pillIn(ctx, 'mitoz', (X[1] + X[2]) / 2, 200, { bg: EV.mitoz, size: 9.5, border: INK, w });
+        }
+        if (p4 > 0.02) {
+          const s = back(p4);
+          arrow(ctx, X[2] + 36, Y[0], X[3] - 40, Y[0], EV.mitoz, 2.4);
+          arrow(ctx, X[2] + 36, Y[1], X[3] - 40, Y[1], EV.mitoz, 2.4);
+          at(ctx, X[3], Y[0], 0, s, () => kid(ctx, 0, 0, 32, G_A, st.t, { bg: '#74c0fc', ph: 0 }));
+          at(ctx, X[3], Y[1], 0, s, () => kid(ctx, 0, 0, 32, G_B, st.t, { bg: '#ffa94d', ph: 1.3 }));
+          pillIn(ctx, 'farklı genler', X[3], 200, { bg: ACC, size: 11, border: INK, w });
+        }
+      }
+    } else {
+      const Y = [54, 140, 228, 322];
+      if (tur === 'tek') {
+        eggSperm(150, Y[0], p1, '#339af0', 18);
+        label(ctx, '1 yumurta + 1 sperm', 150, Y[0] - 28, { size: 9.5, w: 900, color: COL.muted, align: 'center' });
+        if (p2 > 0.02) {
+          arrow(ctx, 150, Y[0] + 22, 150, Y[1] - 24, EV.dollenme, 2.3);
+          cell(ctx, 150, Y[1], 20 * back(p2), '#fff3bf');
+          pn(ctx, 198, Y[1], false, { size: 9, w });
+        }
+        if (p3 > 0.02) {
+          arrow(ctx, 150, Y[1] + 24, 150, Y[2] - 28, EV.mitoz, 2.3);
+          const dx = lerp(16, 62, p3);
+          cluster(150 - dx, Y[2], 15, '#b2f2bb');
+          cluster(150 + dx, Y[2], 15, '#b2f2bb');
+          if (p3 > 0.45) pillIn(ctx, 'ayrılır', 150, Y[2], { bg: EV.mayoz, size: 8.5, border: INK, w });
+        }
+        if (p4 > 0.02) {
+          arrow(ctx, 88, Y[2] + 22, 88, Y[3] - 28, EV.mitoz, 2.3);
+          arrow(ctx, 212, Y[2] + 22, 212, Y[3] - 28, EV.mitoz, 2.3);
+          const s = back(p4);
+          at(ctx, 88, Y[3], 0, s, () => kid(ctx, 0, 0, 24, G_SAME, st.t, { bg: '#b197fc', ph: 0 }));
+          at(ctx, 212, Y[3], 0, s, () => kid(ctx, 0, 0, 24, G_SAME, st.t, { bg: '#b197fc', ph: 0.4 }));
+          pillIn(ctx, 'aynı genler ✓', 150, 376, { bg: COL.ok, size: 10, border: INK, w });
+        }
+      } else {
+        const XS = [84, 215];
+        label(ctx, '2 yumurta + 2 sperm', 150, 22, { size: 9.5, w: 900, color: COL.muted, align: 'center' });
+        eggSperm(XS[0], Y[0], p1, '#339af0', 16);
+        eggSperm(XS[1], Y[0], p1, '#f76707', 16);
+        if (p2 > 0.02) {
+          XS.forEach((x, j) => {
+            arrow(ctx, x, Y[0] + 20, x, Y[1] - 22, EV.dollenme, 2.2);
+            cell(ctx, x, Y[1], 19 * back(p2), j ? '#ffe8cc' : '#d0ebff');
+          });
+          pn(ctx, 150, Y[1], false, { size: 9, w });
+        }
+        if (p3 > 0.02) {
+          XS.forEach((x, j) => {
+            arrow(ctx, x, Y[1] + 22, x, Y[2] - 22, EV.mitoz, 2.2);
+            cluster(x, Y[2], 15 * back(p3), j ? '#ffd8a8' : '#a5d8ff');
+          });
+        }
+        if (p4 > 0.02) {
+          const s = back(p4);
+          XS.forEach(x => arrow(ctx, x, Y[2] + 22, x, Y[3] - 28, EV.mitoz, 2.2));
+          at(ctx, XS[0], Y[3], 0, s, () => kid(ctx, 0, 0, 24, G_A, st.t, { bg: '#74c0fc', ph: 0 }));
+          at(ctx, XS[1], Y[3], 0, s, () => kid(ctx, 0, 0, 24, G_B, st.t, { bg: '#ffa94d', ph: 1.3 }));
+          pillIn(ctx, 'farklı genler', 150, 376, { bg: ACC, size: 10, border: INK, w });
+        }
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 07 · hermafrodit: iki organ, ama kendini döllemez ---- */
+scene('sc-hermafrodit', st => {
+  const FLW = [
+    { id: 'disi', ad: 'Dişi organ (pistil)', col: '#2f9e44', txt: 'Tepecik, borucuk ve yumurtalıktan oluşur. Yumurta hücresi yumurtalık içindedir.' },
+    { id: 'erkek', ad: 'Erkek organ (stamen)', col: '#f59f00', txt: 'Sapçık ve başçıktan oluşur. Polenler (erkek üreme hücreleri) başçıkta üretilir.' },
+    { id: 'tac', ad: 'Taç yaprak (petal)', col: '#e64980', txt: 'Renkli ve gösterişli yapraklar. Tozlaşmayı sağlayan böcekleri çeker.' },
+    { id: 'canak', ad: 'Çanak yaprak (sepal)', col: '#0ca678', txt: 'Tomurcuk halindeki çiçeği dış etkilerden koruyan yeşil yapraklar.' },
+  ];
+  let gor = 'cicek', mod = 'tek', fIdx = 0;
+  const hCtl = $('[data-hg]', st.el);
+  const say = () => {
+    if (gor === 'cicek') {
+      const p = FLW[fIdx];
+      setFb(st, `Tam çiçek — ${p.ad} (${fIdx + 1}/4). Çiçeğin başka bir parçasına tıkla.`, '');
+    } else {
+      setFb(st, mod === 'tek'
+        ? 'Toprak solucanı hem ♂ hem ♀ organ taşır, ama kendini dölleyemez! Çeşitlilik için başka bir solucan şart.'
+        : 'İki solucan karşılıklı sperm aktarır: her ikisi de döllenir ve genetik çeşitlilik artar ✓', mod === 'cift' ? 'good' : 'bad');
+    }
+  };
+  const setG = seg(st, 'gor', v => { gor = v; hCtl.hidden = gor !== 'solucan'; setG(gor); say(); });
+  const setM = seg(st, 'mod', v => { mod = v; setM(mod); say(); });
+
+  const fGeom = small => (small ? { cx: 150, cy: 132, sc: 0.72 } : { cx: 196, cy: 224, sc: 1.0 });
+  onClick(st, (cx, cy) => {
+    if (gor !== 'cicek') return;
+    const p = toLay(st, cx, cy, 400, 420), G = fGeom(p.small);
+    const lx = (p.x - G.cx) / G.sc, ly = (p.y - G.cy) / G.sc;
+    if (Math.abs(lx) < 26 && ly > -82 && ly < 42) fIdx = 0;          // dişi organ (merkez)
+    else if (Math.abs(lx) < 76 && ly > -98 && ly < 16) fIdx = 1;     // erkek organlar
+    else if (ly > 24 && ly < 78 && Math.abs(lx) < 88) fIdx = 3;      // çanak yaprak
+    else if (Math.hypot(lx, ly + 22) < 126) fIdx = 2;                // taç yaprak
+    else fIdx = (fIdx + 1) % FLW.length;
+    say();
+  });
+  setG(gor); setM(mod); hCtl.hidden = true; say();
+
+  function worm(ctx, x, y, len, col, t, ph, flip = false, badgeDir = -1) {
+    ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+    const segs = 12, r = 17;
+    for (let i = segs - 1; i >= 0; i--) {
+      const u = i / (segs - 1), sx = lerp(-len / 2, len / 2, u);
+      const sy = Math.sin(u * 3.8 + t * 2.6 + ph) * 6;
+      const isClit = i >= 3 && i <= 5;
+      dot(ctx, sx, sy, isClit ? r * 1.12 : r, isClit ? '#ffd8a8' : col);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    }
+    const hy = Math.sin(t * 2.6 + ph) * 6;
+    face(ctx, -len / 2 - 2, hy, 18, 'happy', t, ph);
+    ctx.restore();
+    // ♂ ve ♀ işaretleri aynalanmadan, dik biçimde gövdenin üstüne ya da altına
+    const sg = flip ? -1 : 1, by = y + badgeDir * 30;
+    pill(ctx, '♂', x - sg * len * 0.16, by, { bg: '#1c7ed6', size: 10.5, border: INK });
+    pill(ctx, '♀', x + sg * len * 0.16, by, { bg: '#d6336c', size: 10.5, border: INK });
+  }
+
+  st.draw = g => {
+    const B = begin(st, g, 400, 420), { ctx, w, h, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    if (gor === 'cicek') {
+      const G = fGeom(small), cur = FLW[fIdx], hi = id => cur.id === id;
+      at(ctx, G.cx, G.cy, 0, G.sc, () => {
+        // sap
+        line(ctx, 0, 44, 0, 148, '#2f9e44', 10); line(ctx, 0, 44, 0, 148, INK, 2);
+
+        // taç yapraklar (petals)
+        for (const [ang, rx, ry] of [[-0.95, 34, 62], [-0.42, 34, 68], [0.42, 34, 68], [0.95, 34, 62]]) {
+          ctx.save(); ctx.translate(0, 12); ctx.rotate(ang);
+          ctx.beginPath(); ctx.ellipse(0, -64, rx, ry, 0, 0, TAU);
+          ctx.fillStyle = hi('tac') ? '#f783ac' : '#fcc2d7'; ctx.fill();
+          ctx.strokeStyle = hi('tac') ? '#c2255c' : INK; ctx.lineWidth = hi('tac') ? 3.5 : 2.2; ctx.stroke();
+          ctx.restore();
+        }
+
+        // çanak yapraklar (sepals)
+        for (const sg of [-1, 1]) {
+          ctx.save(); ctx.translate(sg * 10, 38); ctx.rotate(sg * 0.92);
+          ctx.beginPath(); ctx.ellipse(0, -30, 16, 42, 0, 0, TAU);
+          ctx.fillStyle = hi('canak') ? '#38d9a9' : '#96f2d7'; ctx.fill();
+          ctx.strokeStyle = hi('canak') ? '#099268' : INK; ctx.lineWidth = hi('canak') ? 3.5 : 2.2; ctx.stroke();
+          ctx.restore();
+        }
+
+        // erkek organlar (stamen)
+        for (const [sx, sy, rot] of [[-54, -74, -0.35], [-34, -84, -0.18], [34, -84, 0.18], [54, -74, 0.35]]) {
+          ctx.beginPath(); ctx.moveTo(sx * 0.25, 22); ctx.quadraticCurveTo(sx * 0.95, -24, sx, sy);
+          ctx.strokeStyle = hi('erkek') ? '#e67700' : INK; ctx.lineWidth = hi('erkek') ? 4.2 : 2.8; ctx.stroke();
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot);
+          ctx.beginPath(); ctx.ellipse(0, 0, 12, 7.5, 0, 0, TAU);
+          ctx.fillStyle = hi('erkek') ? '#ffd43b' : '#ffe066'; ctx.fill();
+          ctx.strokeStyle = hi('erkek') ? '#e67700' : INK; ctx.lineWidth = hi('erkek') ? 3 : 2; ctx.stroke();
+          ctx.restore();
+          // hafif uçuşan polen taneleri
+          const py = sy - 10 - ((st.t * 14 + Math.abs(sx)) % 18);
+          dot(ctx, sx + Math.sin(st.t * 3 + sx) * 4, py, 2.3, '#f59f00');
+        }
+
+        // dişi organ (pistil: yumurtalık + borucuk + tepecik)
+        ctx.beginPath();
+        ctx.moveTo(-14, -72); ctx.quadraticCurveTo(-7, -30, -22, 8);
+        ctx.arc(0, 14, 24, Math.PI * 1.05, -0.05, true);
+        ctx.quadraticCurveTo(7, -30, 14, -72); ctx.closePath();
+        ctx.fillStyle = hi('disi') ? '#69db7c' : '#b2f2bb'; ctx.fill();
+        ctx.strokeStyle = hi('disi') ? '#2b8a3e' : INK; ctx.lineWidth = hi('disi') ? 3.5 : 2.4; ctx.stroke();
+        // tepecik
+        ctx.beginPath(); ctx.ellipse(0, -74, 16, 8, 0, 0, TAU);
+        ctx.fillStyle = hi('disi') ? '#40c057' : '#8ce99a'; ctx.fill();
+        ctx.strokeStyle = hi('disi') ? '#2b8a3e' : INK; ctx.lineWidth = 2.2; ctx.stroke();
+        // yumurtalık içindeki tohum taslakları
+        for (const [ox, oy] of [[-7, 10], [7, 10], [-7, 23], [7, 23]]) {
+          dot(ctx, ox, oy, 4.5, '#fff3bf'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+      });
+
+      // bilgi kartı
+      const cx = small ? 12 : 382, cy = small ? 256 : 44, cw = small ? 275 : 222, ch = small ? 132 : 332;
+      box(ctx, cx, cy, cw, ch, { bg: '#fbfaff', col: INK, lw: 2.2, r: 18 });
+      pillIn(ctx, `${fIdx + 1} / 4`, cx + 30, cy + 24, { bg: cur.col, size: small ? 9.5 : 10.5, border: INK, w });
+      label(ctx, 'TAM ÇİÇEK', cx + cw - 14, cy + 28, { size: small ? 9 : 10.5, w: 900, color: COL.muted, align: 'right' });
+      label(ctx, cur.ad, cx + 14, cy + (small ? 54 : 68), { size: small ? 12.5 : 15.5, w: 900, color: INK });
+      wrapText(ctx, cur.txt, cx + 14, cy + (small ? 76 : 96), cw - 28, small ? 16 : 21, { size: small ? 10.5 : 12.5, w: 700, color: '#49445a' });
+      if (!small) {
+        wrapText(ctx, 'Aynı çiçekte iki organ var, ama bitkilerin çoğu kendini döllemeyi önler.', cx + 14, cy + ch - 56, cw - 28, 17, { size: 11, w: 800, color: ACC_DK });
+      }
+    } else if (mod === 'tek') {
+      const cx = w / 2, cy = small ? 196 : 210, len = small ? 170 : 250;
+      worm(ctx, cx, cy, len, '#ff8787', st.t, 0, false);
+
+      // engellenmiş kendini dölleme yayı
+      ctx.save(); ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = COL.bad; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx + 6, cy - 32, small ? 42 : 56, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.restore();
+      const bx = cx + 6, by = cy - (small ? 74 : 88);
+      dot(ctx, bx, by, small ? 15 : 19, '#fff'); ctx.strokeStyle = COL.bad; ctx.lineWidth = 3; ctx.stroke();
+      mark(ctx, bx, by, small ? 14 : 18, false, COL.bad);
+
+      pillIn(ctx, 'kendini dölleyemez ✗', cx, small ? 314 : 330, { bg: COL.bad, size: small ? 10.5 : 12, border: INK, w });
+      label(ctx, 'çeşitlilik için başka bir birey gerekir', cx, small ? 348 : 366, { size: small ? 10 : 12, w: 800, color: COL.muted, align: 'center' });
+    } else {
+      const cx = w / 2, y1 = small ? 112 : 114, y2 = small ? 248 : 254, len = small ? 174 : 260;
+      worm(ctx, cx, y1, len, '#ff8787', st.t, 0, false, -1);
+      worm(ctx, cx, y2, len, '#ffa94d', st.t, 1.8, true, 1);
+
+      // karşılıklı sperm aktarımı okları
+      const xL = cx - len * 0.16, xR = cx + len * 0.16;
+      arrow(ctx, xL, y1 + 24, xL, y2 - 24, EV.dollenme, 3);
+      arrow(ctx, xR, y2 - 24, xR, y1 + 24, EV.dollenme, 3);
+      flow(ctx, [[xL, y1 + 24], [xL, y2 - 24]], EV.dollenme, st.t, 2, 3.8);
+      flow(ctx, [[xR, y2 - 24], [xR, y1 + 24]], EV.dollenme, st.t + 0.5, 2, 3.8);
+      pillIn(ctx, 'sperm aktarımı', cx, (y1 + y2) / 2, { bg: EV.dollenme, size: small ? 9.5 : 11, border: INK, w });
+
+      pillIn(ctx, 'karşılıklı döllenme ✓ · çeşitlilik artar', cx, small ? 350 : 362, { bg: COL.ok, size: small ? 9.5 : 11.5, border: INK, w });
+    }
+    ctx.restore();
+  };
+});
+
+/* =====================================================================
+   “Sence ne olur?” pekiştirme soruları
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.check .opts button');
+  if (!btn || btn.disabled) return;
+  const boxEl = btn.closest('.check');
+  const bs = $$('.opts button', boxEl);
+  const right = bs.find(b => b.hasAttribute('data-ok'));
+  const ok = btn === right;
+  bs.forEach(b => {
+    b.disabled = true;
+    if (b === right) b.classList.add('ok');
+    else if (b === btn) b.classList.add('bad');
+    else b.classList.add('dim');
+  });
+  const fb = $('.cfb', boxEl);
+  fb.textContent = ok ? boxEl.dataset.yes : boxEl.dataset.no;
+  fb.className = 'cfb ' + (ok ? 'ok' : 'bad');
+  fb.hidden = false;
+  const sc = boxEl.closest('.scene');
+  if (sc && sc.__st) sc.__st.done = true;
+});
+
+/* =====================================================================
+   Oyun 1: Tanımı kavramla eşleştir
+   ===================================================================== */
+(() => {
+  const PAIRS = [
+    ['Mayoz', '2n hücreden n kromozomlu gametlerin oluşması.'],
+    ['Döllenme', 'n kromozomlu iki gametin birleşip 2n zigotu oluşturması.'],
+    ['Spermatogenez', 'Mayoza giren hücre primer spermatosittir; son ürün spermatittir.'],
+    ['Oogenez', 'Mayoz anne karnında başlar, profaz I’de durur; döllenmeyle tamamlanır.'],
+    ['Zona pellucida', 'İlk sperm girdikten sonra ikinci spermi önleyen tabaka.'],
+    ['Akrozom', 'Spermin başındaki, hidrolitik enzim taşıyan uç kesecik.'],
+    ['Hermafrodit', 'Hem erkek hem dişi üreme organını taşıyan birey.'],
+    ['Tek yumurta ikizi', 'Tek bir zigotun hücrelerinin mitozda ayrılmasıyla oluşan ikizler.'],
+  ];
+  const PAL = ['#4263eb', '#f76707', '#0ca678', '#d6336c', '#7950f2', '#1c7ed6', '#e8590c', '#2b8a3e'];
+  const bar = $('#mbar'), dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb');
+  let deck = [], i = 0, score = 0, lock = false;
+
+  const shuf = a => a.slice().sort(() => Math.random() - 0.5);
+  function show() {
+    lock = false;
+    bar.style.width = (i / deck.length * 100) + '%';
+    if (i >= deck.length) {
+      dis.textContent = `${score} / ${deck.length} doğru!`;
+      chips.innerHTML = '';
+      fb.className = 'qfb ok';
+      fb.textContent = score === deck.length ? 'Hepsi tam isabet!' : 'Bir tur daha atıp pekiştirebilirsin.';
+      const rb = document.createElement('button');
+      rb.className = 'btn light'; rb.textContent = 'Bir daha oyna';
+      rb.onclick = start;
+      chips.appendChild(rb);
+      return;
+    }
+    const [ans, def] = deck[i];
+    dis.textContent = def;
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    fb.textContent = ''; fb.className = 'qfb';
+    const opts = shuf([ans, ...shuf(PAIRS.map(p => p[0]).filter(n => n !== ans)).slice(0, 3)]);
+    chips.innerHTML = '';
+    opts.forEach((nm, k) => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = nm; b.style.setProperty('--c', PAL[(i + k) % PAL.length]);
+      b.onclick = () => {
+        if (lock) return; lock = true;
+        if (nm === ans) {
+          score++; b.classList.add('ok'); fb.className = 'qfb ok'; fb.textContent = 'Doğru!';
+          setTimeout(() => { i++; show(); }, 650);
+        } else {
+          b.classList.add('bad');
+          $$('.vchip', chips).forEach(x => { if (x.textContent === ans) x.classList.add('ok'); });
+          fb.className = 'qfb bad'; fb.textContent = `Doğrusu: ${ans}`;
+          setTimeout(() => { i++; show(); }, 1200);
+        }
+      };
+      chips.appendChild(b);
+    });
+  }
+  function start() { deck = shuf(PAIRS); i = 0; score = 0; show(); }
+  start();
+})();
+
+/* =====================================================================
+   Oyun 2: Doğru mu, yanlış mı?
+   ===================================================================== */
+(() => {
+  const SCENE_IDS = ['sc-temel', 'sc-sperm', 'sc-oogenez', 'sc-yapi', 'sc-dollenme', 'sc-ikiz', 'sc-hermafrodit', 'sc-ozet'];
+  const SCENE_AD = ['1 · Temel', '2 · Spermatogenez', '3 · Oogenez', '4 · Yapı', '5 · Döllenme', '6 · İkizler', '7 · Hermafrodit', '8 · Özet tablolar'];
+  const QS = [
+    ['Yalnızca mayoz bölünme olması eşeyli üreme için yeterlidir.', 0, 'Yanlış. Mayoz tek başına yetmez; döllenme de gerekir.', 0],
+    ['Mayoz görülen her üreme şekli eşeyli üremedir.', 0, 'Yanlış. Örneğin partenogenezde de mayoz vardır ama döllenme yoksa eşeyli üreme sayılmaz.', 0],
+    ['Spermatogonyum (2n) mitozla çoğalır, doğrudan mayoza girmez.', 1, 'Doğru. Spermatogonyum mitozla çoğalır; mayoza giren hücre primer spermatosittir.', 1],
+    ['Spermatogenezde mayoz bölünmenin doğrudan son ürünü spermdir.', 0, 'Yanlış. Mayozun sonucu spermatittir; sperm, spermatitlerin farklılaşmasıyla oluşur.', 1],
+    ['Spermatogenezde bir hücreden 4 sperm, oogenezde tek işlevsel yumurta oluşur.', 1, 'Doğru. Oogenezde kutup hücreleri eriyip yok olur, geriye tek yumurta kalır.', 1],
+    ['Kadınlarda oogenezdeki mayoz bölünme yalnızca ergenlikten sonra başlar.', 0, 'Yanlış. Mayoz anne karnında başlar ve profaz I’de durur; ergenlikte devam eder.', 2],
+    ['Oogenezde mayoz bölünme ancak döllenmeyle (sperm girişiyle) tamamlanır.', 1, 'Doğru. Sekonder oosit metafaz II’de bekler; sperm girmezse mayoz tamamlanamaz.', 2],
+    ['Oogenezde oluşan kutup hücreleri de döllenmeye katılır.', 0, 'Yanlış. Kutup hücreleri işlevsizdir; eriyip yok olurlar.', 2],
+    ['Spermin hareketi için gereken bol mitokondri kuyruk bölümünde bulunur.', 0, 'Yanlış. Mitokondriler spermin boyun kısmındadır; kuyruk mikrotübüllerden oluşur.', 3],
+    ['Zona pellucida ilk spermin yumurtaya girmesini engeller.', 0, 'Yanlış. İlk sperm girdikten sonra sertleşip ikinci spermin girmesini engeller.', 3],
+    ['İnsanda döllenme rahimde gerçekleşir.', 0, 'Yanlış. İnsanda döllenme Fallop tüpünde gerçekleşir; zigot sonradan rahme yerleşir.', 4],
+    ['Çift yumurta ikizleri, aynı ay iki yumurtanın iki farklı spermle döllenmesiyle oluşur.', 1, 'Doğru. İki ayrı zigot oluşur; farklı zamanlarda doğan kardeşler gibidirler.', 5],
+    ['Hermafrodit bir toprak solucanı kendini dölleyebilir.', 0, 'Yanlış. Toprak solucanı kendini dölleyemez; çeşitlilik için başka bir solucanla çiftleşir.', 6],
+    ['Erselik (tam) çiçekli bitkiler aynı çiçekte hem erkek hem dişi organ taşır.', 1, 'Doğru. Tam çiçekte çanak, taç, erkek organ ve dişi organ birlikte bulunur.', 6],
+    ['Sentromer bölünmesi, kardeş kromatidlerin birbirinden ayrılması demektir.', 1, 'Doğru. Sentromer ≠ sentrozom: sentrozom yalnızca hayvan hücresindedir.', 7],
+  ];
+  const bar = $('#qbar'), qt = $('#qtext'), fb = $('#qfb'), next = $('#qnext'), bs = $$('.abtn');
+  let i = 0, score = 0, missed = new Set();
+
+  function show() {
+    bar.style.width = (i / QS.length * 100) + '%';
+    if (i >= QS.length) {
+      qt.textContent = `Bitti! ${score} / ${QS.length} doğru.`;
+      bs.forEach(b => { b.disabled = true; b.classList.remove('ok', 'bad'); });
+      if (missed.size) {
+        fb.className = 'qfb review';
+        fb.innerHTML = '<span>Tekrar bak:</span> ' + Array.from(missed).sort((a, b) => a - b)
+          .map(k => `<a href="#${SCENE_IDS[k]}">${SCENE_AD[k]}</a>`).join(' ');
+      } else {
+        fb.className = 'qfb ok'; fb.textContent = 'Hepsini doğru bildin!';
+      }
+      next.textContent = 'Baştan çöz'; next.hidden = false;
+      return;
+    }
+    qt.textContent = `${i + 1}. ${QS[i][0]}`;
+    fb.className = 'qfb'; fb.textContent = '';
+    bs.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    next.textContent = 'Sonraki →'; next.hidden = true;
+  }
+  bs.forEach(b => b.addEventListener('click', () => {
+    const pick = +b.dataset.a, ok = pick === QS[i][1];
+    bs.forEach(x => x.disabled = true);
+    b.classList.add(ok ? 'ok' : 'bad');
+    if (ok) score++; else { missed.add(QS[i][3]); bs.find(x => +x.dataset.a === QS[i][1]).classList.add('ok'); }
+    fb.className = 'qfb ' + (ok ? 'ok' : 'bad');
+    fb.textContent = QS[i][2];
+    next.hidden = false;
+  }));
+  next.addEventListener('click', () => {
+    if (i >= QS.length) { i = 0; score = 0; missed.clear(); } else i++;
+    show();
+  });
+  show();
+})();
+
+/* =====================================================================
+   Gezinti çubuğu, görünürlük gözlemcileri ve ana animasyon döngüsü
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), prog = $('#progress');
+  const sections = $$('.scene');
+  const links = sections.map((sec, idx) => {
+    const a = document.createElement('a');
+    a.href = '#' + sec.id;
+    const last = idx === sections.length - 1;
+    a.textContent = last ? 'Özet' : String(idx + 1);
+    if (last) a.className = 'last';
+    nav.appendChild(a);
+    return a;
+  });
+
+  const seen = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.06 });
+  sections.forEach(s => seen.observe(s));
+
+  const vis = new IntersectionObserver(es => {
+    es.forEach(e => {
+      const st = e.target.__st;
+      if (!st) return;
+      st.on = e.isIntersecting;
+      if (st.on) st.broken = false;
+    });
+  }, { rootMargin: '120px 0px' });
+  stages.forEach(st => vis.observe(st.el));
+
+  function syncNav() {
+    const y = window.scrollY, max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    prog.style.width = clamp(y / max * 100, 0, 100) + '%';
+    let cur = -1;
+    sections.forEach((sec, idx) => {
+      if (sec.getBoundingClientRect().top <= 160) cur = idx;
+      if (sec.__st && sec.__st.done) links[idx].classList.add('done');
+    });
+    links.forEach((a, idx) => a.classList.toggle('on', idx === cur));
+  }
+  window.addEventListener('scroll', syncNav, { passive: true });
+  window.addEventListener('pointerdown', () => setTimeout(syncNav, 60));
+  syncNav();
+
+  // açılışta görünür olan sahneleri hemen aç
+  const checkVis = () => {
+    const H = window.innerHeight;
+    sections.forEach(sec => { const r = sec.getBoundingClientRect(); if (r.top < H + 80 && r.bottom > -80) sec.classList.add('in'); });
+    stages.forEach(s => {
+      if (s.broken) return;
+      const r = s.el.getBoundingClientRect();
+      s.on = r.top < H + 120 && r.bottom > -120;
+    });
+  };
+  checkVis();
+
+  let last = performance.now(), backup = 0;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    backup += dt;
+    if (backup > 0.4) { backup = 0; checkVis(); }
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        s.t += dt;
+        if (s.update) s.update(dt);
+        const g = sim(s);
+        if (g && s.draw) s.draw(g);
+      } catch (err) {
+        s.on = false; s.broken = true;
+        (window.__errs = window.__errs || []).push(`${s.el.id}: ${err}`);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
