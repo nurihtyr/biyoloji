@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#9c36b5">
+<title>Bakteri ve Arke — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fcf7fd; --card:#fff; --accent:#9c36b5; --accent-dk:#862e9c; --tint:#f3d9fa; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#f5e6f8 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(252,247,253,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #e599f7; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #e599f7;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#e599f7; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #ffecd2; }
+.card.life p b.bag { color:#d9480f; }
+.card.exam { background:#f9f0fb; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#f9f0fb; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#f9f0fb; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#f9f0fb; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid #f3d9fa; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #f3d9fa; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#f3d9fa; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · BAKTERİ VE ARKE</span>
+  <h1>BAKTERİ VE<em>ARKE</em></h1>
+  <p class="lead">İki prokaryot alem: <b>yapı</b>, <b>beslenme</b>, <b>oksijen</b>, <b>çeşitlilik</b> ve ekstrem arkeler.</p>
+  <canvas class="sim" aria-label="Petri kabında bir bakteri; her tıklamada bütün bakteriler ikiye bölünür ve sayı ikiye katlanır"></canvas>
+  <p class="hint">Tuvale tıkla: bakteriler ikiye bölünsün, sayı 2<sup>n</sup> ile artsın</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-yapi">
+  <div class="head"><span class="num">1</span><h2>Bakterinin yapısı</h2>
+    <p class="sub">Her bakteride olanlar, yalnız bazılarında olanlar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Bakterinin çizimi: kapsül, çeper, hücre zarı, sitoplazma, ribozom, halkasal DNA, plazmit, klorofil, glikojen, kamçı ve pilus. Numaralı işaretlere tıklandığında açıklaması görünür. Oyun görünümünde yapılar “her bakteride” ve “bazılarında” kutularına taşınır"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="parca" class="on">Parçalar</button><button data-v="oyun">Her bakteride mi?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Diş fırçalamayı aksattın; sabah dişlerin üzerinde pelte gibi bir tabaka hissediyorsun. O tabakadaki bakteriler dişe nasıl tutunuyor?</b>
+        Tabakadaki bakterilerin her biri <b>pilus</b> denen kısa tüycüklerle diş yüzeyine yapışır. Tutunamayanlar tükürükle birlikte yıkanıp gider.
+        Bağırsağındaki yararlı bakteriler de aynı yolla bağırsak çeperine tutunur. Kamçı ya da kapsül ise bu bakterilerin her birinde yoktur:
+        hangi yapıyı taşıdıkları, nasıl yaşadıklarına bağlıdır.
+        <b class="bag">Pilus yüzeylere tutunmayı sağlar. Kamçı hareket edenlerde, kapsül hastalık yapanlarda bulunur: ayırt edici yapılar her bakteride yoktur.</b></p></div>
+    <div class="check" data-yes="Doğru. Ribozom her bakteride bulunur. Çeper genellikle vardır ama bazı bakterilerde yoktur; kapsül ise yalnız bazı türlerde görülür." data-no="Her bakteride hücre zarı, sitoplazma, ribozom ve DNA bulunur. Çeper genellikle vardır ama tüm bakterilerde değildir; kapsül yalnız bazı türlerde görülür.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aşağıdakilerden hangisi tüm bakterilerde bulunur?</p>
+      <div class="opts">
+        <button data-l="A">Peptidoglikan çeper</button>
+        <button data-l="B">Kapsül</button>
+        <button data-l="C" data-ok>Ribozom</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Her bakteride:</b> hücre zarı, sitoplazma, ribozom, DNA ve RNA. DNA <b>çıplak</b> (histon içermez) ve <b>halkasal</b>.
+        <b>Depo polisakkarit:</b> <b>glikojen</b>. <b>Çeper:</b> <b>genellikle</b> peptidoglikan; “tüm bakterilerde çeper bulunur” ifadesi <b>yanlıştır</b>.
+        <b>Ayırt edici yapılar:</b> <b>kapsül</b> (hastalık yapanlarda; fagositoza direnç) · <b>kamçı</b> (aktif hareket) ·
+        <b>pilus</b> (tutunma, konjugasyon köprüsü) · <b>plazmit</b> (DNA’dan bağımsız; direnç geni) ·
+        <b>klorofil</b> (zara bağlı; kloroplast yok) · <b>endospor</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-gram">
+  <div class="head"><span class="num">2</span><h2>Gram boyası ve şekiller</h2>
+    <p class="sub">Laboratuvarda önce boyanır, sonra biçimine bakılır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Gram boyası görünümünde bir kok ve bir basil; boya sürülünce mor ve pembe olurlar. Şekil oyununda dört bakteri biçimine doğru adları eşleştirilir"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="gram" class="on">Gram boyası</button><button data-v="sekil">Şekil oyunu</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Tahlil raporunda “gram pozitif kok” yazıyor. Bu iki kelime sana ne anlatıyor?</b>
+        Mikrobiyoloji laboratuvarında bakteri önce gram boyasıyla boyanır: mor renk alırsa çeperi gram pozitif, pembe kalırsa gram negatiftir.
+        Ardından mikroskopta biçimine bakılır: yuvarlaksa kok, çubuksa basil. Rapor bu ikisini birlikte yazar;
+        doktor da mikrobun cinsini daraltarak tedaviyi ona göre seçer.
+        <b class="bag">Gram boyası ile reaksiyon verirse gram pozitif (mor), vermezse gram negatif (pembe). Şekiller: kok (yuvarlak), basil (çubuk), spirillum (spiral), vibrio (virgül).</b></p></div>
+    <div class="check" data-yes="Doğru. Pembe renk gram negatifi, çubuk biçim basil türünü gösterir." data-no="Pembe renk gram negatifi, çubuk biçim basil türünü gösterir: gram negatif basil.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Mikroskopta gram boyası ile boyanan bir bakteri pembe görünüyor ve çubuk biçiminde. Bu bakteri için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Gram pozitif kok</button>
+        <button data-l="B" data-ok>Gram negatif basil</button>
+        <button data-l="C">Gram pozitif spirillum</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Gram boyası:</b> çeperin reaksiyonuna göre adlandırma. Reaksiyon varsa <b>gram pozitif (mor)</b>; yoksa <b>gram negatif (pembe)</b>.
+        <b>Şekle göre:</b> <b>kok</b> yuvarlak · <b>basil</b> çubuk · <b>spirillum</b> spiral · <b>vibrio</b> virgül.
+        Bakteriler ayrıca hastalık yapıp yapmamalarına, solunum tiplerine ve beslenme tiplerine göre de gruplanır.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-beslenme">
+  <div class="head"><span class="num">3</span><h2>Beslenme: ototrof mu, heterotrof mu?</h2>
+    <p class="sub">Kendi besinini yapanlar ototrof, dışarıdan alanlar heterotrof.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Fotosentez, kemosentez, çürükçül beslenme ve patojenlik şemaları. Fotosentez görünümünde H₂O yerine H₂S’ye geçilince ürün oksijen yerine kükürt olur. Altta beslenme tipinin kimlik kartı bulunur"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg wrap" data-ctl="bakis"><button data-v="foto" class="on">Fotosentez</button><button data-v="kemo">Kemosentez</button><button data-v="sapro">Çürükçül</button><button data-v="patojen">Patojen</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yeni kurulan akvaryuma balığı hemen koyarsan balık ölür. Pet shop “süngerin oturmasını bekle” derken neyi kastediyor?</b>
+        Balığın artıkları ve yem kırıntıları suda amonyağa dönüşür; amonyak balık için zehirlidir. Filtre süngerine yerleşen bakteriler önce bu artıkları parçalar,
+        sonra açığa çıkan amonyağı oksitleyerek nitrite ve nitrata çevirir. Nitratı ise akvaryumdaki bitkiler besin olarak alır.
+        <b class="bag">Çürükçül (saprotrof) bakteriler organik artıkları parçalar ama üretici değildir. Açığa çıkan inorganik maddeleri kemosentez yapan bakteriler ve bitkiler tekrar kullanır: madde döngüsü.</b></p></div>
+    <div class="check" data-yes="Doğru. Besinini kendisi yapan ototroftur; enerjiyi inorganik bileşiklerin oksitlenmesinden aldığı için kemosentez yapar." data-no="Bu bakteri ototroftur (I) ve kemosentez yapar (II). Işık kullanmadığı için fotosentez yapmaz (III).">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir bakteri, ışıktan bağımsız olarak inorganik bileşikleri oksitleyerek açığa çıkan enerjiyle besinini kendisi sentezliyor. Bu bakteri için hangileri doğrudur?
+        I. Ototroftur&nbsp;&nbsp; II. Kemosentez yapar&nbsp;&nbsp; III. Fotosentez yapar</p>
+      <div class="opts">
+        <button data-l="A">Yalnız I</button>
+        <button data-l="B">I ve III</button>
+        <button data-l="C" data-ok>I ve II</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ototrof</b> (besinini kendisi yapar): <b>fotosentez</b> (ışık + zara bağlı klorofil; kloroplast yok): CO₂ + H₂O → besin + O₂ <b>veya</b> CO₂ + H₂S → besin + kükürt (mor sülfür bakterileri) ·
+        <b>kemosentez</b>: inorganik bileşikler oksitlenir, açığa çıkan enerjiyle besin sentezlenir; <b>klorofil yok</b>, <b>ışık yok</b>, <b>O₂ çıkmaz</b>.
+        <b>Heterotrof</b>: <b>patojen</b> (hastalık yapıcı, parazit) ya da <b>saprotrof</b> (çürükçül: hücre dışına enzim salgılar, artıkları parçalar, madde döngüsüne katılır).</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-solunum">
+  <div class="head"><span class="num">4</span><h2>Oksijenle ilişki: dört tüp</h2>
+    <p class="sub">Üreyebildikleri yere bak, solunum tipini söyle.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Dört deney tüpü; bakteriler tüplerin üstünde, dibinde ya da her yerinde farklı yoğunlukta üremiştir. Tüpe ve sonra solunum tipine tıklanarak eşleştirilir"></canvas></div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Dizindeki sıyrığa oksijenli su sürünce köpürdü. Peki köpek ısırığı yarası neden dikilmez, açık bırakılır?</b>
+        Köpük, oksijenli suyun parçalanırken açığa çıkardığı oksijendir; oksijen, yarada oksijensiz ortamı seven bazı bakterileri öldürür.
+        Köpek ısırığı ise derin ve kirli bir yaradır. Kapatılırsa hava girmez, havasız ortamda üreyen bakteriler için uygun bir ortam oluşur.
+        Bu yüzden yara bol suyla yıkanıp açık bırakılır.
+        <b class="bag">Zorunlu anaerob: oksijen onu öldürür. Zorunlu aerob: oksijensiz yaşayamaz. Fakültatif: iki ortamda da ürer.</b></p></div>
+    <div class="check" data-yes="Doğru. Yalnız oksijensiz ortamda üreyen bakteriler zorunlu anaerobdur; konserve kutusundaki Clostridium botulinum buna örnektir." data-no="Yalnız oksijensiz ortamda üreyen ve oksijenden etkilenen bakteriler zorunlu anaerobdur. Her iki ortamda da üreyenler ise fakültatiftir.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Şişmiş bir konserve kutusundaki bakteri yalnızca kutunun oksijensiz dip kısmında üreyebiliyor. Bu bakteri için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Zorunlu aerobtur; oksijene gereksinim duyar</button>
+        <button data-l="B" data-ok>Zorunlu anaerobtur; oksijen onu öldürür</button>
+        <button data-l="C">Fakültatiftir; iki ortamda da ürer</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Zorunlu aerob:</b> yalnız oksijenli ortamda ürer (tüpün üstü). <b>Zorunlu anaerob:</b> yalnız oksijensiz ortamda ürer (tüpün dibi); oksijen öldürür.
+        <b>Fakültatif:</b> her yerde ürer. Üste yoğunsa <b>geçici anaerobik</b> (aslında aerob), dipe yoğunsa <b>geçici aerobik</b> (aslında anaerob).
+        <b>Enerji:</b> solunum ve/veya fermentasyon (mayalama).</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-ureme">
+  <div class="head"><span class="num">5</span><h2>Üreme ve çeşitlilik</h2>
+    <p class="sub">Mayoz yok, mitoz yok, döllenme yok: sadece ikiye bölünme.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Konjugasyon: F⁺ bakteri pilus köprüsüyle plazmiti F⁻ bakteriye aktarır; tıkladıkça adım adım ilerler. Çeşitlilik görünümünde dört kart, endospor görünümünde dört aşama bulunur"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="konj" class="on">Konjugasyon</button><button data-v="cesit">Çeşitlilik</button><button data-v="endo">Endospor</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Hastanede bir bakteri antibiyotiğe direnç kazandı. Birkaç gün sonra başka türden bakteriler de aynı direnci gösteriyor. Direnci kim kime öğretti?</b>
+        Bakterinin direnç geni büyük DNA’sında değil, <b>plazmit</b> denen küçük halkasında saklı. Bakteri komşusuna piluslarla bir köprü kuruyor,
+        plazmidi kopyalayıp bir kopyasını karşıya uzatıyor. Plazmidi alan bakteri da dirençli oluyor. Bu olaya <b>konjugasyon</b> denir;
+        hastane enfeksiyonlarında direncin yayılmasının önemli bir yoludur.
+        <b class="bag">Konjugasyon tek yönlü plazmit DNA aktarımıdır. Bakteri sayısını artırmadığı için eşeyli üreme değildir; çeşitliliği artırır.</b></p></div>
+    <div class="check" data-yes="Doğru. Konjugasyonda plazmit aktarılır, sayı değişmez. Plazmidi alan bakteri yeni bir özellik kazanır: çeşitlilik artar." data-no="Konjugasyonda bakteri sayısı değişmez; bu yüzden eşeyli üreme değildir. Plazmit alan bakteri yeni özellik kazandığı için çeşitlilik artar: yalnız I doğrudur.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir bakteriden diğerine pilus köprüsüyle plazmit DNA’sı aktarılıyor. Bu olay için hangileri doğrudur?
+        I. Çeşitliliği artırır&nbsp;&nbsp; II. Eşeyli üremedir&nbsp;&nbsp; III. Bakteri sayısını artırır</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Yalnız I</button>
+        <button data-l="B">I ve II</button>
+        <button data-l="C">II ve III</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Eşeyli üreme yok:</b> mayoz, mitoz ve döllenme görülmez. <b>İkiye bölünme</b> ile eşeysiz çoğalır; n bölünmede <b>2ⁿ</b> bakteri.
+        <b>Çeşitlilik:</b> <b>mutasyon</b> (genin yapısı ve sayısı) · <b>transformasyon</b> (ortamdan DNA alma) ·
+        <b>transdüksiyon</b> (virüs aracılığıyla DNA) · <b>konjugasyon</b> (pilus köprüsüyle plazmit aktarımı; F⁺ → F⁻, tek yönlü).
+        <b>Endospor:</b> olumsuz koşullara karşı <b>savunma</b>; üreme değildir.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-arke">
+  <div class="head"><span class="num">6</span><h2>Arkeler: ekstrem koşulların uzmanı</h2>
+    <p class="sub">Prokaryot ama bakteri değil: çeperi, DNA’sı ve ribozomu farklı.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Bakteri ve arke karşılaştırma tablosu; satırlara tıklanınca açıklaması görünür. Ekstrem ortam görünümünde halofil, termofil ve psikrofil kartları; önem görünümünde beş kart bulunur"></canvas></div>
+    <div class="ctl">
+      <label>Bakış <div class="seg" data-ctl="bakis"><button data-v="karsi" class="on">Karşılaştır</button><button data-v="ekstrem">Ekstrem ortam</button><button data-v="onek">Önemi</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yazın Tuz Gölü’nden geçenler suyun pembeye boyandığını görür. İçinde balık yok; o rengi kim yapıyor?</b>
+        Aşırı tuzlu suda balık ve bitki yaşayamaz. Ama <b>halofil</b> denen arkeler bu ortamı sever; tuz göllerinde ve tuzlalarda suyun kırmızımsı
+        pembe görünmesinde, tuzlu suya dayanıklı <i>Dunaliella</i> algisinin yanında onların pigmentleri de pay sahibidir. Çoğu canlının öldüğü koşul,
+        onlar için yaşam alanıdır.
+        <b class="bag">Halofil (aşırı tuzlu), termofil (sıcak) ve psikrofil (soğuk) arkeler ekstrem ortamlarda yaşar. Arkeler prokaryot olduğu hâlde bakteriden ayrı bir domaindir: çeperleri pseudopeptidoglikandır.</b></p></div>
+    <div class="check" data-yes="Doğru seçim: bu ifade yanlıştır. Arkelerin çeperi pseudopeptidoglikandır; peptidoglikan bakterilerin çeperinde bulunur." data-no="Yanlış olan A’dır: arkelerin çeperi pseudopeptidoglikandır; peptidoglikan bakterilerin çeperinde bulunur.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Arkelerle ilgili aşağıdakilerden hangisi <b>yanlıştır</b>?</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Çeperlerinde peptidoglikan bulunur.</button>
+        <button data-l="B">Birçok türünde DNA özel proteinlerle örtülüdür.</button>
+        <button data-l="C">Genellikle antibiyotiklerden etkilenmez.</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Arke:</b> prokaryot. Çeper <b>pseudopeptidoglikan</b>. <b>Birçok</b> türünde DNA histon ve histon benzeri proteinlerle örtülüdür (tümünde değil) → ökaryota yakın;
+        en temel <b>ribozom benzerliği</b>. Depo: <b>glikojen</b>. Plazmit var, konjugasyon görülür.
+        Kemosentez yapan, ayrıştırıcı ve fotofosforilasyon yapan (ışıkla ATP) türler vardır. <b>İnsanda hastalık yapana rastlanmamıştır.</b>
+        <b>Genellikle antibiyotiklerden etkilenmez. Endospor oluşturmaz.</b> <b>Halofil</b> (aşırı tuzlu) · <b>termofil</b> (sıcak) · <b>psikrofil</b> (soğuk); metan üreten <b>metanojenler</b>.</p></div>
+  </aside>
+</section>
+
+<!-- özet -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tablolar</h2>
+    <p class="sub">Bakteri ve Arke videosunun kuralları üç tabloda.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Bakterinin yapıları</h3>
+      <table>
+        <tr><th>Yapı</th><th>Nerede bulunur?</th><th>Görevi</th></tr>
+        <tr><td>Hücre zarı, sitoplazma</td><td>Her bakteride</td><td>Madde alışverişi; zarlı organel yok</td></tr>
+        <tr><td>Ribozom</td><td>Her bakteride</td><td>Protein sentezi</td></tr>
+        <tr><td>DNA</td><td>Her bakteride</td><td>Çıplak (histon yok) ve halkasal</td></tr>
+        <tr><td>Glikojen</td><td>Depo</td><td>Depo polisakkarit</td></tr>
+        <tr><td>Çeper</td><td>Genellikle</td><td>Peptidoglikan; gram pozitif (mor) / negatif (pembe)</td></tr>
+        <tr><td>Kapsül</td><td>Hastalık yapanlarda</td><td>Fagositoza direnç</td></tr>
+        <tr><td>Kamçı</td><td>Aktif hareket edenlerde</td><td>Hareket</td></tr>
+        <tr><td>Pilus</td><td>Bazılarında</td><td>Tutunma, konjugasyon köprüsü</td></tr>
+        <tr><td>Plazmit</td><td>Bazılarında</td><td>DNA’dan bağımsız; direnç geni taşıyabilir</td></tr>
+        <tr><td>Klorofil</td><td>Fotosentez yapanlarda</td><td>Zara bağlı; kloroplast yok</td></tr>
+        <tr><td>Endospor</td><td>Bazılarında</td><td>Olumsuz koşula dayanma; üreme değil</td></tr>
+      </table>
+      <p>Ayırt edici yapılar her bakteride bulunmaz.</p></div>
+    <div class="tbl"><h3>Beslenme ve solunum</h3>
+      <table>
+        <tr><th>Tip</th><th>Özellikleri</th></tr>
+        <tr><td>Fotosentez</td><td>Işık + zara bağlı klorofil. CO₂ + H₂O → besin + O₂ ya da CO₂ + H₂S → besin + kükürt</td></tr>
+        <tr><td>Kemosentez</td><td>İnorganik bileşik oksitlenir → enerji → besin. Klorofil yok, ışık yok, O₂ çıkmaz</td></tr>
+        <tr><td>Saprotrof</td><td>Hücre dışına enzim salgılar; organik artıkları parçalar; madde döngüsü</td></tr>
+        <tr><td>Patojen</td><td>Hastalık yapıcı (parazit) heterotrof</td></tr>
+        <tr><td>Zorunlu aerob</td><td>Yalnız oksijenli ortamda ürer</td></tr>
+        <tr><td>Zorunlu anaerob</td><td>Yalnız oksijensiz ortamda ürer; oksijen öldürür</td></tr>
+        <tr><td>Fakültatif</td><td>İki ortamda da ürer: geçici anaerobik (üste yoğun) / geçici aerobik (dibe yoğun)</td></tr>
+        <tr><td>Şekiller</td><td>Kok (yuvarlak), basil (çubuk), spirillum (spiral), vibrio (virgül)</td></tr>
+      </table>
+      <p>Fotosentez ve kemosentez yapanlar ototrof; saprotrof ve patojenler heterotroftur.</p></div>
+    <div class="tbl"><h3>Bakteri – arke karşılaştırması</h3>
+      <table>
+        <tr><th>Özellik</th><th>Bakteri</th><th>Arke</th></tr>
+        <tr><td>Çeper</td><td>Peptidoglikan (genellikle)</td><td>Pseudo&shy;peptidoglikan</td></tr>
+        <tr><td>DNA</td><td>Çıplak, halkasal</td><td>Birçok türünde proteinlerle örtülü</td></tr>
+        <tr><td>Ribozom</td><td>Bakteri tipi</td><td>Ökaryota benzer</td></tr>
+        <tr><td>Depo polisakkarit</td><td>Glikojen</td><td>Glikojen</td></tr>
+        <tr><td>Plazmit</td><td>Var</td><td>Var</td></tr>
+        <tr><td>Endospor</td><td>Bazıları oluşturur</td><td>Oluşturmaz</td></tr>
+        <tr><td>Antibiyotik</td><td>Etkilenir</td><td>Genellikle etkilenmez</td></tr>
+        <tr><td>İnsanda hastalık</td><td>Bazı türler yapar</td><td>Rastlanmamış</td></tr>
+        <tr><td>Ekstrem ortam</td><td><i>Termus aquaticus</i> (sıcak)</td><td>Halofil, termofil, psikrofil</td></tr>
+      </table>
+      <p>Bakteriler ikiye bölünerek çoğalır; çeşitlilik mutasyon, transformasyon, transdüksiyon ve konjugasyonla artar. Konjugasyon iki grupta da plazmit DNA aktarır, bakteri sayısını artırmaz.</p></div>
+  </div>
+
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard">
+      <h3>Tanımı kavramla eşleştir</h3>
+      <div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p>
+      <div class="vchips" id="mchips"></div>
+      <p class="qfb" id="mfb"></p>
+    </div>
+    <div class="gcard">
+      <h3>Doğru mu, yanlış mı?</h3>
+      <div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p>
+      <div class="ans">
+        <button class="abtn" data-a="1">Doğru</button>
+        <button class="abtn" data-a="0">Yanlış</button>
+      </div>
+      <p class="qfb" id="qfb"></p>
+      <button class="btn light qnext" id="qnext">Sonraki →</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Bakteri ve Arke · TYT Biyoloji · Dr. Biyoloji Bakteri ve Arke videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Bakteri ve Arke — çekirdek yardımcılar, çizim birimleri ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#9c36b5', ACC_DK = '#862e9c';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: bakteri, arke, test tüpü, simgeler
+   ===================================================================== */
+function head(ctx, x, y, ang, col, s = 7) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - Math.cos(ang - 0.5) * s, y - Math.sin(ang - 0.5) * s);
+  ctx.lineTo(x - Math.cos(ang + 0.5) * s, y - Math.sin(ang + 0.5) * s);
+  ctx.closePath(); ctx.fill();
+}
+function veil(ctx, x, y, w, h, r, a = 0.55) { ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, w, h); ctx.restore(); }
+function ring(ctx, x, y, r, col = ACC, lw = 3.5) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+/* imleç bir dikdörtgenin içinde mi? */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+/* daire içinde sayı */
+function badge(ctx, s, x, y, r, bg, fg = '#fff') {
+  dot(ctx, x, y, r, bg); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  label(ctx, s, x, y + 0.5, { size: r * 0.95, w: 900, color: fg, align: 'center', base: 'middle' });
+}
+/* evet / hayır / — imi */
+function mk(ctx, x, y, v, s = 6.5) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.6;
+  if (v === 1) { ctx.strokeStyle = COL.ok; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.72); ctx.lineTo(x + s, y - s * 0.75); ctx.stroke(); }
+  else if (v === 0) { ctx.strokeStyle = COL.bad; line(ctx, x - s * 0.7, y - s * 0.7, x + s * 0.7, y + s * 0.7, COL.bad, 2.6); line(ctx, x + s * 0.7, y - s * 0.7, x - s * 0.7, y + s * 0.7, COL.bad, 2.6); }
+  else line(ctx, x - s, y, x + s, y, COL.gry, 2.6);
+}
+
+/* bakteri gövdesi: şekil 'kok' | 'basil' | 'spirillum' | 'vibrio'; (x, y) merkez, s yarı uzunluk */
+function bact(ctx, x, y, s, shape, fill, col, lw = 2.2, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const hw = s * 0.44;
+  if (shape === 'kok') { ctx.beginPath(); ctx.arc(0, 0, s * 0.66, 0, TAU); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
+  else if (shape === 'spirillum' || shape === 'vibrio') {
+    /* kıvrık çubuk: önce dış kontur, sonra iç dolgu */
+    const sw = s * 0.3;
+    ctx.beginPath();
+    if (shape === 'spirillum') { const n = 28; for (let i = 0; i <= n; i++) { const px = -s + 2 * s * i / n, py = Math.sin(i / n * TAU * 1.25) * s * 0.3; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } }
+    else ctx.arc(0, -s * 0.1, s * 0.5, -0.5, 2.4);
+    ctx.strokeStyle = col; ctx.lineWidth = sw + 2 * lw; ctx.stroke();
+    if (lw > 0) { ctx.strokeStyle = fill; ctx.lineWidth = sw; ctx.stroke(); }
+  } else {
+    ctx.beginPath(); ctx.moveTo(-s + hw, -hw); ctx.lineTo(s - hw, -hw); ctx.arc(s - hw, 0, hw, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-s + hw, hw); ctx.arc(-s + hw, 0, hw, Math.PI / 2, -Math.PI / 2); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    if (lw > 0) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+/* dalgalı kapalı halka: halkasal DNA */
+function loop(ctx, cx, cy, rx, ry, col, lw) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48 * TAU, px = cx + (rx + rx * 0.16 * Math.sin(7 * t)) * Math.cos(t), py = cy + (ry + ry * 0.22 * Math.sin(7 * t + 1)) * Math.sin(t);
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath(); ctx.stroke();
+}
+/* deney tüpü: pattern 'top' | 'bottom' | 'allTop' | 'allBottom' */
+function tubeB(ctx, x, y, tw, th, pattern, on, got) {
+  const r = tw / 2, c = got ? COL.ok : ACC_DK;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + th - r); ctx.arc(x + r, y + th - r, r, Math.PI, 0, true); ctx.lineTo(x + tw, y);
+  ctx.fillStyle = '#fdf7ff'; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x + 2, y + th * 0.14); ctx.lineTo(x + 2, y + th - r); ctx.arc(x + r, y + th - r, r - 2, Math.PI, 0, true); ctx.lineTo(x + tw - 2, y + th * 0.14); ctx.closePath(); ctx.fillStyle = '#f3e5f7'; ctx.fill(); ctx.clip();
+  const top = y + th * 0.14 + 4, bot = y + th - 6, n = pattern === 'top' || pattern === 'bottom' ? 16 : 28;
+  for (let i = 0; i < n; i++) {
+    const R = j => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const u = R(1), v = R(2), H = bot - top; let yy;
+    if (pattern === 'top') yy = top + v * H * 0.2;
+    else if (pattern === 'bottom') yy = bot - H * 0.04 - v * H * 0.17;
+    else if (pattern === 'allTop') yy = top + Math.pow(v, 1.9) * H;
+    else yy = bot - Math.pow(v, 1.9) * H;
+    bact(ctx, x + 8 + u * (tw - 16), yy, tw * 0.075, 'basil', c, c, 0, R(3) * 3);
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + th - r); ctx.arc(x + r, y + th - r, r, Math.PI, 0, true); ctx.lineTo(x + tw, y);
+  ctx.strokeStyle = on ? ACC : INK; ctx.lineWidth = on ? 3.2 : 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  line(ctx, x - 4, y, x + tw + 4, y, on ? ACC : INK, on ? 3.2 : 2.4);
+}
+function icSun(ctx, x, y, s, col) {
+  dot(ctx, x, y, s * 0.32, col);
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; line(ctx, x + Math.cos(a) * s * 0.46, y + Math.sin(a) * s * 0.46, x + Math.cos(a) * s * 0.64, y + Math.sin(a) * s * 0.64, col, Math.max(2, s * 0.09)); }
+}
+function icBolt(ctx, x, y, s, col) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + s * 0.12, y - s * 0.5); ctx.lineTo(x - s * 0.3, y + s * 0.08); ctx.lineTo(x - s * 0.02, y + s * 0.08); ctx.lineTo(x - s * 0.14, y + s * 0.5); ctx.lineTo(x + s * 0.32, y - s * 0.1); ctx.lineTo(x + s * 0.04, y - s * 0.1); ctx.closePath(); ctx.fill();
+}
+function icSnow(ctx, x, y, s, col) {
+  const lw = Math.max(2, s * 0.08); ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6, c = Math.cos(a), n = Math.sin(a);
+    line(ctx, x, y, x + c * s * 0.46, y + n * s * 0.46, col, lw);
+    line(ctx, x + c * s * 0.26 - n * s * 0.1, y + n * s * 0.26 + c * s * 0.1, x + c * s * 0.36, y + n * s * 0.36, col, lw);
+    line(ctx, x + c * s * 0.26 + n * s * 0.1, y + n * s * 0.26 - c * s * 0.1, x + c * s * 0.36, y + n * s * 0.36, col, lw);
+  }
+}
+/* tuz kristalleri */
+function icSalt(ctx, x, y, s, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, s * 0.08); ctx.lineJoin = 'round';
+  [[-0.2, 0.16, 0.22], [0.2, 0.06, 0.28], [0, -0.3, 0.16]].forEach(([a, b, r]) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + Math.PI / 6, px = x + (a + Math.cos(an) * r) * s, py = y + (b + Math.sin(an) * r) * s * 1.1; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.stroke();
+  });
+}
+/* sıcak su kaynağı: havuz ve buhar */
+function icSteam(ctx, x, y, s, col) {
+  const lw = Math.max(2, s * 0.08); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  [-0.24, 0, 0.24].forEach((d, i) => { ctx.beginPath(); ctx.moveTo(x + d * s, y + s * 0.26); ctx.quadraticCurveTo(x + d * s - s * 0.11, y + s * 0.02, x + d * s, y - s * 0.2 - (i === 1 ? s * 0.12 : 0)); ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.5, s * 0.12, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.3, s * 0.06, 0, 0, TAU); ctx.stroke();
+}
+/* bakteriyofaj (virüs) */
+function virus(ctx, x, y, s, col) {
+  const lw = Math.max(2, s * 0.08); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - Math.PI / 2, px = x + Math.cos(a) * s * 0.3, py = y - s * 0.24 + Math.sin(a) * s * 0.3; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.stroke();
+  line(ctx, x, y + s * 0.06, x, y + s * 0.36, col, lw);
+  [[-0.14, 0.5], [0.14, 0.5], [-0.12, 0.44], [0.12, 0.44]].forEach(([a, b], i) => line(ctx, x, y + s * (i < 2 ? 0.36 : 0.3), x + a * s, y + b * s, col, lw));
+}
+/* konak: ünlemli insan silüeti */
+function host(ctx, x, y, s, col = '#ffc9c9', oc = '#c92a2a') {
+  ctx.strokeStyle = oc; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.arc(x, y - s * 0.56, s * 0.19, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.stroke();
+  rr(ctx, x - s * 0.3, y - s * 0.28, s * 0.6, s * 0.82, s * 0.24); ctx.fill(); ctx.stroke();
+  label(ctx, '!', x, y + s * 0.16, { size: s * 0.42, w: 900, color: oc, align: 'center', base: 'middle' });
+}
+/* çürük yaprak */
+function leaf(ctx, x, y, s, fill, col) {
+  ctx.beginPath(); ctx.moveTo(x - s * 0.7, y + s * 0.6); ctx.quadraticCurveTo(x - s * 0.9, y - s * 0.3, x + s * 0.5, y - s * 0.6); ctx.quadraticCurveTo(x + s * 0.9, y + s * 0.2, x - s * 0.7, y + s * 0.6); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+  line(ctx, x - s * 0.7, y + s * 0.6, x + s * 0.4, y - s * 0.5, col, 1.6);
+  line(ctx, x - s * 0.25, y + s * 0.1, x + s * 0.15, y + s * 0.3, col, 1.3);
+  line(ctx, x + s * 0.05, y - s * 0.22, x + s * 0.45, y - s * 0.02, col, 1.3);
+}
+/* çift zincir DNA parçası */
+function dna2(ctx, x, y, w, amp, col, lw) {
+  const n = 24; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  [0, Math.PI].forEach(ph => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const px = x - w / 2 + w * i / n, py = y + Math.sin(i / n * TAU * 2 + ph) * amp; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+  });
+  for (let i = 0; i <= 6; i++) { const px = x - w / 2 + w * i / 6, a = Math.abs(Math.sin(i / 6 * TAU * 2) * amp); line(ctx, px, y - a, px, y + a, col, lw * 0.7); }
+}
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* ---- açılış: petri kabında ikiye bölünme ---- */
+scene('sc-hero', st => {
+  const G = 6, D = [60, 60, 54, 46, 37, 29, 23], SUP = '⁰¹²³⁴⁵⁶';
+  const rnd = seed => { let s = seed; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  /* her kuşağın konumları: çocuklar ebeveynin yanına açılır, sonra üst üste binmesin diye itilir */
+  const POS = [[{ x: 0, y: 0, a: 0.4, p: 0 }]];
+  for (let g = 1; g <= G; g++) {
+    const prev = POS[g - 1], r = rnd(g * 7 + 3), next = [];
+    prev.forEach((p, i) => {
+      const a = r() * TAU, d = D[g] * 0.3;
+      next.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, a: r() * TAU, p: i }, { x: p.x - Math.cos(a) * d, y: p.y - Math.sin(a) * d, a: r() * TAU, p: i });
+    });
+    const lim = 107.5, dd = D[g];
+    for (let it = 0; it < 400; it++) {
+      for (let i = 0; i < next.length; i++) for (let j = i + 1; j < next.length; j++) {
+        const p = next[i], q = next[j]; let dx = q.x - p.x, dy = q.y - p.y; const dist = Math.hypot(dx, dy) || 0.01;
+        if (dist < dd) { const push = (dd - dist) / 2; dx /= dist; dy /= dist; p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push; }
+      }
+      next.forEach(p => { const dist = Math.hypot(p.x, p.y); if (dist > lim) { p.x *= lim / dist; p.y *= lim / dist; } });
+    }
+    POS.push(next);
+  }
+  let gen = 0, from = 0, u = 1;
+  onClick(st, () => { if (u < 1) return; if (gen >= G) { gen = 0; u = 1; } else { from = gen; gen++; u = 0; } });
+  st.update = dt => { if (u < 1) u = Math.min(1, u + dt / 1.2); };
+  st.draw = g => {
+    g.ctx.clearRect(0, 0, g.w, g.h);
+    const sm = g.w < 440, lay = fit(g, sm ? 340 : 960, sm ? 250 : 320), ctx = g.ctx;
+    ctx.translate(0, Math.max(0, (lay.h - (sm ? 250 : 320)) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const cx = sm ? 78 : 182, cy = sm ? 132 : 168, k = sm ? 0.47 : 1, R = 128 * k, e = ease(u), N = Math.pow(2, gen);
+    dot(ctx, cx, cy, R + 9 * k, '#fff'); ring(ctx, cx, cy, R + 9 * k, INK, 3);
+    dot(ctx, cx, cy, R, '#fbe8ff'); ring(ctx, cx, cy, R, '#e599f7', 2);
+    const s0 = D[from] * 0.47 * k, s1 = D[gen] * 0.47 * k;
+    POS[gen].forEach(c => {
+      const p = POS[from][c.p], x = cx + lerp(p.x, c.x, e) * k, y = cy + lerp(p.y, c.y, e) * k;
+      bact(ctx, x, y, lerp(s0, s1, e) * (u < 1 ? 1 - 0.18 * Math.sin(Math.PI * e) : 1), 'basil', u < 1 ? '#f3d9fa' : '#e599f7', u < 1 ? ACC_DK : '#862e9c', Math.max(1.1, 1.8 * Math.sqrt(k)), lerp(p.a, c.a, e));
+    });
+    if (!sm) {
+      pillFit(ctx, gen ? `bölünme: ${gen}   ·   bakteri sayısı: ${N}` : 'Tek bakteri: tıkla ve bölünmesini izle', 700, 22, 500, { bg: gen ? ACC : INK, size: 12, border: INK });
+      ctx.font = `900 92px ${FONT}`; const w2 = ctx.measureText('2').width;
+      label(ctx, '2', 470, 192, { size: 92, w: 900, color: INK });
+      label(ctx, SUP[gen], 470 + w2 + 4, 150, { size: 40, w: 900, color: ACC_DK });
+      label(ctx, '= ' + N, 470 + w2 + 46, 192, { size: 60, w: 900, color: ACC_DK });
+      label(ctx, 'her tıklamada', 720, 150, { size: 15, w: 800, color: COL.muted });
+      label(ctx, 'sayı ikiye katlanır', 720, 172, { size: 15, w: 800, color: COL.muted });
+      pillFit(ctx, 'basitçe ikiye bölünme · binary fission', 700, 272, 480, { bg: ACC, size: 12.5, border: INK });
+      pillFit(ctx, 'mayoz yok · mitoz yok · döllenme yok → eşeyli üreme yok', 700, 310, 500, { bg: INK, size: 12.5, border: INK });
+    } else {
+      pillIn(ctx, gen ? `bölünme ${gen} · ${N} bakteri` : 'tıkla: ikiye bölünme', 232, 16, { bg: gen ? ACC : INK, size: 10, border: INK, w: 340 });
+      ctx.font = `900 50px ${FONT}`; const w2 = ctx.measureText('2').width;
+      label(ctx, '2', 164, 76, { size: 50, w: 900, color: INK });
+      label(ctx, SUP[gen], 164 + w2 + 2, 52, { size: 20, w: 900, color: ACC_DK });
+      label(ctx, '= ' + N, 164 + w2 + 24, 76, { size: 30, w: 900, color: ACC_DK });
+      pillFit(ctx, 'basitçe ikiye bölünme', 232, 106, 190, { bg: ACC, size: 10, border: INK });
+      pillFit(ctx, 'eşeyli üreme yok', 232, 136, 190, { bg: INK, size: 10, border: INK });
+      pillFit(ctx, 'mayoz · mitoz · döllenme yok', 232, 166, 190, { bg: INK, size: 10, border: INK });
+      label(ctx, 'her tıklamada', 232, 194, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, 'sayı ikiye katlanır', 232, 208, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · bakterinin yapısı ---- */
+scene('sc-yapi', st => {
+  const P = [
+    ['Hücre zarı', 0, 'Canlılığın temel sınırı. Klorofil de bu zara bağlıdır.'],
+    ['Sitoplazma', 0, 'Zarlı organel yoktur; metabolik olaylar burada yürür.'],
+    ['Ribozom', 0, 'Zarlı organel değildir; protein sentezinde çalışır.'],
+    ['Halkasal DNA', 0, 'Çıplaktır: histon içermez. Halkasal yapılıdır.'],
+    ['Çeper', 1, 'Genellikle peptidoglikan yapılıdır. Bazı bakterilerde çeper yoktur.'],
+    ['Kapsül', 2, 'Hastalık yapan türlerde bulunur. Dayanıklılığı artırır, fagositoza karşı direnç sağlar.'],
+    ['Kamçı', 2, 'Aktif hareket eden bakterilerde bulunur; hareketi sağlar.'],
+    ['Pilus', 2, 'Yüzeylere tutunmayı ve konjugasyon köprüsü kurmayı sağlar.'],
+    ['Plazmit DNA', 2, 'DNA’dan bağımsız çoğalır; antibiyotiğe direnç geni taşıyabilir.'],
+    ['Klorofil', 2, 'Fotosentez yapanlarda bulunur. Kloroplast yoktur, klorofil zara bağlıdır.'],
+    ['Glikojen', 3, 'Bakterinin depo polisakkaritidir.'],
+  ];
+  const KN = ['HER BAKTERİDE', 'GENELLİKLE', 'BAZILARINDA', 'DEPO POLİSAKKARİT'], KC = [INK, COL.org, ACC, '#7048e8'];
+  /* işaretler: [no, x, y, uç x, uç y] — çizim kutusu 350 × 232 */
+  const MP = [[5, 120, 22, 120, 53], [4, 165, 22, 165, 62], [0, 210, 22, 210, 69], [7, 275, 22, 262, 52], [6, 332, 48, 322, 94],
+    [10, 60, 210, 80, 152], [1, 130, 210, 130, 150], [9, 195, 210, 195, 157], [2, 265, 210, 265, 150], [3, 150, 112, 150, 112], [8, 240, 142, 240, 142]];
+  const RIB = [[100, 96], [122, 146], [176, 152], [198, 96], [212, 140], [118, 128], [250, 104], [96, 152], [228, 92], [160, 90], [186, 142], [244, 124]];
+  const CH = [['Hücre zarı', 0], ['Kapsül', 1], ['Ribozom', 0], ['Çeper', 1], ['Kamçı', 1], ['Halkasal DNA', 0], ['Sitoplazma', 0], ['Pilus', 1], ['Endospor', 1]];
+  let mod = 'parca', sel = -1, geo = [], pick = -1, put = {};
+  const left = () => CH.length - Object.keys(put).length;
+  function say() {
+    if (mod !== 'parca') {
+      if (!left()) setFb(st, '9 / 9 · Hepsi yerinde. Sınav tuzağı: “Tüm bakterilerde çeper bulunur” ifadesi hatalıdır.', 'good');
+      else if (pick > -1) setFb(st, `“${CH[pick][0]}” seçildi. Şimdi kutulardan birine tıkla.`, '');
+      else setFb(st, 'Bir yapıya, sonra doğru kutuya tıkla.', '');
+    } else setFb(st, sel < 0 ? 'Bir işarete ya da etikete tıkla.' : `${sel + 1}. ${P[sel][0]} · ${KN[P[sel][1]].toLowerCase()}: ${P[sel][2]}`, sel < 0 ? '' : 'good');
+  }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420), k = geo.findIndex(r => hitR(r, p.x, p.y));
+    if (k < 0) return;
+    /* ilk 11 dikdörtgen işaretler (sırası MP'de karışık), sonra etiketler */
+    if (mod === 'parca') { const v = k < MP.length ? MP[k][0] : k - MP.length; if (v !== sel) { sel = v; say(); } return; }
+    if (k < 9) { if (put[k] == null) { pick = k; say(); } return; }
+    if (k === 11) { put = {}; pick = -1; say(); return; }
+    if (pick < 0) { setFb(st, 'Önce bir yapı seç.', 'bad'); return; }
+    const bin = k - 9;
+    if (CH[pick][1] === bin) { put[pick] = bin; pick = -1; say(); }
+    else setFb(st, CH[pick][1] ? `Olmadı: “${CH[pick][0]}” her bakteride bulunmaz; yalnız bazı bakterilerde görülür.` : `Olmadı: “${CH[pick][0]}” her bakteride bulunur.`, 'bad');
+  });
+  const setB = seg(st, 'bakis', v => { mod = v; setB(v); say(); });
+  setB(mod); say();
+  /* büyük bakteri çizimi: (bx, by) sol üst, k ölçek */
+  const cell = (ctx, bx, by, k) => {
+    const on = i => sel === i, A = i => sel < 0 || on(i) ? 1 : 0.28;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    MP.forEach(m => { if (m[1] !== m[3] || m[2] !== m[4]) line(ctx, m[1], m[2], m[3], m[4], on(m[0]) ? ACC : '#adb5bd', on(m[0]) ? 2.2 : 1.4); });
+    /* kamçı */
+    ctx.globalAlpha = A(6); ctx.strokeStyle = on(6) ? ACC_DK : INK; ctx.lineWidth = on(6) ? 3.4 : 2.2;
+    [-1, 0, 1].forEach(d => {
+      ctx.beginPath();
+      for (let i = 0; i <= 18; i++) { const px = 294 + i * 3, py = 112 + d * i * 0.9 + Math.sin(i / 18 * TAU * 1.3) * 7; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+    });
+    /* piluslar */
+    ctx.globalAlpha = A(7); ctx.strokeStyle = on(7) ? ACC_DK : '#a61e4d'; ctx.lineWidth = on(7) ? 3.2 : 2.2;
+    [-2.5, -1.95, -1.15, -0.62, 0.62, 1.15, 1.95, 2.5].forEach(a => line(ctx, 175 + Math.cos(a) * 127, 112 + Math.sin(a) * 60, 175 + Math.cos(a) * 141, 112 + Math.sin(a) * 73, on(7) ? ACC_DK : '#a61e4d', on(7) ? 3.2 : 2.2));
+    /* kapsül, çeper */
+    ctx.globalAlpha = A(5); rr(ctx, 51, 55, 248, 114, 57); ctx.fillStyle = '#ffd0e0'; ctx.fill(); ctx.strokeStyle = on(5) ? ACC_DK : '#a61e4d'; ctx.lineWidth = on(5) ? 3.8 : 2.2; ctx.stroke();
+    ctx.globalAlpha = A(4); rr(ctx, 60, 64, 230, 96, 48); ctx.fillStyle = '#ffdec5'; ctx.fill(); ctx.strokeStyle = on(4) ? ACC_DK : '#d9480f'; ctx.lineWidth = on(4) ? 3.8 : 2.2; ctx.stroke();
+    /* sitoplazma ve zar */
+    ctx.globalAlpha = A(1); rr(ctx, 66, 70, 218, 84, 42); ctx.fillStyle = on(1) ? '#ffe066' : '#fffbe3'; ctx.fill();
+    ctx.globalAlpha = A(0); ctx.strokeStyle = on(0) ? ACC_DK : '#1098ad'; ctx.lineWidth = on(0) ? 3.6 : 2.2; ctx.stroke();
+    ctx.globalAlpha = A(10); [[84, 140], [94, 150], [85, 153]].forEach(([x, y]) => dot(ctx, x, y, on(10) ? 6.2 : 4.5, on(10) ? ACC_DK : '#7048e8'));
+    ctx.globalAlpha = A(2); ctx.fillStyle = on(2) ? ACC_DK : '#495057';
+    RIB.forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x, y, on(2) ? 4.8 : 3.2, on(2) ? 3.5 : 2.2, 0, 0, TAU); ctx.fill(); });
+    ctx.globalAlpha = A(9);
+    [[104, 71], [132, 71], [206, 71], [234, 71], [104, 153], [234, 153]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x, y, on(9) ? 11 : 8, on(9) ? 5.4 : 3.6, 0, 0, TAU); ctx.fillStyle = on(9) ? ACC_DK : '#2f9e44'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); });
+    ctx.globalAlpha = A(3); loop(ctx, 150, 112, 40, 17, on(3) ? ACC_DK : '#364fc7', on(3) ? 4.4 : 3);
+    ctx.globalAlpha = A(8); ring(ctx, 240, 142, on(8) ? 11.5 : 8.5, on(8) ? ACC_DK : '#e8590c', on(8) ? 4 : 3);
+    ctx.globalAlpha = 1;
+    MP.forEach(m => badge(ctx, String(m[0] + 1), m[1], m[2], on(m[0]) ? 11.5 : 9.5, on(m[0]) ? ACC : INK));
+    ctx.restore();
+  };
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    if (mod === 'parca') {
+      const bx = small ? 14 : 20, by = small ? 10 : 14, k = small ? 271 / 350 : 1;
+      cell(ctx, bx, by, k);
+      MP.forEach(m => geo.push([bx + (m[1] - 14) * k, by + (m[2] - 14) * k, 28 * k, 28 * k]));
+      if (small) {
+        box(ctx, 14, 198, 271, 98, { bg: '#fffafc', col: sel < 0 ? INK : ACC, lw: 2, r: 14 });
+        if (sel < 0) {
+          pillFit(ctx, 'BİR PARÇAYA TIKLA', 149.5, 226, 240, { bg: ACC, size: 10.5, border: INK });
+          label(ctx, 'İşaretlere ya da alttaki etiketlere tıkla.', 149.5, 258, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+        } else {
+          const [t, kd, d] = P[sel];
+          badge(ctx, String(sel + 1), 32, 224, 9, ACC); label(ctx, t, 48, 228.5, { size: 12.5, w: 900, color: INK });
+          pillFit(ctx, KN[kd], 238, 224, 146, { bg: KC[kd], size: 8.5, border: INK });
+          wrapText(ctx, d, 28, 250, 243, 13.5, { size: 10, w: 700, color: INK });
+        }
+        P.forEach((p, i) => {
+          const x = 57.5 + (i % 3) * 92, y = 313 + Math.floor(i / 3) * 28, on = i === sel;
+          geo.push([x - 43.5, y - 13, 87, 26]);
+          pillFit(ctx, `${i + 1} ${p[0]}`, x, y, 87, { bg: on ? ACC : '#fff', size: 9.5, border: INK, color: on ? '#fff' : INK });
+        });
+      } else {
+        box(ctx, 386, 14, 215, 232, { bg: '#fffafc', col: sel < 0 ? INK : ACC, lw: 2, r: 16 });
+        if (sel < 0) {
+          pillFit(ctx, 'BİR PARÇAYA TIKLA', 493.5, 48, 187, { bg: ACC, size: 11.5, border: INK });
+          wrapText(ctx, 'Çizimdeki numaralı işaretlere ya da alttaki etiketlere tıkla.', 400, 84, 187, 16, { size: 11.5, w: 700, color: INK });
+        } else {
+          const [t, kd, d] = P[sel];
+          badge(ctx, String(sel + 1), 410, 42, 11, ACC); label(ctx, t, 428, 47, { size: 14.5, w: 900, color: INK });
+          pillFit(ctx, KN[kd], 493.5, 78, 187, { bg: KC[kd], size: 10, border: INK });
+          wrapText(ctx, d, 400, 108, 187, 16, { size: 11.5, w: 700, color: INK });
+          if (sel === 4) wrapText(ctx, 'Sınav tuzağı: “Tüm bakterilerde çeper bulunur” ifadesi hatalıdır.', 400, 182, 187, 15, { size: 10.5, w: 800, color: ACC_DK });
+        }
+        P.forEach((p, i) => {
+          const x = 63 + (i % 6) * 99, y = 278 + Math.floor(i / 6) * 32, on = i === sel;
+          geo.push([x - 46.5, y - 13, 93, 26]);
+          pillFit(ctx, `${i + 1} ${p[0]}`, x, y, 93, { bg: on ? ACC : '#fff', size: 9.5, border: INK, color: on ? '#fff' : INK });
+        });
+        pillIn(ctx, 'Her bakteride: hücre zarı · sitoplazma · ribozom · halkasal DNA · RNA', w / 2, 352, { bg: INK, size: 12, border: INK, w });
+        pillIn(ctx, 'Ayırt edici yapılar yalnız bazı bakterilerde: kapsül · kamçı · pilus · plazmit · klorofil · endospor', w / 2, 396, { bg: ACC, size: 11.5, border: INK, w });
+      }
+    } else {
+      /* oyun: her bakteride mi, bazılarında mı? */
+      if (small) {
+        CH.forEach((c, i) => {
+          const x = 56 + (i % 3) * 92, y = 28 + Math.floor(i / 3) * 34;
+          geo.push(put[i] != null ? null : [x - 42, y - 15, 84, 30]);
+          if (put[i] == null) pillFit(ctx, c[0], x, y, 84, { bg: i === pick ? ACC : '#fff', size: 10.5, border: INK, color: i === pick ? '#fff' : INK });
+        });
+        [[14, 118, 'HER BAKTERİDE', INK, 0], [14, 246, 'BAZILARINDA', ACC, 1]].forEach(([x, y, t, col, b]) => {
+          geo.push([x, y, 271, 118]);
+          box(ctx, x, y, 271, 118, { bg: b ? '#fdf3ff' : '#f8f9fa', col: pick > -1 ? ACC : INK, lw: 2, r: 16 });
+          pillFit(ctx, t, 149.5, y + 22, 200, { bg: col, size: 10.5, border: INK });
+          let j = 0;
+          CH.forEach((c, i) => { if (put[i] !== b) return; pillFit(ctx, c[0], x + 70 + (j % 2) * 132, y + 44 + Math.floor(j / 2) * 26, 122, { bg: '#fff', size: 10, border: INK, color: INK }); j++; });
+        });
+        pillIn(ctx, !left() ? '9 / 9 · tamam!' : pick > -1 ? `“${CH[pick][0]}” için kutu seç` : 'Bir yapı seç', 149.5, 388, { bg: left() ? ACC : INK, size: 10.5, border: INK, w });
+        if (left() < 9) { geo.push([110, 402, 80, 24]); pillFit(ctx, 'Baştan', 150, 414, 80, { bg: INK, size: 10, border: INK }); }
+      } else {
+        CH.forEach((c, i) => {
+          const x = i < 5 ? 110.5 + i * 108 : 310.5 + (i - 5.5) * 108, y = i < 5 ? 34 : 82;
+          geo.push(put[i] != null ? null : [x - 50, y - 18, 100, 36]);
+          if (put[i] == null) pillFit(ctx, c[0], x, y, 100, { bg: i === pick ? ACC : '#fff', size: 11.5, border: INK, color: i === pick ? '#fff' : INK });
+        });
+        [[20, 'HER BAKTERİDE', INK, 0], [321, 'BAZILARINDA', ACC, 1]].forEach(([x, t, col, b]) => {
+          geo.push([x, 124, 280, 192]);
+          box(ctx, x, 124, 280, 192, { bg: b ? '#fdf3ff' : '#f8f9fa', col: pick > -1 ? ACC : INK, lw: 2, r: 18 });
+          pillFit(ctx, t, x + 140, 150, 220, { bg: col, size: 12.5, border: INK });
+          let j = 0;
+          CH.forEach((c, i) => { if (put[i] !== b) return; pillFit(ctx, c[0], x + 76 + (j % 2) * 130, 206 + Math.floor(j / 2) * 36, 122, { bg: '#fff', size: 11.5, border: INK, color: INK }); j++; });
+        });
+        pillIn(ctx, !left() ? '9 / 9 · tamam!' : pick > -1 ? `“${CH[pick][0]}” için kutu seç` : 'Bir yapı seç, sonra kutuyu', w / 2, 344, { bg: left() ? ACC : INK, size: 12.5, border: INK, w });
+        if (left() < 9) { geo.push([270, 378, 80, 28]); pillFit(ctx, 'Baştan', 310, 392, 80, { bg: INK, size: 12, border: INK }); }
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · gram boyası ve şekiller ---- */
+scene('sc-gram', st => {
+  const SH = ['kok', 'basil', 'spirillum', 'vibrio'], NOTE = ['kok: yuvarlak', 'basil: çubuk', 'spirillum: spiral', 'vibrio: virgül'];
+  /* ad düğmelerinin sırası: [vibrio, kok, spirillum, basil] */
+  const BTN = [3, 0, 2, 1];
+  let mod = 'gram', dyed = false, sel = -1, got = [0, 0, 0, 0], last = -1, geo = [], geoB = [];
+  function say() {
+    if (mod === 'gram') setFb(st, dyed ? 'Gram boyası ile reaksiyon verenler mor (gram pozitif), vermeyenler pembe (gram negatif) olur.' : 'Bakterilerin çeper yapısı gram boyası ile ayırt edilir. Boyayı sür.', dyed ? 'good' : '');
+    else { const n = got.filter(Boolean).length; setFb(st, n === 4 ? '4 / 4 · Şekiller tamam: kok, basil, spirillum, vibrio.' : `Bir bakteriye, sonra adına tıkla. Bulunan: ${n} / 4`, n === 4 ? 'good' : ''); }
+  }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420);
+    if (mod === 'gram') {
+      if (hitR(geo[0], p.x, p.y)) dyed = !dyed; else if (hitR(geo[1], p.x, p.y) || hitR(geo[2], p.x, p.y)) dyed = true; else return;
+      say(); return;
+    }
+    const b = geoB.findIndex(r => hitR(r, p.x, p.y));
+    if (b > -1) {
+      if (sel < 0) { setFb(st, 'Önce bir bakteri seç.', 'bad'); return; }
+      if (got[BTN[b]]) return;
+      if (BTN[b] === sel) { got[sel] = 1; last = sel; sel = -1; say(); }
+      else setFb(st, 'Olmadı: bu ad seçtiğin bakteriye uymuyor. Biçimine yeniden bak.', 'bad');
+      return;
+    }
+    const k = geo.findIndex(r => hitR(r, p.x, p.y));
+    if (k > -1 && !got[k]) { sel = k; setFb(st, 'Seçilen bakteri için bir ad seç.', ''); }
+  });
+  const setB = seg(st, 'bakis', v => { mod = v; setB(v); say(); });
+  setB(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx, w, small } = B;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = []; geoB = [];
+    if (mod === 'gram') {
+      /* düğme */
+      geo.push(small ? [92, 6, 116, 26] : [236, 10, 150, 32]);
+      pillFit(ctx, dyed ? 'BOYAYI SİL' : 'GRAM BOYASINI SÜR', 150, small ? 19 : 26, small ? 112 : 146, { bg: dyed ? INK : ACC, size: small ? 9.5 : 12, border: INK });
+      const cy = small ? 112 : 178, cx = small ? 82 : 170, bx = small ? 212 : 451, r = small ? 40 : 64, s = small ? 52 : 96;
+      geo.push([cx - r, cy - r, r * 2, r * 2]); geo.push([bx - s, cy - s * 0.44, s * 2, s * 0.88]);
+      const c1 = dyed ? '#7048e8' : '#f1f3f5', c2 = dyed ? '#f783ac' : '#f1f3f5', oc = dyed ? INK : '#868e96';
+      dot(ctx, cx, cy, r, c1); ring(ctx, cx, cy, r, oc, dyed ? 3 : 2.5);
+      bact(ctx, bx, cy, s, 'basil', c2, oc, dyed ? 3 : 2.5);
+      if (dyed) { ring(ctx, cx, cy, r - 7, 'rgba(38,34,46,.28)', 2); bact(ctx, bx, cy, s - 7, 'basil', c2, 'rgba(38,34,46,.28)', 2); }
+      if (small) {
+        if (dyed) { pillFit(ctx, 'GRAM POZİTİF', cx, 170, 96, { bg: '#7048e8', size: 9, border: INK }); pillFit(ctx, 'GRAM NEGATİF', bx, 170, 96, { bg: '#e64980', size: 9, border: INK }); }
+        else { label(ctx, '?', cx, 178, { size: 24, w: 900, color: COL.gry, align: 'center' }); label(ctx, '?', bx, 178, { size: 24, w: 900, color: COL.gry, align: 'center' }); }
+        label(ctx, 'kok · yuvarlak', cx, 194, { size: 9.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, 'basil · çubuk', bx, 194, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+        box(ctx, 14, 208, 271, 212, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+        let yy = 238;
+        if (dyed) { yy = wrapText(ctx, 'Gram boyası çeperdeki peptidoglikanla reaksiyon verir.', 30, yy, 239, 17, { size: 11.5, w: 700, color: INK }); yy += 8; yy = wrapText(ctx, 'Reaksiyon varsa → gram pozitif (mor)', 30, yy, 239, 17, { size: 11.5, w: 800, color: ACC_DK }); yy = wrapText(ctx, 'Reaksiyon yoksa → gram negatif (pembe)', 30, yy, 239, 17, { size: 11.5, w: 800, color: ACC_DK }); }
+        else { yy = wrapText(ctx, 'Laboratuvarda bakteriler önce çeperlerine gram boyası uygulanarak incelenir.', 30, yy, 239, 17, { size: 11.5, w: 700, color: INK }); yy += 8; yy = wrapText(ctx, 'Boya bütün bakteriyi değil, çeperin reaksiyonunu gösterir.', 30, yy, 239, 17, { size: 11.5, w: 700, color: INK }); }
+        label(ctx, 'Biçimleri de bu görüntüde okunur.', 30, 404, { size: 10, w: 700, color: COL.muted });
+      } else {
+        if (dyed) { pillFit(ctx, 'GRAM POZİTİF', cx, 276, 200, { bg: '#7048e8', size: 13, border: INK }); pillFit(ctx, 'GRAM NEGATİF', bx, 276, 200, { bg: '#e64980', size: 13, border: INK }); }
+        else { label(ctx, '?', cx, 288, { size: 34, w: 900, color: COL.gry, align: 'center' }); label(ctx, '?', bx, 288, { size: 34, w: 900, color: COL.gry, align: 'center' }); }
+        label(ctx, 'kok · yuvarlak', cx, 310, { size: 12.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, 'basil · çubuk', bx, 310, { size: 12.5, w: 800, color: COL.muted, align: 'center' });
+        box(ctx, 20, 326, 581, 82, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+        if (dyed) { label(ctx, 'Gram boyası çeperdeki peptidoglikanla reaksiyon verir.', 40, 356, { size: 13, w: 800, color: INK }); label(ctx, 'Reaksiyon varsa → gram pozitif (mor)   ·   reaksiyon yoksa → gram negatif (pembe)', 40, 384, { size: 13, w: 800, color: ACC_DK }); }
+        else { label(ctx, 'Laboratuvarda bakteriler önce çeperlerine gram boyası uygulanarak incelenir.', 40, 356, { size: 13, w: 800, color: INK }); label(ctx, 'Boya bütün bakteriyi değil, çeperin reaksiyonunu gösterir.', 40, 384, { size: 13, w: 800, color: ACC_DK }); }
+      }
+    } else {
+      /* şekil oyunu */
+      const n = got.filter(Boolean).length;
+      SH.forEach((sh, i) => {
+        const x = small ? 42 + i * 72 : 98 + i * 142, y = small ? 64 : 112, s = small ? (i === 0 ? 26 : 30) : (i === 0 ? 40 : 44), ok = got[i], chosen = sel === i;
+        geo.push(ok ? null : [x - 36, y - 30, 72, small ? 58 : 62]);
+        bact(ctx, x, y, s, sh, ok ? ACC : chosen ? '#f3d9fa' : '#f1f3f5', ok ? ACC_DK : chosen ? ACC : '#868e96', ok || chosen ? 3.2 : 2.4);
+        badge(ctx, String(i + 1), x, small ? 20 : 40, small ? 9 : 11, ok ? ACC : INK);
+        if (ok) pillFit(ctx, sh, x, small ? 106 : 184, small ? 68 : 110, { bg: ACC, size: small ? 8.5 : 12, border: INK });
+        else label(ctx, '?', x, small ? 112 : 192, { size: small ? 16 : 20, w: 900, color: COL.gry, align: 'center' });
+      });
+      BTN.forEach((t, b) => {
+        const x = small ? 14 : 20 + (b % 2) * 296, y = small ? 126 + b * 46 : 222 + Math.floor(b / 2) * 56, cw = small ? 271 : 285, chh = small ? 38 : 46, ok = got[t];
+        geoB.push(ok ? null : [x, y, cw, chh]);
+        box(ctx, x, y, cw, chh, { bg: ok ? '#e9ecef' : '#fff', col: ok ? '#adb5bd' : INK, lw: 2, r: 14 });
+        label(ctx, SH[t], x + cw / 2, y + chh / 2 + 1, { size: small ? 14 : 15, w: 900, color: ok ? '#adb5bd' : INK, align: 'center', base: 'middle' });
+      });
+      if (small) {
+        pillFit(ctx, `bulunan: ${n} / 4`, 150, 326, 150, { bg: n === 4 ? ACC : INK, size: 10.5, border: INK });
+        box(ctx, 14, 346, 271, 76, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+        wrapText(ctx, last < 0 ? 'Önce tuvalde bir bakteriye, sonra onun adına tıkla.' : `Son bulunan: ${NOTE[last]}`, 28, 372, 243, 16, { size: 10.5, w: 700, color: last < 0 ? COL.muted : INK });
+      } else {
+        pillFit(ctx, `bulunan: ${n} / 4`, 104, 350, 168, { bg: n === 4 ? ACC : INK, size: 12.5, border: INK });
+        label(ctx, last < 0 ? 'Önce tuvalde bir bakteriye, sonra onun adına tıkla.' : `Son bulunan: ${NOTE[last]}`, 206, 355, { size: 12.5, w: 700, color: last < 0 ? COL.muted : INK });
+        label(ctx, 'Bakteriler şekillerine göre adlandırılır; raporlarda biçim ve boyama birlikte yazılır.', 310.5, 400, { size: 11, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · beslenme ---- */
+scene('sc-beslenme', st => {
+  /* kimlik kartı: [satır, 1 evet / 0 hayır / 2 —] */
+  const M = {
+    foto: ['FOTOSENTEZ', [['Üretici (ototrof)', 1], ['Işık', 1], ['Klorofil · zara bağlı', 1], ['O₂ açığa çıkar', 1], ['Örnek', 'siyanobakteriler, mor sülfür bakterileri']]],
+    kemo: ['KEMOSENTEZ', [['Üretici (ototrof)', 1], ['Işık', 0], ['Klorofil', 0], ['O₂ açığa çıkar', 0], ['Örnek', 'nitrit ve nitrat oluşturan bakteriler']]],
+    sapro: ['SAPROTROF · ÇÜRÜKÇÜL', [['Üretici (ototrof)', 0], ['Işık', 2], ['Klorofil', 0], ['O₂ açığa çıkar', 2], ['Örnek', 'toprakta ve atıklarda yaşayan bakteriler']]],
+    patojen: ['PATOJEN', [['Üretici (ototrof)', 0], ['Işık', 2], ['Klorofil', 0], ['O₂ açığa çıkar', 2], ['Örnek', 'hastalık yapan bakteriler']]],
+  };
+  const FB = {
+    foto: h => h ? 'Fotosentez: ışık + zara bağlı klorofil. CO₂ + H₂S → besin + kükürt. Mor sülfür bakterileri böyle yapar; kloroplast yoktur.' : 'Fotosentez: ışık + zara bağlı klorofil. CO₂ + H₂O → besin + O₂. Siyanobakteriler böyle yapar; kloroplast yoktur.',
+    kemo: () => 'Kemosentez: inorganik bileşikler oksitlenir, açığa çıkan enerjiyle besin sentezlenir. Klorofil yoktur, ışık gerekmez, O₂ açığa çıkmaz.',
+    sapro: () => 'Saprotrof (çürükçül): hücre dışına enzim salgılar, organik artıkları inorganik bileşiklere kadar parçalar, gerekli olanı içeri alır. Üretici değildir.',
+    patojen: () => 'Patojen: hastalık yapıcı (parazit) bakteriler. Besinini içinde bulunduğu canlıdan (konaktan) sağlar.',
+  };
+  let mod = 'foto', h2s = false, geo = [];
+  function say() { setFb(st, FB[mod](h2s), 'good'); }
+  onClick(st, (cx, cy) => { const p = toLay(st, cx, cy, 430, 420); if (mod === 'foto' && hitR(geo[0], p.x, p.y)) { h2s = !h2s; say(); } });
+  const setB = seg(st, 'bakis', v => { mod = v; setB(v); say(); });
+  setB(mod); say();
+  /* büyük bakteri: chl true ise zarında klorofil */
+  const bigB = (ctx, x, y, s, chl) => {
+    bact(ctx, x, y, s, 'basil', '#f3d9fa', ACC_DK, 2.6);
+    loop(ctx, x - s * 0.15, y, s * 0.28, s * 0.13, '#364fc7', 2.4);
+    if (chl) [-0.55, -0.2, 0.2, 0.55].forEach(f => [-1, 1].forEach(e => { ctx.beginPath(); ctx.ellipse(x + f * s, y + e * (s * 0.44 - 3), s * 0.07, s * 0.034, 0, 0, TAU); ctx.fillStyle = '#2f9e44'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }));
+  };
+  /* kimlik kartı */
+  const card = (ctx, small) => {
+    const x = small ? 14 : 20, y = small ? 204 : 242, w = small ? 271 : 581, h = small ? 222 : 172, rows = M[mod][1], p = small ? 32 : 30;
+    box(ctx, x, y, w, h, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+    pillFit(ctx, M[mod][0], small ? 150 : 104, y + 26, small ? 230 : 168, { bg: ACC, size: small ? 11.5 : 12.5, border: INK });
+    rows.forEach((r, i) => {
+      const yy = y + (small ? 48 : 26) + i * p, t = i === 3 && mod === 'foto' && h2s ? 'Kükürt açığa çıkar' : r[0];
+      if (i < 4) {
+        label(ctx, t, x + (small ? 14 : 180), yy + 4, { size: small ? 10.5 : 12.5, w: 800, color: INK });
+        mk(ctx, x + (small ? 160 : 470), yy, r[1]);
+        label(ctx, r[1] === 1 ? 'evet' : r[1] === 0 ? 'hayır' : '—', x + (small ? 176 : 486), yy + 4, { size: small ? 10.5 : 12.5, w: 900, color: r[1] === 1 ? COL.ok : r[1] === 0 ? COL.bad : COL.muted });
+      } else {
+        label(ctx, 'Örnek', x + (small ? 14 : 180), yy + 4, { size: small ? 10.5 : 12.5, w: 800, color: INK });
+        wrapText(ctx, r[1], x + (small ? 14 : 240), yy + (small ? 21 : 4), small ? 243 : 325, small ? 13 : 15, { size: small ? 9.5 : 12, w: 700, color: COL.muted });
+      }
+    });
+  };
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B;
+    const small = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    const W = (t, x, y, mw, bg, col = INK, size) => pillFit(ctx, t, small ? x[0] : x[1], small ? y[0] : y[1], mw, { bg, size: small ? size : size + 2.5, border: INK, color: col });
+    if (mod === 'foto') {
+      geo.push(small ? [40, 126, 84, 32] : [104, 146, 92, 32]);
+      if (small) {
+        icSun(ctx, 32, 38, 30, '#f59f00'); label(ctx, 'ışık', 32, 70, { size: 9, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, 'klorofil zara bağlı', 178, 66, { size: 8.5, w: 800, color: ACC_DK, align: 'center' });
+        W('CO₂', [82], [104], 70, '#fff'); W(h2s ? 'H₂S' : 'H₂O', [82], [142], 70, ACC);
+        arrow(ctx, 114, 123, 136, 123, INK, 2.4); bigB(ctx, 178, 123, 38, true); arrow(ctx, 220, 123, 230, 123, INK, 2.4);
+        W('besin', [262], [100], 66, COL.ok); W(h2s ? 'kükürt' : 'O₂', [262], [146], 66, h2s ? '#f08c00' : '#74c0fc', h2s ? '#fff' : INK);
+        label(ctx, h2s ? 'mor sülfür bakterisi' : 'siyanobakteri', 178, 166, { size: 9, w: 800, color: COL.muted, align: 'center' });
+      } else {
+        icSun(ctx, 56, 56, 46, '#f59f00'); label(ctx, 'ışık', 56, 100, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, 'klorofil zara bağlı · kloroplast yok', 400, 58, { size: 11, w: 800, color: ACC_DK, align: 'center' });
+        pillFit(ctx, 'CO₂', 150, 110, 90, { bg: '#fff', size: 13, border: INK, color: INK });
+        pillFit(ctx, h2s ? 'H₂S' : 'H₂O', 150, 162, 90, { bg: ACC, size: 13, border: INK });
+        label(ctx, 'H₂O ↔ H₂S: tıkla', 150, 198, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+        arrow(ctx, 214, 136, 304, 136, INK, 2.6);
+        bigB(ctx, 400, 136, 86, true); arrow(ctx, 494, 136, 526, 136, INK, 2.6);
+        pillFit(ctx, 'besin', 568, 108, 90, { bg: COL.ok, size: 13, border: INK });
+        pillFit(ctx, h2s ? 'kükürt' : 'O₂', 568, 166, 90, { bg: h2s ? '#f08c00' : '#74c0fc', size: 13, border: INK, color: h2s ? '#fff' : INK });
+        label(ctx, h2s ? 'mor sülfür bakterisi' : 'siyanobakteri', 400, 208, { size: 11, w: 800, color: COL.muted, align: 'center' });
+      }
+    } else if (mod === 'kemo') {
+      if (small) {
+        icSun(ctx, 262, 40, 24, '#adb5bd'); line(ctx, 249, 27, 275, 53, COL.bad, 2.6); label(ctx, 'ışık yok', 262, 74, { size: 9, w: 800, color: COL.bad, align: 'center' });
+        W('inorganik bileşik', [90], [44], 140, '#fff', INK, 10.5); arrow(ctx, 152, 44, 176, 44, INK, 2.2); label(ctx, 'oksitlenme', 164, 28, { size: 8, w: 700, color: COL.muted, align: 'center' });
+        icBolt(ctx, 198, 38, 22, '#f59f00'); label(ctx, 'enerji', 198, 64, { size: 9, w: 800, color: ACC_DK, align: 'center' });
+        W('CO₂ + H₂O', [66], [124], 96, '#fff', INK, 10); arrow(ctx, 110, 124, 130, 124, INK, 2.2); bigB(ctx, 178, 124, 38, false); arrow(ctx, 220, 124, 232, 124, INK, 2.2);
+        W('besin', [264], [124], 64, COL.ok, INK, 10);
+        label(ctx, 'klorofil yok', 178, 164, { size: 9, w: 800, color: COL.bad, align: 'center' }); label(ctx, 'O₂ çıkmaz', 264, 154, { size: 9, w: 800, color: COL.bad, align: 'center' });
+      } else {
+        icSun(ctx, 46, 50, 34, '#adb5bd'); line(ctx, 30, 34, 62, 66, COL.bad, 3); label(ctx, 'ışık yok', 46, 96, { size: 10, w: 800, color: COL.bad, align: 'center' });
+        pillFit(ctx, 'inorganik bileşik', 100, 136, 150, { bg: '#fff', size: 12, border: INK, color: INK });
+        arrow(ctx, 182, 136, 204, 136, INK, 2.6); label(ctx, 'oksitlenme', 193, 112, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+        icBolt(ctx, 236, 120, 28, '#f59f00'); pillFit(ctx, 'enerji', 236, 152, 70, { bg: '#fff3bf', size: 11, border: INK, color: INK });
+        arrow(ctx, 272, 136, 292, 136, INK, 2.6);
+        pillFit(ctx, 'CO₂ + H₂O', 340, 136, 90, { bg: '#fff', size: 12, border: INK, color: INK });
+        arrow(ctx, 390, 136, 404, 136, INK, 2.6); bigB(ctx, 456, 136, 48, false); arrow(ctx, 508, 136, 522, 136, INK, 2.6);
+        pillFit(ctx, 'besin', 562, 136, 76, { bg: COL.ok, size: 12, border: INK });
+        label(ctx, 'O₂ açığa çıkmaz', 562, 108, { size: 10, w: 800, color: COL.bad, align: 'center' }); label(ctx, 'klorofil yok', 456, 202, { size: 10, w: 800, color: COL.bad, align: 'center' });
+      }
+    } else if (mod === 'sapro') {
+      if (small) {
+        leaf(ctx, 42, 96, 28, '#a9743a', '#5c3a12'); label(ctx, 'organik artık', 44, 134, { size: 8.5, w: 800, color: COL.muted, align: 'center' });
+        arrow(ctx, 180, 42, 78, 42, INK, 2.2); label(ctx, '1 · hücre dışına enzim salgılar', 150, 28, { size: 8.5, w: 800, color: INK, align: 'center' });
+        for (let i = 0; i < 7; i++) dot(ctx, 88 + i * 11, 96 + (i % 2 ? 7 : -5), 3.5, '#d9480f');
+        arrow(ctx, 162, 96, 178, 96, INK, 2.2); bigB(ctx, 224, 96, 44, false);
+        label(ctx, '2 · artıklar parçalanır, içeri alınır', 172, 140, { size: 8.5, w: 800, color: INK, align: 'center' });
+        W('artık', [36], [176], 62, '#fff', INK, 9); arrow(ctx, 58, 176, 78, 176, INK, 2); W('amonyak', [104], [176], 70, '#fff', INK, 9);
+        arrow(ctx, 126, 176, 148, 176, INK, 2); W('nitrat', [172], [176], 70, '#fff', INK, 9); arrow(ctx, 196, 176, 222, 176, INK, 2); W('bitki', [248], [176], 62, '#b2f2bb', INK, 9);
+        label(ctx, 'kemosentez', 209, 158, { size: 8, w: 800, color: COL.muted, align: 'center' });
+      } else {
+        leaf(ctx, 84, 118, 40, '#a9743a', '#5c3a12'); label(ctx, 'organik artık', 84, 184, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        arrow(ctx, 330, 44, 150, 44, INK, 2.6); label(ctx, '1 · hücre dışına enzim salgılar', 240, 30, { size: 11, w: 800, color: INK, align: 'center' });
+        for (let i = 0; i < 7; i++) dot(ctx, 150 + i * 26, 118 + (i % 2 ? 8 : -6), 4.5, '#d9480f');
+        arrow(ctx, 318, 118, 344, 118, INK, 2.6); bigB(ctx, 426, 118, 74, false);
+        label(ctx, '2 · parçalanan artıklardan gerekli olan içeri alınır', 424, 174, { size: 10.5, w: 800, color: INK, align: 'center' });
+        pillFit(ctx, 'organik artık', 86, 208, 120, { bg: '#fff', size: 10.5, border: INK, color: INK }); arrow(ctx, 146, 208, 166, 208, INK, 2);
+        pillFit(ctx, 'amonyak', 214, 208, 90, { bg: '#fff', size: 10.5, border: INK, color: INK }); arrow(ctx, 262, 208, 288, 208, INK, 2);
+        pillFit(ctx, 'nitrit · nitrat', 350, 208, 120, { bg: '#fff', size: 10.5, border: INK, color: INK }); arrow(ctx, 412, 208, 448, 208, INK, 2);
+        pillFit(ctx, 'bitkiler alır', 508, 208, 120, { bg: '#b2f2bb', size: 10.5, border: INK, color: INK });
+        label(ctx, 'başka bakteriler kemosentezle', 350, 228, { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+      }
+    } else {
+      if (small) {
+        bigB(ctx, 66, 100, 36, false); label(ctx, 'patojen', 66, 140, { size: 9, w: 800, color: COL.muted, align: 'center' });
+        arrow(ctx, 110, 100, 146, 100, INK, 2.2); label(ctx, 'bulaşır', 128, 84, { size: 9, w: 800, color: COL.muted, align: 'center' });
+        host(ctx, 200, 96, 84); label(ctx, 'konak', 200, 186, { size: 9, w: 800, color: COL.muted, align: 'center' });
+        pillFit(ctx, 'HASTALIK', 260, 100, 64, { bg: COL.bad, size: 12, border: INK });
+        label(ctx, 'parazit: besinini konaktan sağlar', 150, 168, { size: 9.5, w: 800, color: INK, align: 'center' });
+      } else {
+        bigB(ctx, 130, 124, 60, false); label(ctx, 'patojen bakteri', 130, 200, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        arrow(ctx, 206, 124, 318, 124, INK, 2.6); label(ctx, 'bulaşır', 262, 106, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        host(ctx, 430, 110, 100); label(ctx, 'konak (hastalığa uğrayan canlı)', 430, 206, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        pillFit(ctx, 'HASTALIK', 560, 116, 120, { bg: COL.bad, size: 15, border: INK });
+      }
+    }
+    card(ctx, small);
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · oksijenle ilişki: dört tüp ---- */
+scene('sc-solunum', st => {
+  const LB = ['Zorunlu aerob', 'Zorunlu anaerob', 'Fakültatif · geçici anaerobik', 'Fakültatif · geçici aerobik'];
+  const PAT = ['top', 'bottom', 'allTop', 'allBottom'];
+  const EXP = [
+    'Doğru: yalnız oksijenli üst bölgede üredi. Oksijene gereksinim duyar: zorunlu aerob.',
+    'Doğru: yalnız oksijensiz dipte üredi. Oksijen bu bakteriyi öldürür: zorunlu anaerob. Yara temizliğindeki oksijenli su bu amaçla kullanılır.',
+    'Doğru: her yerde üredi, üstte daha yoğun. Oksijeni sever ama oksijensiz de yaşayabilir: fakültatif (geçici anaerobik).',
+    'Doğru: her yerde üredi, dipte daha yoğun. Aslında anaerob ama oksijenli ortamda da yaşayabilir: fakültatif (geçici aerobik).',
+  ];
+  let tubes = [0, 1, 2, 3], got = [0, 0, 0, 0], sel = -1, geo = [];
+  const solved = () => got.filter(Boolean).length;
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420);
+    if (hitR(geo[0], p.x, p.y)) {
+      do { tubes.sort(() => Math.random() - 0.5); } while (tubes.every((t, i) => t === i));
+      got = [0, 0, 0, 0]; sel = -1; setFb(st, 'Tüpler karıştırıldı. Bir tüpe, sonra solunum tipine tıkla.', ''); return;
+    }
+    const t = geo.findIndex((r, i) => i > 0 && i < 5 && hitR(r, p.x, p.y)) - 1;
+    if (t > -1) { sel = t; setFb(st, got[t] ? LB[tubes[t]] : `${t + 1}. tüp seçildi. Bakteriler nerede üremiş?`, got[t] ? 'good' : ''); return; }
+    const b = geo.findIndex((r, i) => i >= 5 && hitR(r, p.x, p.y)) - 5;
+    if (b < 0) return;
+    if (sel < 0) { setFb(st, 'Önce bir tüp seç.', 'bad'); return; }
+    if (got[sel]) return;
+    if (tubes[sel] === b) { got[sel] = 1; setFb(st, EXP[b] + (solved() === 4 ? ' 4 / 4 · tamam! Yeniden oynamak için karıştır.' : ''), 'good'); }
+    else setFb(st, 'Olmadı. Bakterilerin ürediği yere yeniden bak: tüpün üstü oksijenli, dibi oksijensiz.', 'bad');
+  });
+  setFb(st, 'Bir tüpe, sonra bakterilerin solunum tipine tıkla.', '');
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B;
+    const small = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    geo.push(small ? [196, 3, 96, 26] : [28, 3, 104, 30]);
+    pillFit(ctx, 'KARIŞTIR', small ? 244 : 80, small ? 16 : 18, small ? 92 : 100, { bg: INK, size: small ? 9.5 : 11.5, border: INK });
+    if (small) label(ctx, 'üst: O₂ var · dip: O₂ yok', 14, 20, { size: 9.5, w: 800, color: COL.muted });
+    else {
+      label(ctx, 'O₂ ↑', 66, 80, { size: 11.5, w: 900, color: ACC_DK, align: 'right' }); label(ctx, 'O₂ yok ↓', 66, 262, { size: 11.5, w: 900, color: COL.muted, align: 'right' });
+      label(ctx, 'her tüp aynı besiyeri: fark yalnız oksijenin nereye kadar ulaşabildiği', 370, 22, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+    }
+    tubes.forEach((pt, i) => {
+      const x = (small ? 22 : 78) + i * (small ? 72 : 130), tw = small ? 46 : 64, th = small ? 170 : 214, y = small ? 54 : 60, cx = x + tw / 2;
+      geo.push([x - 10, y - 12, tw + 20, th + 24]);
+      tubeB(ctx, x, y, tw, th, PAT[pt], i === sel, got[i]);
+      badge(ctx, String(i + 1), cx, small ? 40 : 46, small ? 9 : 11, got[i] ? ACC : i === sel ? ACC : INK);
+      if (got[i]) {
+        const nm = LB[pt], c = COL.ok;
+        if (small) {
+          (pt < 2 ? ['zorunlu', pt ? 'anaerob' : 'aerob'] : ['fakültatif', 'geçici', pt === 2 ? 'anaerobik' : 'aerobik']).forEach((t, j) => label(ctx, t, cx, 238 + j * 10, { size: 8.5, w: 700, color: c, align: 'center' }));
+        } else {
+          if (pt < 2) label(ctx, nm, cx, 296, { size: 11.5, w: 900, color: c, align: 'center' });
+          else { label(ctx, 'Fakültatif', cx, 294, { size: 11.5, w: 900, color: c, align: 'center' }); label(ctx, pt === 2 ? 'geçici anaerobik' : 'geçici aerobik', cx, 310, { size: 10.5, w: 700, color: c, align: 'center' }); }
+        }
+      }
+    });
+    LB.forEach((t, b) => {
+      const x = small ? 14 : 20 + (b % 2) * 296, y = small ? 272 + b * 36 : 326 + Math.floor(b / 2) * 46, cw = small ? 271 : 285, chh = small ? 32 : 38, ok = got.some((v, i) => v && tubes[i] === b);
+      geo.push(ok ? null : [x, y, cw, chh]);
+      box(ctx, x, y, cw, chh, { bg: ok ? '#ebfbee' : '#fff', col: ok ? '#8ce99a' : INK, lw: 2, r: 14 });
+      label(ctx, t, x + cw / 2, y + chh / 2 + 1, { size: small ? 11.5 : 13, w: 900, color: ok ? '#2b8a3e' : INK, align: 'center', base: 'middle' });
+    });
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · üreme ve çeşitlilik ---- */
+scene('sc-ureme', st => {
+  const KT = [
+    'F⁺ bakteride plazmit var, F⁻ bakteride yok. İkisi de aynı türden.',
+    'Piluslarla iki bakteri arasında konjugasyon köprüsü kurulur.',
+    'Plazmit kendini kopyalar. Bu plazmitte antibiyotiğe direnç geni olabilir.',
+    'Plazmidin bir kopyası köprüden karşı bakteriye tek yönlü aktarılır.',
+    'Köprü kalkar: artık ikisi de F⁺. Karşı bakteri yeni bir özellik kazandı, ama bakteri sayısı artmadı.',
+  ];
+  const CV = [
+    ['Mutasyon', 'Genin yapısındaki ve sayısındaki değişiklik.', 'DNA’daki genlerin yapısı ya da sayısı değişir. Bakteri çeşitliliğinin kaynaklarındandır.'],
+    ['Transformasyon', 'Ortamdan serbest DNA parçası alma.', 'Bakteri, ortamda bulunan DNA parçasını hücresine alır. (Deneyi ileriki konularda göreceksin.)'],
+    ['Transdüksiyon', 'Virüs aracılığıyla DNA aktarılması.', 'Bir virüs (faj) bir bakteriden aldığı DNA’yı başka bir bakteriye taşır; viral DNA ile birleşme olur.'],
+    ['Konjugasyon', 'Pilus köprüsüyle plazmit DNA aktarımı.', 'Aynı türden iki bakteri arasında pilus köprüsüyle tek yönlü plazmit DNA aktarımıdır (F⁺ → F⁻).'],
+  ];
+  const ET = [
+    'Bakteri normal hâldedir. Koşullar olumsuzlaşmaya başlar.',
+    'DNA eşlenir.',
+    'DNA’nın etrafına kalın bir kılıf örer.',
+    'Su miktarı azalır, metabolizma çok yavaşlar: endospor. Yüzlerce yıl dayanabilir.',
+  ];
+  let mod = 'konj', step = 0, sel = 0, stg = 0, geo = [];
+  function say() { setFb(st, mod === 'konj' ? KT[step] : mod === 'cesit' ? CV[sel][2] : ET[stg], 'good'); }
+  onClick(st, (cx, cy) => {
+    const p = toLay(st, cx, cy, 430, 420);
+    if (mod === 'konj') { step = (step + 1) % KT.length; say(); return; }
+    const k = geo.findIndex(r => hitR(r, p.x, p.y));
+    if (k < 0) return;
+    if (mod === 'cesit') { if (sel !== k) { sel = k; say(); } } else if (stg !== k) { stg = k; say(); }
+  });
+  const setB = seg(st, 'bakis', v => { mod = v; setB(v); say(); });
+  setB(mod); say();
+  /* konjugasyon hücresi: r yarıçap, pl plazmit var mı, copy ikinci kopya */
+  const cellC = (ctx, x, y, r, pl, copy) => {
+    ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r, 0, 0, TAU); ctx.fillStyle = '#f3e5f7'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+    loop(ctx, x - r * 0.15, y, r * 0.45, r * 0.3, '#364fc7', 2.6);
+    if (pl) ring(ctx, x + r * 0.6, y + r * 0.45, Math.max(5, r * 0.13), '#e8590c', 3);
+    if (copy) ring(ctx, x + r * 0.6, y - r * 0.05, Math.max(5, r * 0.13), '#e8590c', 3);
+  };
+  /* çeşitlilik kartlarının küçük çizimleri */
+  const mini = (ctx, k, x, y, on, sc = 1) => {
+    const c = on ? ACC_DK : COL.muted, f = on ? '#f3d9fa' : '#f1f3f5';
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    if (k === 0) {
+      dna2(ctx, 0, 0, 66, 11, c, 2.4);
+      dot(ctx, 11, 0, 7, on ? ACC : COL.org); ring(ctx, 11, 0, 7, INK, 1.2);
+      label(ctx, '!', 11, 0.5, { size: 9, w: 900, color: '#fff', align: 'center', base: 'middle' });
+    } else if (k === 1) {
+      dna2(ctx, -40, -22, 24, 4, c, 1.8); arrow(ctx, -30, -12, -12, -2, c, 2);
+      ctx.beginPath(); ctx.ellipse(12, 0, 30, 21, 0, 0, TAU); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.4; ctx.stroke();
+      loop(ctx, 14, 0, 13, 7, c, 2);
+    } else if (k === 2) {
+      virus(ctx, 0, -24, 36, c); arrow(ctx, 0, -2, 0, 3, c, 2);
+      ctx.beginPath(); ctx.ellipse(0, 18, 30, 19, 0, 0, TAU); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.4; ctx.stroke();
+    } else {
+      [-30, 30].forEach(d => { ctx.beginPath(); ctx.ellipse(d, 0, 24, 16, 0, 0, TAU); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.4; ctx.stroke(); });
+      line(ctx, -7, 0, 7, 0, c, 3); ring(ctx, -24, 5, 4, c, 2);
+    }
+    ctx.restore();
+  };
+  const spore = (ctx, cx, cy, i, on) => {
+    const c = on ? ACC_DK : '#862e9c';
+    if (i === 3) { ctx.globalAlpha = 0.35; bact(ctx, cx, cy, 40, 'basil', 'rgba(255,255,255,0)', '#862e9c', 1.8); ctx.globalAlpha = 1; }
+    if (i < 3) {
+      bact(ctx, cx, cy, 40, 'basil', '#f3d9fa', c, 2.4);
+      if (i === 0) loop(ctx, cx, cy, 14, 8, '#364fc7', 2.2);
+      if (i === 1) { loop(ctx, cx - 10, cy, 9, 6, '#364fc7', 2.2); loop(ctx, cx + 10, cy, 9, 6, '#364fc7', 2.2); }
+    }
+    if (i >= 2) {
+      ctx.beginPath(); ctx.ellipse(cx + (i === 2 ? 16 : 0), cy, i === 2 ? 14 : 24, i === 2 ? 16 : 30, 0, 0, TAU);
+      ctx.fillStyle = '#ffe8cc'; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx + (i === 2 ? 16 : 0), cy, i === 2 ? 9 : 16, i === 2 ? 11 : 21, 0, 0, TAU); ctx.strokeStyle = '#d9480f'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+  };
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B;
+    const small = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    if (mod === 'konj') {
+      const done = step >= 4;
+      if (small) {
+        cellC(ctx, 80, 112, 38, true, step === 2); cellC(ctx, 219, 112, 38, done, false);
+        label(ctx, 'F⁺', 80, 34, { size: 20, w: 900, color: ACC_DK, align: 'center' }); label(ctx, done ? 'F⁺' : 'F⁻', 219, 34, { size: 20, w: 900, color: done ? ACC_DK : INK, align: 'center' });
+        label(ctx, 'plazmitli', 80, 50, { size: 8.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, done ? 'artık plazmitli' : 'plazmitsiz', 219, 50, { size: 8.5, w: 800, color: COL.muted, align: 'center' });
+        if (step >= 1 && step <= 3) { ctx.strokeStyle = ACC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(127, 112); ctx.quadraticCurveTo(150, 100, 172, 112); ctx.stroke(); label(ctx, 'konjugasyon köprüsü', 150, 72, { size: 8.5, w: 800, color: ACC_DK, align: 'center' }); }
+        if (step === 3) { const t = 0.5 - 0.5 * Math.cos(st.t * 2), px = lerp(134, 165, t); ring(ctx, px, 112 - Math.sin(Math.PI * (px - 127) / 45) * 11, 6, '#e8590c', 3); }
+        box(ctx, 14, 180, 271, 142, { bg: '#fffafc', col: done ? ACC : INK, lw: 2, r: 16 });
+        badge(ctx, String(step + 1), 34, 204, 10, ACC); wrapText(ctx, KT[step], 52, 200, 217, 15, { size: 10.5, w: 700, color: INK });
+        for (let i = 0; i < 5; i++) { dot(ctx, 90 + i * 30, 350, 6, i <= step ? ACC : '#dee2e6'); ring(ctx, 90 + i * 30, 350, 6, INK, 1.4); }
+        label(ctx, done ? 'tıkla: baştan' : 'tıkla: sonraki adım', 150, 396, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      } else {
+        cellC(ctx, 170, 150, 58, true, step === 2); cellC(ctx, 451, 150, 58, done, false);
+        label(ctx, 'F⁺', 170, 62, { size: 28, w: 900, color: ACC_DK, align: 'center' }); label(ctx, done ? 'F⁺' : 'F⁻', 451, 62, { size: 28, w: 900, color: done ? ACC_DK : INK, align: 'center' });
+        label(ctx, 'plazmitli', 170, 84, { size: 11.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, done ? 'artık plazmitli' : 'plazmitsiz', 451, 84, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+        if (step >= 1 && step <= 3) { ctx.strokeStyle = ACC; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(243, 150); ctx.quadraticCurveTo(310, 128, 378, 150); ctx.stroke(); label(ctx, 'konjugasyon köprüsü (pilus)', 310.5, 110, { size: 10.5, w: 800, color: ACC_DK, align: 'center' }); }
+        if (step === 3) { const t = 0.5 - 0.5 * Math.cos(st.t * 2), px = lerp(252, 370, t); ring(ctx, px, 150 - Math.sin(Math.PI * (px - 243) / 135) * 20, 8, '#e8590c', 3.5); }
+        box(ctx, 20, 232, 581, 110, { bg: '#fffafc', col: done ? ACC : INK, lw: 2, r: 16 });
+        badge(ctx, String(step + 1), 48, 262, 12, ACC); wrapText(ctx, KT[step], 72, 258, 513, 19, { size: 13, w: 700, color: INK });
+        label(ctx, done ? 'tıkla: baştan' : 'tıkla: sonraki adım', 20, 388, { size: 11, w: 800, color: COL.muted });
+        for (let i = 0; i < 5; i++) { dot(ctx, 244 + i * 34, 384, 6.5, i <= step ? ACC : '#dee2e6'); ring(ctx, 244 + i * 34, 384, 6.5, INK, 1.4); }
+        pillFit(ctx, 'eşeyli üreme değil · sayı artmaz', 508, 384, 200, { bg: ACC, size: 11, border: INK });
+      }
+    } else if (mod === 'cesit') {
+      if (small) {
+        CV.forEach((c, k) => {
+          const x = 14, y = 12 + k * 82, on = k === sel; geo.push([x, y, 271, 74]);
+          box(ctx, x, y, 271, 74, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 14 });
+          badge(ctx, String(k + 1), x + 22, y + 20, 9, on ? ACC : INK); label(ctx, c[0], x + 38, y + 24, { size: 12, w: 900, color: on ? ACC_DK : INK });
+          wrapText(ctx, c[1], x + 14, y + 44, 168, 12.5, { size: 9.5, w: 700, color: INK });
+          mini(ctx, k, x + 236, y + 42, on, 0.62);
+        });
+        box(ctx, 14, 344, 271, 76, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+        wrapText(ctx, CV[sel][2], 28, 368, 243, 14, { size: 10, w: 700, color: INK });
+      } else {
+        CV.forEach((c, k) => {
+          const x = 20 + (k % 2) * 296, y = 22 + Math.floor(k / 2) * 148, on = k === sel; geo.push([x, y, 285, 136]);
+          box(ctx, x, y, 285, 136, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 18 });
+          badge(ctx, String(k + 1), x + 28, y + 30, 13, on ? ACC : INK); label(ctx, c[0], x + 50, y + 36, { size: 16, w: 900, color: on ? ACC_DK : INK });
+          wrapText(ctx, c[1], x + 18, y + 74, 146, 16, { size: 11.5, w: 700, color: INK });
+          mini(ctx, k, x + 226, y + 72, on);
+        });
+        box(ctx, 20, 326, 581, 86, { bg: '#fffafc', col: INK, lw: 2, r: 16 });
+        wrapText(ctx, CV[sel][2], 38, 354, 545, 18, { size: 12.5, w: 700, color: INK });
+      }
+    } else {
+      /* endospor */
+      if (small) {
+        ET.forEach((t, i) => {
+          const x = 14, y = 12 + i * 66, on = i === stg; geo.push([x, y, 271, 60]);
+          box(ctx, x, y, 271, 60, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 14 });
+          badge(ctx, String(i + 1), x + 255, y + 16, 8.5, on ? ACC : INK);
+          ctx.save(); ctx.translate(x + 46, y + 33); ctx.scale(0.45, 0.45); spore(ctx, 0, 0, i, on); ctx.restore();
+          wrapText(ctx, t, x + 74, y + 22, 158, 12.5, { size: 9.5, w: 700, color: INK });
+        });
+        box(ctx, 14, 286, 271, 140, { bg: '#fffafc', col: ACC, lw: 2, r: 16 });
+        pillFit(ctx, 'ENDOSPOR = SAVUNMA', 150, 310, 230, { bg: ACC, size: 11, border: INK });
+        wrapText(ctx, 'Olumsuz koşullara (aşırı sıcaklık, kuraklık, besinsizlik) karşı dayanıklılık sağlar. Bakteri sayısını artırmaz: üreme şekli değildir.', 30, 338, 239, 15, { size: 10.5, w: 700, color: INK });
+      } else {
+        ET.forEach((t, i) => {
+          const x = 20 + i * 146, on = i === stg; geo.push([x, 20, 138, 262]);
+          box(ctx, x, 20, 138, 262, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 16 });
+          badge(ctx, String(i + 1), x + 26, 48, 12, on ? ACC : INK);
+          spore(ctx, x + 69, 132, i, on);
+          wrapText(ctx, t, x + 16, 216, 106, 14, { size: 10.5, w: 700, color: INK });
+        });
+        box(ctx, 20, 300, 581, 98, { bg: '#fffafc', col: ACC, lw: 2, r: 16 });
+        pillFit(ctx, 'ENDOSPOR = SAVUNMA', 124, 328, 200, { bg: ACC, size: 13, border: INK });
+        wrapText(ctx, 'Olumsuz koşullara (aşırı sıcaklık, kuraklık, besinsizlik) karşı dayanıklılık sağlar. Bakteri sayısını artırmaz: üreme şekli değildir.', 248, 322, 335, 18, { size: 12, w: 700, color: INK });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · arkeler ---- */
+scene('sc-arke', st => {
+  /* [özellik, bakteri, arke, açıklama] */
+  const R = [
+    ['Çeper', 'peptidoglikan', 'pseudopeptidoglikan', 'Bakterinin çeperi genellikle peptidoglikan, arkelerin çeperi pseudopeptidoglikan yapılıdır.'],
+    ['DNA', 'çıplak, halkasal', 'örtülü*', 'Bakteri DNA’sı çıplaktır. Arkelerin birçok türünde DNA histon ve histon benzeri proteinlerle örtülüdür; tümünde değil.'],
+    ['Ribozom', 'bakteri tipi', 'ökaryota benzer', 'Arkeler, ribozom benzerliği ve DNA’sının örtülmesi bakımından ökaryotlara daha yakındır.'],
+    ['Depo besin', 'glikojen', 'glikojen', 'Bakteri ve arkelerin depo polisakkariti glikojendir.'],
+    ['Plazmit', 'var', 'var', 'İki grupta da plazmit bulunur; pilus köprüsüyle (konjugasyon) plazmit DNA aktarılabilir.'],
+    ['Beslenme', 'foto · kemo · sapro', 'kemo · ayrıştırıcı', 'Arkelerde kemosentez yapan, ayrıştırıcı ve ışıkla ATP üreten (fotofosforilasyon) türler vardır. Bakterilerde fotosentez, kemosentez, saprotrofluk ve patojenlik görülür.'],
+    ['İnsanda hastalık', 'bazı türler', 'rastlanmamış', 'Arkelerin insanda hastalık yapan türlerine rastlanmamıştır.'],
+    ['Antibiyotik', 'etkilenir', 'etkilenmez*', 'Arkeler genellikle antibiyotiklerden etkilenmez.'],
+    ['Endospor', 'bazıları yapar', 'oluşturmaz', 'Arkeler endospor oluşturmaz.'],
+    ['Ekstrem koşul', 'sıcak su kaynağı', 'tuz · sıcak · soğuk', 'Bazı bakteriler de sıcakta yaşar (Termus aquaticus). Arkelerde ise halofil, termofil ve psikrofil türler vardır.'],
+  ];
+  const EX = [
+    ['HALOFİL', 'aşırı tuzlu', 'Tuz gölleri, tuzlalar', icSalt],
+    ['TERMOFİL', 'sıcak', 'Sıcak su kaynakları', icSteam],
+    ['PSİKROFİL', 'soğuk', 'Buzlar, soğuk sular', icSnow],
+  ];
+  const ON = [
+    ['Selüloz sindirenler', 'Otçulların bağırsağında selülozu sindirirler.', 'Bakteri ve arke türleri, otçul memelilerin (ör. inek) bağırsağında selülozu parçalar; hayvan onu besin olarak kullanır.'],
+    ['Metanojenler', 'Metan gazı üreten arkeler.', 'Metanojen arkeler oksijensiz ortamda organik maddeleri parçalarken metan üretir: bataklık gazı ve biyogazın kaynağıdır.'],
+    ['Ayrıştırıcılar', 'Organik artıkları parçalarlar.', 'Organik artıkları inorganik bileşiklere dönüştürerek madde döngüsüne katılır.'],
+    ['Endüstri', 'Endüstride kullanılan türleri var.', 'Bazı arke türlerinin ısıya dayanıklı enzimleri endüstride kullanılır.'],
+    ['PCR · Taq', 'Termus aquaticus’tan Taq polimeraz.', 'Sıcak su kaynaklarında yaşayan Termus aquaticus bakterisinden elde edilen Taq polimeraz ısıya dayanıklıdır; PCR’da DNA çoğaltmada kullanılır.'],
+  ];
+  let mod = 'karsi', sel = 0, esel = 0, osel = 0, geo = [];
+  function say() { setFb(st, mod === 'karsi' ? R[sel][3] : mod === 'ekstrem' ? `${EX[esel][0]}: ${EX[esel][1]} ortamlarda yaşayan arke. ${EX[esel][2]} gibi yerlerde bulunur.` : ON[osel][2], 'good'); }
+  onClick(st, (cx, cy) => { const p = toLay(st, cx, cy, 430, 420), k = geo.findIndex(r => hitR(r, p.x, p.y)); if (k < 0) return; if (mod === 'karsi' && sel !== k) { sel = k; say(); } else if (mod === 'ekstrem' && esel !== k) { esel = k; say(); } else if (mod === 'onek' && osel !== k) { osel = k; say(); } });
+  const setB = seg(st, 'bakis', v => { mod = v; setB(v); say(); });
+  setB(mod); say();
+  st.draw = g => {
+    const B = begin(st, g, 430, 420), { ctx } = B;
+    const small = B.small;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; geo = [];
+    if (mod === 'karsi') {
+      /* karşılaştırma tablosu */
+      const hd = (t, cx, mw, bg) => pillFit(ctx, t, cx, small ? 17 : 25, mw, { bg, size: small ? 8.5 : 11.5, border: INK });
+      hd('ÖZELLİK', small ? 50 : 96, small ? 72 : 152, INK); hd('BAKTERİ', small ? 152 : 272, small ? 84 : 140, ACC_DK); hd('ARKE', small ? 252 : 486, small ? 84 : 140, ACC);
+      R.forEach((r, i) => {
+        const y = small ? 30 + i * 27 : 42 + i * 36, hh = small ? 25 : 33, on = i === sel;
+        geo.push([small ? 14 : 20, y, small ? 271 : 581, hh]);
+        box(ctx, small ? 14 : 20, y, small ? 271 : 581, hh, { bg: on ? '#f9f0fb' : i % 2 ? '#fffafc' : '#fff', col: on ? ACC : '#dee2e6', lw: on ? 2.4 : 1.2, r: 8 });
+        label(ctx, r[0], small ? 22 : 34, y + hh / 2 + 1, { size: small ? 9.2 : 11.5, w: 900, color: on ? ACC_DK : INK, base: 'middle' });
+        label(ctx, r[1], small ? 152 : 272, y + hh / 2 + 1, { size: small ? 8.2 : 11, w: 700, color: INK, align: 'center', base: 'middle' });
+        label(ctx, r[2], small ? 251 : 486, y + hh / 2 + 1, { size: small ? 8 : 11, w: 700, color: INK, align: 'center', base: 'middle' });
+      });
+      if (small) {
+        box(ctx, 14, 306, 271, 106, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+        wrapText(ctx, R[sel][3], 28, 330, 243, 14, { size: 10.5, w: 700, color: INK });
+        label(ctx, '* birçok türünde / genellikle', 150, 424, { size: 9, w: 700, color: COL.muted, align: 'center' });
+      } else {
+        label(ctx, '* birçok türünde / genellikle   ·   bir satıra tıkla', 310.5, 417, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+      }
+    } else if (mod === 'ekstrem') {
+      EX.forEach((e, k) => {
+        const on = k === esel;
+        if (small) {
+          const x = 14, y = 14 + k * 98; geo.push([x, y, 271, 88]);
+          box(ctx, x, y, 271, 88, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 16 });
+          e[3](ctx, x + 50, y + 44, 50, on ? ACC_DK : COL.muted);
+          label(ctx, e[0], x + 96, y + 36, { size: 14, w: 900, color: on ? ACC_DK : INK });
+          label(ctx, `${e[1]} ortam`, x + 96, y + 56, { size: 10.5, w: 800, color: ACC_DK });
+          label(ctx, e[2], x + 96, y + 74, { size: 10, w: 700, color: COL.muted });
+        } else {
+          const x = 20 + k * 197, y = 30; geo.push([x, y, 187, 250]);
+          box(ctx, x, y, 187, 250, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 18 });
+          e[3](ctx, x + 93.5, y + 88, 88, on ? ACC_DK : COL.muted);
+          pillFit(ctx, e[0], x + 93.5, y + 180, 150, { bg: on ? ACC : INK, size: 15, border: INK });
+          label(ctx, `${e[1]} ortam`, x + 93.5, y + 210, { size: 12.5, w: 800, color: ACC_DK, align: 'center' });
+          label(ctx, e[2], x + 93.5, y + 232, { size: 11, w: 700, color: COL.muted, align: 'center' });
+        }
+      });
+      if (small) {
+        pillIn(ctx, 'Arkeler ekstrem ve doğal koşullarda yaşayabilir.', 150, 322, { bg: INK, size: 10.5, border: INK, w: 299 });
+        pillIn(ctx, 'Endospor oluşturmaya gerek duymazlar.', 150, 358, { bg: ACC, size: 10.5, border: INK, w: 299 });
+        pillIn(ctx, 'Genellikle antibiyotiklerden etkilenmezler.', 150, 394, { bg: INK, size: 10.5, border: INK, w: 299 });
+      } else {
+        pillIn(ctx, 'Arkeler ekstrem ve doğal koşullarda yaşayabilir.', 310.5, 326, { bg: INK, size: 13, border: INK, w: 621 });
+        pillIn(ctx, 'Endospor oluşturmaya gerek duymazlar · genellikle antibiyotiklerden etkilenmezler', 310.5, 372, { bg: ACC, size: 13, border: INK, w: 621 });
+      }
+    } else {
+      /* önemi */
+      ON.forEach((o, k) => {
+        const on = k === osel;
+        if (small) {
+          const x = 14, y = 12 + k * 70; geo.push([x, y, 271, 62]);
+          box(ctx, x, y, 271, 62, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 14 });
+          badge(ctx, String(k + 1), x + 22, y + 19, 9, on ? ACC : INK); label(ctx, o[0], x + 38, y + 23, { size: 12, w: 900, color: on ? ACC_DK : INK });
+          wrapText(ctx, o[1], x + 14, y + 42, 243, 12, { size: 9.3, w: 700, color: INK });
+        } else {
+          const x = 20 + (k % 2) * 296, y = 20 + Math.floor(k / 2) * 112; geo.push([x, y, 285, 100]);
+          box(ctx, x, y, 285, 100, { bg: on ? '#f9f0fb' : '#fffafc', col: on ? ACC : INK, lw: on ? 3 : 2, r: 18 });
+          badge(ctx, String(k + 1), x + 26, y + 28, 11, on ? ACC : INK); label(ctx, o[0], x + 44, y + 33, { size: 13.5, w: 900, color: on ? ACC_DK : INK });
+          wrapText(ctx, o[1], x + 16, y + 66, 253, 15, { size: 11, w: 700, color: INK });
+        }
+      });
+      if (small) {
+        box(ctx, 14, 366, 271, 54, { bg: '#fffafc', col: INK, lw: 2, r: 14 });
+        wrapText(ctx, 'Bazı bakteriler de sıcakta yaşar; ama arkeler kadar ekstrem koşullarda değil.', 28, 386, 243, 14, { size: 9.5, w: 700, color: INK });
+      } else {
+        box(ctx, 316, 244, 285, 100, { bg: INK, col: INK, lw: 2, r: 18 });
+        wrapText(ctx, 'Not: Bazı bakteriler de sıcak ortamda yaşayabilir; ama arkeler kadar ekstrem koşullarda değildir.', 334, 278, 249, 17, { size: 12, w: 700, color: '#fff' });
+        pillIn(ctx, 'Arkelerin insanda hastalık yapan türüne rastlanmamıştır.', 310.5, 398, { bg: ACC, size: 12.5, border: INK, w: 621 });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+
+/* =====================================================================
+   OYUNLAR
+   ===================================================================== */
+
+/* eşleştirme: tanım → kavram */
+(() => {
+      const PAIRS = [
+    ['Kapsül', 'Hastalık yapan bakterilerde bulunan, fagositoza karşı direnç sağlayan yapı.'],
+    ['Plazmit', 'DNA’dan bağımsız çoğalabilen; antibiyotiğe direnç geni taşıyabilen halkasal DNA.'],
+    ['Endospor', 'Olumsuz koşullara karşı dayanıklılık sağlayan yapı; üreme değildir.'],
+    ['Saprotrof', 'Organik artıkları inorganik bileşiklere kadar parçalayan (çürükçül) heterotrof.'],
+    ['Kemosentez', 'İnorganik bileşiklerin oksitlenmesiyle açığa çıkan enerjiyle besin sentezlenmesi.'],
+    ['Zorunlu anaerob', 'Yalnız oksijensiz ortamda üreyen; oksijenden etkilenen bakteri.'],
+    ['Konjugasyon', 'Pilus köprüsüyle bir bakteriden diğerine tek yönlü plazmit DNA aktarımı.'],
+    ['Halofil', 'Aşırı tuzlu ortamlarda yaşayan arke.'],
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1971c2', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ['sc-yapi', 'sc-gram', 'sc-beslenme', 'sc-solunum', 'sc-ureme', 'sc-arke'];
+  const SCENE_AD = ['1 · Bakterinin yapısı', '2 · Gram boyası ve şekiller', '3 · Beslenme', '4 · Oksijenle ilişki: dört tüp', '5 · Üreme ve çeşitlilik', '6 · Arkeler'];
+  const QS = [
+    ['Bakterilerin çeper yapısı peptidoglikandır.', 1, 'İfade doğru. Bakterilerin çeperi genellikle peptidoglikan yapılıdır; arkelerin çeperi pseudopeptidoglikandır.', 0],
+    ['Tüm bakterilerde hücre çeperi bulunur.', 0, 'İfade yanlış. Çeper genellikle bulunur; bazı bakterilerde çeper yoktur.', 0],
+    ['Bakterilerin DNA’sı histon proteinleriyle örtülüdür.', 0, 'İfade yanlış. Bakteri DNA’sı çıplaktır (histon içermez) ve halkasaldır.', 0],
+    ['Kapsül, bakterinin fagositoza karşı direncini artırır.', 1, 'İfade doğru. Bu yüzden hastalık yapma gücünü artırır.', 0],
+    ['Gram boyası ile reaksiyon veren bakteriler gram negatif olarak adlandırılır.', 0, 'İfade yanlış. Reaksiyon verirse gram pozitif (mor), vermezse gram negatif (pembe) adlandırılır.', 1],
+    ['Kemosentez yapan bakterilerde klorofil bulunur ve ışık gereklidir.', 0, 'İfade yanlış. Kemosentez yapanlarda klorofil yoktur ve ışıktan bağımsızdır; enerji inorganik bileşiklerin oksitlenmesinden gelir.', 2],
+    ['Fotosentez yapan bakterilerin klorofili hücre zarına bağlıdır.', 1, 'İfade doğru. Bakterilerde kloroplast yoktur; klorofil hücre zarındadır.', 2],
+    ['Saprotrof bakteriler organik artıkları parçalayarak madde döngüsüne katılır.', 1, 'İfade doğru. Hücre dışına enzim salgılar, artıkları parçalar ve gerekli maddeleri içeri alır.', 2],
+    ['Zorunlu aerob bakteriler oksijensiz ortamda da üreyebilir.', 0, 'İfade yanlış. Zorunlu aeroblar oksijene gereksinim duyar; iki ortamda da üreyenler fakültatiflerdir.', 3],
+    ['Oksijenin öldürdüğü bakteriler zorunlu anaerob olarak adlandırılır.', 1, 'İfade doğru. Yara temizliğinde oksijenli su bu mantıkla kullanılır.', 3],
+    ['Bakterilerde mayoz, mitoz ve döllenme görülmez.', 1, 'İfade doğru. Eşeyli üreme yoktur; basitçe ikiye bölünerek çoğalırlar.', 4],
+    ['Konjugasyon bakteri sayısını artırdığı için eşeyli üreme sayılır.', 0, 'İfade yanlış. Konjugasyonda plazmit DNA aktarılır, sayı artmaz; eşeyli üreme değildir, çeşitliliği artırır.', 4],
+    ['Endospor, bakterilerin eşeysiz üreme şeklidir.', 0, 'İfade yanlış. Endospor olumsuz koşullara karşı dayanıklılık sağlayan bir savunma biçimidir.', 4],
+    ['Arkelerin çeper yapısında peptidoglikan bulunmaz.', 1, 'İfade doğru. Arkelerin çeperi pseudopeptidoglikan yapılıdır.', 5],
+    ['Arkelerin tüm türlerinde DNA histon proteinleriyle örtülüdür.', 0, 'İfade yanlış. Birçok türünde histon ve histon benzeri proteinlerle örtülüdür; tümü için söylenemez.', 5],
+    ['Halofiller aşırı tuzlu ortamlarda, termofiller sıcak ortamlarda yaşayan arkelerdir.', 1, 'İfade doğru. Soğuk ortamlarda yaşayanlara psikrofil denir.', 5],
+  ];
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Bakteri ve arke konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
