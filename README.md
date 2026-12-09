@@ -12,6 +12,7 @@ Her ders tek bir HTML dosyası: tarayıcıda aç, düğmelere bas, izle. CSS ve 
 - **09 · [Bilimsel Yöntem ve Çalışma Basamakları](09_Bilimsel_Yontem_Animasyon.html)**
 - **10 · [Canlıların Sınıflandırılması](10_Canlilarin_Siniflandirilmasi_Animasyon.html)**
 - **11 · [Bakteri ve Arke](11_Bakteri_ve_Arke_Animasyon.html)**
+- **12 · [Protista](12_Protista_Animasyon.html)**
 - **19 · [Eşeysiz Üreme](19_Eseysiz_Ureme_Animasyon.html)**
 - **20 · [Eşeyli Üreme](20_Eseyli_Ureme_Animasyon.html)**
 - **21 · [Kalıtıma Giriş](21_Kalitima_Giris_Animasyon.html)**
@@ -19,7 +20,7 @@ Her ders tek bir HTML dosyası: tarayıcıda aç, düğmelere bas, izle. CSS ve 
 - **23 · [Mendel’den Sapmalar](23_Mendelden_Sapmalar_Animasyon.html)**
 - **24 · [Eşeyin Belirlenmesi](24_Eseyin_Belirlenmesi_Animasyon.html)**
 
-Dosya adları `NN_Konu_Animasyon.html` biçiminde; baştaki sayı dersin numarası. 01–05 ve 12–18 numaralı dersler bu repoda yer almıyor.
+Dosya adları `NN_Konu_Animasyon.html` biçiminde; baştaki sayı dersin numarası. 01–05 ve 13–18 numaralı dersler bu repoda yer almıyor.
 
 ## Nasıl açılır
 
@@ -29,8 +30,8 @@ Bir dosyayı çift tıkla ya da tarayıcı penceresine sürükle. GitHub’da do
 
 - **Açılış tuvali** — sayfanın en üstündeki çizim. Tıkladıkça değişir: karakterler sıçrar, hücreler bölünür, çaprazlamadan yeni bireyler oluşur.
 - **Bölümler** — her bölümde bir benzetim var. Düğmelerle seç, değiştir, tetikle; altındaki satır sonucu açıklar.
-- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–11 ile 20–24’te **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
-- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–11 ile 20–24’te özet tabloları.
+- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–12 ile 20–24’te **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
+- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–12 ile 20–24’te özet tabloları.
 - **Kendini dene** — tanımı kavramla eşleştirme ve doğru mu / yanlış mı oyunları.
 
 En üstteki çubuk sayfada nerede olduğunu gösterir ve bölümlere atlama bağlantıları sunar; son bağlantı kapanışa gider.
