@@ -1,0 +1,33 @@
+# Animasyonlu TYT Biyoloji
+
+Dr. Biyoloji’nin TYT Biyoloji videolarının animasyonlu ve etkileşimli özetleri.
+
+Her ders tek bir HTML dosyası: tarayıcıda aç, düğmelere bas, izle. CSS ve JavaScript dosyanın içinde; kurulum, sunucu ya da internet bağlantısı gerekmez, hiçbir dosya dış kaynak kullanmaz.
+
+## Dersler
+
+- **06 · [Hücre Fabrikası](06_Hucre_Fabrikasi_Animasyon.html)**
+- **07 · [Hücre Fabrikası 2](07_Hucre_Fabrikasi_2_Animasyon.html)**
+- **08 · [Hücre Zarında Madde Alışverişleri](08_Hucre_Zari_Madde_Alisverisi_Animasyon.html)**
+- **19 · [Eşeysiz Üreme](19_Eseysiz_Ureme_Animasyon.html)**
+- **20 · [Eşeyli Üreme](20_Eseyli_Ureme_Animasyon.html)**
+- **21 · [Kalıtıma Giriş](21_Kalitima_Giris_Animasyon.html)**
+- **22 · [Mendel Genetiği](22_Mendel_Genetigi_Animasyon.html)**
+- **23 · [Mendel’den Sapmalar](23_Mendelden_Sapmalar_Animasyon.html)**
+- **24 · [Eşeyin Belirlenmesi](24_Eseyin_Belirlenmesi_Animasyon.html)**
+
+Dosya adları `NN_Konu_Animasyon.html` biçiminde; baştaki sayı dersin numarası. 01–05 ve 09–18 numaralı dersler bu repoda yer almıyor.
+
+## Nasıl açılır
+
+Bir dosyayı çift tıkla ya da tarayıcı penceresine sürükle. GitHub’da dosyanın yalnızca kaynak kodu görünür; çalıştırmak için repoyu klonla ya da dosyayı indir.
+
+## Bir derste ne var?
+
+- **Açılış tuvali** — sayfanın en üstündeki çizim. Tıkladıkça değişir: karakterler sıçrar, hücreler bölünür, çaprazlamadan yeni bireyler oluşur.
+- **Bölümler** — her bölümde bir benzetim var. Düğmelerle seç, değiştir, tetikle; altındaki satır sonucu açıklar.
+- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 20–24’te **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
+- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 20–24’te özet tabloları.
+- **Kendini dene** — tanımı kavramla eşleştirme ve doğru mu / yanlış mı oyunları.
+
+En üstteki çubuk sayfada nerede olduğunu gösterir ve bölümlere atlama bağlantıları sunar; son bağlantı kapanışa gider.
