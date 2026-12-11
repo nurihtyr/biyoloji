@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1971c2">
+<title>Kan Grupları — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#f4f8ff; --card:#fff; --accent:#1971c2; --accent-dk:#1864ab; --tint:#d0ebff; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#a5d8ff 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(244,248,255,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #74c0fc; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #74c0fc;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#74c0fc; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#e7f1fb; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#e7f1fb; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#e7f1fb; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#e7f1fb; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #d0ebff; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #d0ebff; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#d0ebff; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · KALITIM 5 · KAN GRUPLARI</span>
+  <h1>KAN<em>GRUPLARI</em></h1>
+  <p class="lead">Alyuvarının üstündeki <b>antijen</b> kimliktir, plazmadaki <b>antikor</b> nöbetçi: <b>ABO</b>, <b>Rh</b> ve <b>kan alışverişi</b>.</p>
+  <canvas class="sim" aria-label="Lam üzerindeki üç kan damlasına sırayla anti-A, anti-B ve anti-D serumları damlatılır; antijenin olduğu damlalarda alyuvarlar topaklanır ve çökelme olur. Dördüncü tıklamada kan grubu ile alyuvarındaki antijenler gösterilir. Her turda başka bir kan örneği gelir"></canvas>
+  <p class="hint">Tuvale tıkla: 3 damla → 3 serum → çökelme → kan grubu</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-grup">
+  <div class="head"><span class="num">1</span><h2>Dört grup, altı genotip</h2>
+    <p class="sub">A, B, AB ve 0: kan grubu fenotiptir; onu anne ve babadan gelen iki gen belirler.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Anneden ve babadan gelen genler düğmelerle seçilir; oluşan genotip, homozigot ya da heterozigot olduğu ve alyuvarında yapılan antijenler gösterilir. Soy ağacı görünümünde üç aile vakası punnett karesiyle çözülür"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="genotip" class="on">Genotip · fenotip</button><button data-v="aile">Soy ağacından oku</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Eski bir mahkeme filminde davacı bağırıyor: “Anne 0 kan grubunda, ben AB’im. Bu çocuk 0! Demek ki benim çocuğum değil.” Adam haklı mı?</b>
+        Kan grupları bir <b>soy ağacı</b> gibi okunur. Anne 0 olduğu için genotipi <b>00</b>’dır ve yalnız 0 verir.
+        AB babası ise A ya da B verir; <b>0 veremez</b>. Yani AB bir babanın 0 çocuğu <b>doğamaz</b>: adam haklıdır.
+        Ama A ve B ebeveynlerin 0 çocuğu olabilir; ikisi de sessizce <b>0</b> genini taşıyordur (A0 × B0).
+        <b class="bag">Genotip çocuklardan çözülür: 0 görünmesi için iki 0, AB olması için A ile B’nin birlikte gelmesi gerekir.</b></p></div>
+    <div class="check" data-yes="Doğru. 0 çocuk anneden ve babadan birer 0 almıştır: anne A0, baba B0." data-no="0 çocuk iki 0 geni taşır; her ebeveynden bir 0 gelmelidir: A0 × B0. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">A kan grubundaki bir anne ile B kan grubundaki babadan 0 kan grubunda bir çocuk doğdu. Anne ve babanın genotipi nedir?</p>
+      <div class="opts">
+        <button data-l="A">AA × BB</button>
+        <button data-l="B" data-ok>A0 × B0</button>
+        <button data-l="C">A0 × BB</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>ABO:</b> dört grup: <b>A, B, AB, 0</b> · <b>Genotip:</b> A → AA, A0 · B → BB, B0 · AB → yalnız AB · 0 → yalnız 00 ·
+        <b>AB homozigot olmaz</b> (eşbaskın) · <b>0 heterozigot olmaz</b> (çekinik) · <b>Rh:</b> Rh+ (RR, Rr) baskın, Rh− (rr) çekinik ·
+        <b>Soy ağacında</b> 0 Rh− (00 rr) ve AB Rh− (AB rr) doğrudan yazılır; A Rh+ için AA mı A0 mı, RR mı Rr mı? <b>çocuklara bakarak</b> tayin edilir.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-kimlik">
+  <div class="head"><span class="num">2</span><h2>Antijen kimliktir, antikor nöbetçi</h2>
+    <p class="sub">Antijen (aglütinojen) alyuvarın üstünde durur; antikor plazmada serbestçe dolaşır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Dört kan grubundan biri seçilir; büyük bir alyuvarın üstündeki antijenler ve çevresindeki plazmadaki antikorlar gösterilir. Savunma görünümünde başka bir kan grubundan bir alyuvar gelir; antikorlar onun antijenine bağlanırsa çökelme olur, bağlanacak antijen yoksa alyuvar geçer gider"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="antijen" class="on">Her grubun kimliği</button><button data-v="savunma">Yabancı alyuvar gelirse</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Havaalanında kapıdaki görevli kimliğine bir bakar: “Geç” ya da “Dur.” Vücudunun kanına aynı şeyi yaptıran kimlik nedir?</b>
+        Alyuvarlarının üstündeki <b>antijen</b>ler birer kimlik rozetidir: <b>A</b> grubu A rozetini, <b>B</b> grubu B rozetini taşır;
+        <b>AB</b> ikisini birden taşır, <b>0</b> grubunda rozet yoktur. Plazmada dolaşan <b>antikor</b>lar ise nöbetçilerdir.
+        A grubunun nöbetçisi <b>anti-B</b>’dir; yabancı bir B rozeti görünce saldırır ve alyuvarları birbirine yapıştırır.
+        <b class="bag">Antijen alyuvarın üstündedir (kimlik), antikor plazmadadır (nöbetçi).</b></p></div>
+    <div class="check" data-yes="Doğru. 0 alyuvarında antijen yoktur; plazmasında hem anti-A hem anti-B vardır." data-no="0 grubunun alyuvarında antijen yoktur ama plazmasında anti-A ve anti-B bulunur. Doğru cevap C.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">0 kan grubundaki birinin plazmasında hangi antikorlar bulunur?</p>
+      <div class="opts">
+        <button data-l="A">Yalnız anti-A</button>
+        <button data-l="B">Hiç antikor yok</button>
+        <button data-l="C" data-ok>Anti-A ve anti-B</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Antijen (aglütinojen):</b> alyuvarın üstünde · <b>Antikor:</b> plazmada, serbest ·
+        <b>A:</b> A antijeni + <b>anti-B</b> · <b>B:</b> B antijeni + <b>anti-A</b> · <b>AB:</b> A ve B antijeni, <b>antikor yok</b> ·
+        <b>0:</b> <b>antijen yok</b>, anti-A + anti-B · Kendi antijenine karşı antikor <b>üretilmez</b>.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-tayin">
+  <div class="head"><span class="num">3</span><h2>Kan grubu tayini: çökelme testi</h2>
+    <p class="sub">Lame üç damla kan; anti-A, anti-B ve anti-D serumları. Çökelme olan damla antijeni ele verir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Lam üzerindeki üç kan damlasına anti-A, anti-B ve anti-D serumları damlatılır; çökelme olan damlalar ve antijenlerin yorumu adım adım gösterilir. Tıklamayla yeni bir örnek incelenir. Üç örnek görünümünde bilinen örnekler adım adım çözülür"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="test" class="on">Rastgele örnek</button><button data-v="coz">Adım adım üç örnek</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kan bağışladın. Hemşire kanından üç damla aldı, her birine farklı bir sıvı damlattı. Bir damla anında topaklandı. Ne oldu?</b>
+        Damlatılan sıvı bir <b>serum</b>: içinde hazır <b>antikor</b> var. <b>Anti-A</b> serumu damlatılan damlada <b>çökelme</b> olduysa oradaki alyuvarlarda <b>A antijeni</b> vardır.
+        Kural hep aynı: <b>çökelme = o antijen var</b>. Burada antikor kanın içinden değil <b>serumdan</b> gelir; soru kökünde de “içinde anti-B var” değil,
+        “üstüne anti-B damlatılınca çökelme oluyor” denir.
+        <b class="bag">Çökelme, damlatılan antikorun antijenini bulduğunu gösterir.</b></p></div>
+    <div class="check" data-yes="Doğru. B antijeni var (anti-B’de çökelme), A yok, D (Rh) var: B Rh+." data-no="Çökelme yalnız anti-B ve anti-D’de: B antijeni ve Rh antijeni var, A yok. Kan grubu B Rh+. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir kan örneğinde anti-A’ya çökelme yok; anti-B’de ve anti-D’de çökelme var. Kan grubu nedir?</p>
+      <div class="opts">
+        <button data-l="A">A Rh−</button>
+        <button data-l="B" data-ok>B Rh+</button>
+        <button data-l="C">AB Rh+</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Tayin:</b> lame üç damla kan, üzerine <b>anti-A, anti-B, anti-D</b> serumları · <b>Çökelme (aglütinasyon)</b> olan damla → o <b>antijen var</b> ·
+        Yalnız anti-B’de çökelme → <b>B Rh−</b> · Üçünde de çökelme → <b>AB Rh+</b> · Hiçbirinde yok → <b>0 Rh−</b> ·
+        “İçinde anti-B var” denmez; “<b>üstüne damlatılınca çökelme</b>” denir · <b>Soy ağacında</b> 0 Rh− ve AB Rh− genotipi doğrudan yazılır.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-nakil">
+  <div class="head"><span class="num">4</span><h2>Kan alışverişi: kim kime verebilir?</h2>
+    <p class="sub">Herkes kendi grubundan almalı; acilde zorunlu kalınırsa 0 Rh− verilir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Verici ve alıcı kan grupları düğmelerle seçilir; kan poşetinden alıcının damarına alyuvarlar akar. Aynı grup sorunsuzdur; uyumsuz kan çökelme yapar. Tablo görünümünde on altı verici ve alıcı bileşimi ve hangi durumda kan verilebileceği gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="deneme" class="on">Nakli dene</button><button data-v="kural">Kim kime verebilir?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Acil serviste B Rh+ hastaya hemen kan gerekli. Depoda yalnızca bir tane 0 Rh− poşeti kalmış. Verilir mi?</b>
+        Hastanın plazmasında <b>anti-A</b> var. 0 alyuvarında <b>antijen olmadığı</b> için saldıracağı bir kimlik bulamaz: <b>0 Rh−</b> verilir.
+        Ama 0 kanı “masum” değildir: plazmasında <b>anti-A ve anti-B</b> taşır. Aynı nakil tekrarlanırsa bu antikorlar hastanın alyuvarlarını etkiler, <b>kısmi çökelmeler</b> sorun çıkarır.
+        <b class="bag">En doğrusu aynı grup; zorunlu kalınırsa 0 Rh− az miktarda ve bir kez verilir.</b></p></div>
+    <div class="check" data-yes="Doğru. 0 alyuvarında antijen yoktur, alıcının antikorları bağlanamaz; risk vericinin plazmasındaki anti-B’den gelir." data-no="0 alyuvarında antijen yoktur, çökelmez. Asıl risk, vericinin plazmasındaki anti-B’nin hastanın B alyuvarlarına etki etmesidir. Doğru cevap A.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">B kan grubundaki hastaya 0 kanı verilirse ne olur?</p>
+      <div class="opts">
+        <button data-l="A" data-ok>Çökelme olmaz; ama vericinin plazmasındaki anti-B hastanın alyuvarlarını etkileyebilir</button>
+        <button data-l="B">Alıcının anti-A antikorları 0 alyuvarlarını çökeltir</button>
+        <button data-l="C">0 kanı herkese verildiği için hiçbir risk yoktur</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Kural:</b> herkes <b>kendi kan grubundan</b> almalı · <b>Acilde uygun kan yoksa:</b> <b>0 Rh−</b> verilir (alyuvarında antijen yok) ·
+        <b>0 masum değil:</b> plazmasında anti-A ve anti-B var; tekrarlanırsa kısmi çökelmeler sorun çıkarır · <b>Zorunlu kalınırsa:</b> 0 → A, B, AB · A → AB · B → AB ·
+        <b>AB alıcı</b> herkesten alabilir (antikor yok) · <b>AB verici</b> yalnız AB’ye verir.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-rh">
+  <div class="head"><span class="num">5</span><h2>Rh uyuşmazlığı</h2>
+    <p class="sub">Anne Rh−, bebek Rh+: sorun genellikle ikinci gebelikte çıkar (eritroblastozis fetalis).</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Rh negatif annenin Rh pozitikan gebe kalması adım adım gösterilir: gebelikte kanlar karışmaz, doğumda anne anti-Rh üretir, ikinci Rh pozitikan bebekte antikorlar bebeğe geçip alyuvarları parçalar. Olasılık görünümünde baba Rr ya da RR seçilir ve çocukların Rh durumları punnett karesiyle bulunur"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="hikaye" class="on">Adım adım</button><button data-v="olasilik">Baba RR mı Rr mı?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">İlk bebek sağlıklı doğdu. Aile aynı heyecanla ikinciyi bekliyor; ama bu bebek doğar doğmaz tedaviye ihtiyaç duyuyor. İlk bebekle ikincisi arasında ne değişti?</b>
+        Anne <b>Rh−</b> (rr), baba <b>Rh+</b>. İlk bebek babadan <b>R</b> aldı: Rh+. Doğumda bebeğin birkaç alyuvarı anneye geçti ve anne bu <b>D antijenini</b> yabancı sayıp <b>anti-Rh</b> üretti.
+        O sırada ilk bebek çoktan doğmuştu; bir şey olmadı. İkinci bebek de <b>Rh+</b> ise annenin hazır antikorları bu kez <b>plasentadan bebeğe</b> geçer: <b>eritroblastozis fetalis</b>.
+        <b class="bag">Rh uyuşmazlığı anne negatif, bebek pozitif olduğunda görülür; risk ikinci gebeliktedir.</b></p></div>
+    <div class="check" data-yes="Doğru. Anne ilk doğumda anti-Rh üretmişti; hazır antikorlar plasentadan ikinci Rh+ bebeğe geçer." data-no="İlk bebek genellikle sağlıklıdır; anne doğumda anti-Rh üretir. Sorun ikinci Rh+ bebekte çıkar. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Rh− bir annenin Rh+ bebeği oldu (baba Rr). İkinci gebelikte bebek yine Rh+ gelirse ne olur?</p>
+      <div class="opts">
+        <button data-l="A">İlk gebelikle aynı şey olur; sıranın önemi yoktur</button>
+        <button data-l="B" data-ok>Annenin önceki doğumda ürettiği anti-Rh antikorları bebeğe geçer, alyuvarlarını zedeler</button>
+        <button data-l="C">Bebek anti-Rh üretir ve anneyi etkiler</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Rh+ (R)</b>, Rh−’ye (r) <b>baskın</b>: RR, Rr = Rh+ · rr = Rh− · <b>Rh uyuşmazlığı:</b> anne <b>Rh−</b>, bebek <b>Rh+</b> (R babadan) ·
+        Anne ve bebek kanı normalde <b>karışmaz</b>; <b>doğumda</b> bebekten anneye geçen antijen, anneye <b>anti-Rh</b> ürettirir · <b>İlk bebek</b> genellikle sağlıklı ·
+        <b>İkinci Rh+ bebekte</b> antikorlar plasentadan geçer: <b>eritroblastozis fetalis</b> · Anne + ya da bebek − ise sorun yok ·
+        Baba <b>RR</b> ise bütün çocuklar Rh+, <b>Rr</b> ise yarısı.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-mn">
+  <div class="head"><span class="num">6</span><h2>MN ve öbür kan grupları</h2>
+    <p class="sub">MN’de eşbaskınlık var ama antikor oluşmaz: kan alışverişinde dikkate alınmaz.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="M ve N genleri düğmelerle seçilir; MM, MN ve NN genotiplerinde alyuvarın üstündeki antijenler gösterilir. Diğer görünümde ABO, Rh, MN ve diğer kan grubu sistemlerine karşı antikor oluşup oluşmadığı ve kan naklinde önemli olup olmadıkları karşılaştırılır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="mn" class="on">MN grubu</button><button data-v="sistem">Hangisi önemli?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kan kartında “0 Rh+” yazıyor. Oysa senin bir de MN grubun, Kell grubun, Lewis grubun var. Neden kartta yalnız ikisi yazılıyor?</b>
+        İnsanda A’dan Z’ye çok sayıda <b>kan grubu sistemi</b> vardır. Kartlara yalnız <b>ABO</b> ve <b>Rh</b> yazılır, çünkü bu sistemlere karşı <b>antikor üretilir</b>
+        ve uyuşmayan kan <b>çökelme</b> yapar. <b>MN</b> sisteminde M ve N eşbaskındır (MM, MN, NN); ama buna karşı antikor <b>oluşmaz</b>.
+        <b class="bag">Kan alışverişinde önemli olan, sisteme karşı antikor üretilip üretilmediğidir.</b></p></div>
+    <div class="check" data-yes="Doğru. Her çocuk anneden N, babadan M alır: MN. M ve N eşbaskın olduğu için ikisi de görünür." data-no="Anne her zaman N, baba her zaman M verir: bütün çocuklar MN olur. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">MM genotipli bir baba ile NN genotipli bir annenin çocukları nasıl olur?</p>
+      <div class="opts">
+        <button data-l="A">Hepsi MM</button>
+        <button data-l="B" data-ok>Hepsi MN</button>
+        <button data-l="C">Yarısı MM, yarısı NN</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>MN sistemi:</b> <b>eşbaskınlık</b> · MM → M · <b>MN → MN</b> · NN → N · MN’ye karşı <b>antikor oluşmaz</b> → kan alışverişinde <b>dikkate alınmaz</b> ·
+        <b>ABO ve Rh:</b> antikor oluşur → önemli · A’dan Z’ye çok kan grubu sistemi vardır (Lewis vb.) · Önemli olan <b>antikor üretilip üretilmediği</b>dir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Antijen, antikor, çökelme ve kimin kime kan verebileceği: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>ABO kan grupları</h3>
+      <table>
+        <tr><th>Kan grubu</th><th>Genotip</th><th>Alyuvarında antijen</th><th>Plazmada antikor</th></tr>
+        <tr><td><b>A</b></td><td>AA (homozigot), A0 (heterozigot)</td><td>A</td><td>anti-B</td></tr>
+        <tr><td><b>B</b></td><td>BB (homozigot), B0 (heterozigot)</td><td>B</td><td>anti-A</td></tr>
+        <tr><td><b>AB</b></td><td>Yalnız AB (eşbaskın; homozigot olmaz)</td><td>A ve B</td><td>Yok</td></tr>
+        <tr><td><b>0</b></td><td>Yalnız 00 (çekinik; heterozigot olmaz)</td><td>Yok</td><td>anti-A ve anti-B</td></tr>
+      </table>
+      <p>Kan grubu fenotiptir; genotip için soy ağacındaki diğer bireylere bakılır.</p></div>
+    <div class="tbl"><h3>Kan alışverişi</h3>
+      <table>
+        <tr><th>Verici</th><th>Alıcı</th><th>Durum ve neden</th></tr>
+        <tr><td>Herhangi bir grup</td><td><b>Aynı grup</b></td><td><b>Her zaman:</b> alıcı bu antijenleri zaten taşır</td></tr>
+        <tr><td><b>0 Rh−</b></td><td>Herkes</td><td><b>Zorunlu hâlinde:</b> 0 alyuvarında antijen yok; ama plazması anti-A ve anti-B taşır</td></tr>
+        <tr><td>A ya da B</td><td><b>AB</b></td><td><b>Zorunlu hâlinde:</b> AB alıcının antikorları yok; vericinin plazması az miktardadır</td></tr>
+        <tr><td>A, B, AB</td><td><b>0</b></td><td><b>Verilmez:</b> alıcının anti-A ve anti-B’si verici alyuvarlarını çökeltir</td></tr>
+        <tr><td><b>AB</b></td><td>A, B, 0</td><td><b>Verilmez:</b> alıcının antikorları AB alyuvarlarına bağlanır</td></tr>
+      </table>
+      <p>0 Rh−’ya yalnız 0 Rh− verilir. Zorunlu hâlinde verilen kan az miktarda ve bir kez verilir.</p></div>
+    <div class="tbl"><h3>Rh ve MN</h3>
+      <table>
+        <tr><th>Durum</th><th>Sonuç</th></tr>
+        <tr><td>Anne Rh− (rr) × baba <b>RR</b></td><td>Bütün çocuklar <b>Rh+</b> (Rr)</td></tr>
+        <tr><td>Anne Rh− (rr) × baba <b>Rr</b></td><td>Yarısı Rh+ (Rr), yarısı Rh− (rr)</td></tr>
+        <tr><td>Anne Rh−, bebek Rh+ (ilk gebelik)</td><td>İlk bebek genellikle sağlıklı; anne doğumda <b>anti-Rh</b> üretir</td></tr>
+        <tr><td>İkinci bebek Rh+</td><td><b>Eritroblastozis fetalis</b></td></tr>
+        <tr><td>Anne Rh+ ya da bebek Rh−</td><td>Sorun yok</td></tr>
+        <tr><td>M ve N genleri</td><td><b>Eşbaskınlık:</b> MM, MN, NN · antikor oluşmaz, nakilde dikkate alınmaz</td></tr>
+      </table>
+      <p>Rh uyuşmazlığında risk: anne negatif, bebek pozitif.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Kan Grupları · TYT Biyoloji · Dr. Biyoloji Kan Grupları videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Kan Grupları — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#1971c2', ACC_DK = '#1864ab';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: kan grupları — alyuvar, antijen, antikor, lam üstünde damla, kan poşeti
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const RBC = '#e8484f', RBC2 = '#ff9ea1', SMEAR = '#ffdada', TINTC = '#e7f1fb';
+/* antijen renkleri: A üçgen (amber), B kare (mor), D = Rh (pembe), M baklava (yeşil), N yıldız (mor) */
+const AGC = { A: '#f59f00', B: '#845ef7', D: '#f06595', M: '#0ca678', N: '#7048e8' };
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* antijen: hücre zarına bağlı şekil ve harfi. A üçgen, B kare, D (Rh) yuvarlak, M baklava, N yıldız */
+function antigen(ctx, x, y, k, s = 1, alpha = 1) {
+  if (alpha <= 0.01) return;
+  const c = AGC[k] || '#adb5bd', r = 6.5 * s;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (k === 'A') { ctx.moveTo(0, -r * 1.3); ctx.lineTo(r * 1.15, r * 0.85); ctx.lineTo(-r * 1.15, r * 0.85); ctx.closePath(); }
+  else if (k === 'B') ctx.rect(-r, -r, r * 2, r * 2);
+  else if (k === 'D') ctx.arc(0, 0, r, 0, TAU);
+  else if (k === 'M') { ctx.moveTo(0, -r * 1.25); ctx.lineTo(r * 1.1, 0); ctx.lineTo(0, r * 1.25); ctx.lineTo(-r * 1.1, 0); ctx.closePath(); }
+  else { for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.58 : r * 1.3; i ? ctx.lineTo(Math.cos(an) * q, Math.sin(an) * q) : ctx.moveTo(Math.cos(an) * q, Math.sin(an) * q); } ctx.closePath(); }
+  ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.5 * s); ctx.stroke();
+  if (r > 5) label(ctx, k === 'D' ? 'Rh' : k, 0, 0.6, { size: Math.max(7, r * 0.95), w: 900, color: '#fff', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+/* alyuvar: ortası çukur kırmızı disk. ag: zarındaki antijenler, ags: antijen ölçeği, a0: başlangıç açısı, alpha */
+function rbc(ctx, x, y, R, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a;
+  dot(ctx, x, y, R, o.col || RBC); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, R * 0.08); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.stroke();
+  dot(ctx, x, y, R * 0.56, o.col2 || RBC2);
+  ctx.restore();
+  const ag = o.ag || [], s = o.ags || (R < 24 ? Math.max(0.38, R / 44) : Math.min(2.2, R / 40));
+  /* o.arc: antijenler üst yarıya, birbirinden bu kadar açıyla dizilir (mobilde altteki yazıya değmesin) */
+  ag.forEach((k, i) => { const an = -Math.PI / 2 + (o.arc ? (i - (ag.length - 1) / 2) * o.arc : i * TAU / ag.length) + (o.a0 || 0); antigen(ctx, x + Math.cos(an) * (R + 2.4 * s), y + Math.sin(an) * (R + 2.4 * s), k, s, a); });
+}
+/* antikor: Y biçimli molekül; ortasındaki rozet hedefini yazar (A, B, Rh). k: hedef antijen */
+function antibody(ctx, x, y, rot, s, k, alpha = 1) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot || 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-8.5 * s, -10 * s); ctx.lineTo(0, 0); ctx.lineTo(8.5 * s, -10 * s); ctx.moveTo(0, 0); ctx.lineTo(0, 11 * s);
+  ctx.strokeStyle = INK; ctx.lineWidth = 5.8 * s; ctx.stroke(); ctx.strokeStyle = AGC[k] || '#adb5bd'; ctx.lineWidth = 3.2 * s; ctx.stroke();
+  /* küçük antikorlarda (lamdaki topaklar) rozet ve harf çizilmez */
+  if (s < 0.8) { ctx.restore(); return; }
+  dot(ctx, 0, 1.5 * s, 5.6 * s + 1.2, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 1.5 * s, 5.6 * s + 1.2, 0, TAU); ctx.stroke();
+  label(ctx, k === 'D' ? 'Rh' : k, 0, 1.8 * s, { size: Math.max(7.2, 7.6 * s), w: 900, color: INK, align: 'center', base: 'middle' });
+  ctx.restore();
+}
+/* lam üzerindeki kan damlası: k 0 = alyuvarlar tek tek dağınık, 1 = topaklanmış (çökelme). o.serum: damlanın kenar rengi,
+   o.ab: topakları bağlayan antikorun hedefi */
+const SMEAR_P = [[-0.52, -0.4], [0.1, -0.56], [0.56, -0.18], [-0.22, -0.02], [0.4, 0.26], [-0.5, 0.34], [0.02, 0.56], [-0.02, -0.24], [0.5, 0.56], [-0.56, 0.02]];
+const SMEAR_G = [[-0.42, -0.3], [0.4, -0.34], [0, 0.36], [-0.42, -0.3], [0.4, -0.34], [0, 0.36], [0, 0.36], [-0.42, -0.3], [0.4, -0.34], [-0.42, -0.3]];
+const SMEAR_C = [[-0.67, -0.48], [0.64, -0.54], [0, 0.58]];
+function smear(ctx, x, y, r, k, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a;
+  dot(ctx, x, y, r, o.serum ? '#fff3f0' : SMEAR); ctx.strokeStyle = o.serum || RBC; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r - 1.2, 0, TAU); ctx.clip();
+  const u = r / 44;
+  SMEAR_P.forEach((p, i) => { const q = SMEAR_G[i]; rbc(ctx, x + lerp(p[0], q[0] + (i % 3 - 1) * 0.13, k) * r * 1.6, y + lerp(p[1], q[1] + (i % 2 ? 0.12 : -0.1), k) * r * 1.6, 7.5 * u, { a0: i }); });
+  if (k > 0.05 && o.ab) SMEAR_C.forEach((p, i) => antibody(ctx, x + p[0] * r, y + p[1] * r, i % 2 ? 0.5 : -0.4, Math.max(0.5, u * 0.78), o.ab, k));
+  ctx.restore();
+}
+/* serum şişesi: alt yarısı renkli sıvı, üstte kapak */
+function vial(ctx, x, y, w, h, k, alpha = 1) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  box(ctx, x - w / 2, y, w, h, { bg: '#fff', r: 4, lw: 1.8 });
+  ctx.save(); ctx.beginPath(); rr(ctx, x - w / 2 + 2.2, y + 2.2, w - 4.4, h - 4.4, 2.5); ctx.clip(); ctx.fillStyle = AGC[k]; ctx.fillRect(x - w / 2, y + h * 0.45, w, h * 0.6); ctx.restore();
+  box(ctx, x - w * 0.22, y - h * 0.28, w * 0.44, h * 0.3, { bg: INK, r: 2 });
+  ctx.restore();
+}
+/* düşen serum damlası */
+function droplet(ctx, x, y, s, k, alpha = 1) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(0, -9 * s); ctx.bezierCurveTo(5 * s, -2 * s, 5.6 * s, 1 * s, 5.6 * s, 3 * s); ctx.arc(0, 3 * s, 5.6 * s, 0, Math.PI); ctx.bezierCurveTo(-5 * s, 1 * s, -5 * s, -2 * s, 0, -9 * s); ctx.closePath();
+  ctx.fillStyle = AGC[k]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+}
+/* kan poşeti: içi kırmızı, üstte askı deliği, altta çıkış borusu */
+function bag(ctx, x, y, w, h, o = {}) {
+  box(ctx, x - w / 2, y - h / 2, w, h, { bg: '#fff', r: 8 });
+  ctx.save(); ctx.beginPath(); rr(ctx, x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6, 6); ctx.clip(); ctx.fillStyle = RBC; ctx.fillRect(x - w / 2, y - h / 2 + (1 - (o.fill == null ? 0.8 : o.fill)) * h, w, h);
+  dot(ctx, x - w * 0.18, y + 2, Math.max(3, w * 0.08), RBC2); dot(ctx, x + w * 0.16, y + h * 0.22, Math.max(3, w * 0.07), RBC2); ctx.restore();
+  dot(ctx, x, y - h / 2 + 9, 3.2, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y - h / 2 + 9, 3.2, 0, TAU); ctx.stroke();
+  box(ctx, x - 5, y + h / 2 - 1, 10, 9, { bg: '#dee2e6', r: 2, lw: 1.5 });
+}
+/* kişi simgesi: kafa ve gövde. o.preg: gebe (karnı çıkık), o.col gövde rengi, o.hair saç rengi */
+function person(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-22, 46); ctx.quadraticCurveTo(-25, 4, 0, 0); ctx.quadraticCurveTo(o.preg ? 24 : 25, 3, o.preg ? 46 : 22, 46); ctx.closePath();
+  ctx.fillStyle = o.col || '#ffd8a8'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  dot(ctx, 0, -16, 15, '#ffe8cc'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, -16, 15, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -18, 15, Math.PI * 1.08, Math.PI * 1.92); ctx.fillStyle = o.hair || '#5f3b1e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+/* enjektör: yatay, iğnesi sağa bakar; k: sıvının rengi (antijen anahtarı) */
+function syringe(ctx, x, y, s, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round';
+  line(ctx, 30, 0, 46, 0, '#868e96', 2.6); line(ctx, 30, 0, 46, 0, '#dee2e6', 1.2);
+  box(ctx, -28, -9, 58, 18, { bg: '#fff', r: 4, lw: 1.8 });
+  ctx.save(); ctx.beginPath(); rr(ctx, -26, -7, 54, 14, 3); ctx.clip(); ctx.fillStyle = AGC[k]; ctx.fillRect(0, -8, 28, 16); ctx.restore();
+  line(ctx, -28, 0, -44, 0, INK, 3.4); box(ctx, -52, -10, 8, 20, { bg: '#dee2e6', r: 2, lw: 1.5 });
+  ctx.restore();
+}
+/* kalkan (koruma) */
+function shield(ctx, x, y, s, col) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(13, -11); ctx.quadraticCurveTo(13, 6, 0, 16); ctx.quadraticCurveTo(-13, 6, -13, -11); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); mark(ctx, 0, 0, 'ok', '#fff', 6.5);
+  ctx.restore();
+}
+/* parçalanmış alyuvar (hemoliz): kırık parçalar */
+function frag(ctx, x, y, R, seed, alpha = 1) {
+  if (alpha <= 0.01) return;
+  const q = seed % 3;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round';
+  [[-0.42, -0.3, 0.5], [0.46, 0.18, 0.62], [-0.18, 0.5, 0.4]].forEach(([dx, dy, f], i) => {
+    const px = x + dx * R * 1.1 + (q - 1) * (i ? 1.5 : -1.5), py = y + dy * R * 1.1;
+    ctx.beginPath(); ctx.arc(px, py, R * f, i * 1.9 + 0.2 + seed, i * 1.9 + 3.6 + seed); ctx.quadraticCurveTo(px - R * f * 0.2, py, px + Math.cos(i * 1.9 + 0.2 + seed) * R * f, py + Math.sin(i * 1.9 + 0.2 + seed) * R * f); ctx.closePath();
+    ctx.fillStyle = RBC; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* aşama göstergesi: numaralı noktalar + etkin aşamanın adı */
+function stepDots(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, step = (x1 - x0) / (n - 1);
+  if (n > 1) line(ctx, x0, y, x1, y, '#adb5bd', 2);
+  items.forEach((s, i) => {
+    const x = x0 + i * step, on = i <= cur;
+    dot(ctx, x, y, 9.5, on ? (bg || ACC) : '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, TAU); ctx.stroke();
+    label(ctx, String(i + 1), x, y + 0.5, { size: 10, w: 900, color: on ? '#fff' : COL.muted, align: 'center', base: 'middle' });
+  });
+  if (cur >= 0) pillFit(ctx, items[Math.min(cur, n - 1)], (x0 + x1) / 2, y + 22, x1 - x0, { bg: '#fff', border: INK, color: INK, size: 9.5 });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+/* gen çipleri: [x, y, w, h]; üst satır anneden, alt satır babadan (two: iki çip) */
+function chips(sm, two) {
+  const n = two ? 2 : 3, w = sm ? (two ? 88 : 64) : (two ? 76 : 58), gap = sm ? (two ? 24 : 8) : (two ? 14 : 8);
+  const x0 = (sm ? 161 : 158) - (n * w + (n - 1) * gap) / 2 + (sm ? (two ? 20 : 30) : 42), out = [];
+  [sm ? 54 : 72, sm ? 98 : 124].forEach(y => { for (let i = 0; i < n; i++) out.push([x0 + i * (w + gap), y, w, sm ? 34 : 40]); });
+  return out;
+}
+/* antijen göstergesi: ikon ve adı (dx verilirse ad ikonun sağında) */
+function legend(ctx, ags, cx, cy, gap, dx, s = 1.3) {
+  if (!ags.length) return pillFit(ctx, 'antijen yok', cx, cy, 150, { bg: '#f1f3f5', color: COL.muted, size: 12 });
+  ags.forEach((k, j) => { const x = cx + (j - (ags.length - 1) / 2) * gap; antigen(ctx, x, cy - 12, k, s); label(ctx, k === 'D' ? 'Rh antijeni' : `${k} antijeni`, x + dx, cy + 18, { size: 11.5, w: 800, color: INK, align: dx ? 'left' : 'center' }); });
+}
+
+/* ---- kan grubu ortak verileri ---- */
+const GRP = ['0', 'A', 'B', 'AB'];
+const agOf = g => (g === 'A' ? ['A'] : g === 'B' ? ['B'] : g === 'AB' ? ['A', 'B'] : []);   // alyuvarın antijenleri
+const abOf = g => (g === 'A' ? ['B'] : g === 'B' ? ['A'] : g === '0' ? ['A', 'B'] : []);    // plazmadaki antikorların hedefi
+const abTxt = g => { const a = abOf(g); return a.length ? a.map(k => 'anti-' + k).join(' + ') : 'yok'; };
+const rhTxt = rh => (rh ? 'Rh+' : 'Rh−');
+/* iki ABO geninden kan grubu: ['A','0'] → 'A' */
+const phABO = a => (a.includes('A') && a.includes('B') ? 'AB' : a.includes('A') ? 'A' : a.includes('B') ? 'B' : '0');
+const GORD = { A: 0, B: 1, 0: 2, M: 0, N: 1 };
+const gsort = a => a.slice().sort((p, q) => GORD[p] - GORD[q]);
+/* punnett karesi: cx, cy başlık hücresinin sol üst köşesi, cs hücre boyutu. mg anneden, fg babadan gametler;
+   kid[i][j] hücre yazısı; k > i*2+j olan hücreler açıktır */
+function punnett(ctx, cx, cy, cs, mg, fg, kid, k, o = {}) {
+  label(ctx, '×', cx + cs / 2, cy + cs / 2, { size: 14, w: 900, color: COL.muted, align: 'center', base: 'middle' });
+  fg.forEach((g, j) => pillFit(ctx, g, cx + cs * (j + 1.5), cy + cs / 2, cs - 8, { bg: '#ffe8cc', color: INK, size: o.size || 13 }));
+  mg.forEach((g, i) => pillFit(ctx, g, cx + cs / 2, cy + cs * (i + 1.5), cs - 8, { bg: TINTC, color: INK, size: o.size || 13 }));
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const x = cx + cs * (j + 1) + 3, y = cy + cs * (i + 1) + 3, on = k > i * 2 + j;
+    box(ctx, x, y, cs - 6, cs - 6, { bg: on ? '#fff' : '#f1f3f5', col: on ? INK : '#adb5bd', lw: 1.6, r: 10 });
+    if (on) label(ctx, kid[i][j], x + (cs - 6) / 2, y + (cs - 6) / 2, { size: o.size || 13, w: 900, color: INK, align: 'center', base: 'middle' });
+  }
+}
+
+/* ---- açılış: üç damlada kan grubu ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 üç damla kan · 1 serumlar damlatılır · 2 çökelme okunur · 3 kan grubu.
+     her turda örnek değişir: k % 4 kan grubu (0, A, B, AB), k < 4 Rh+; ilk örnek videodaki B Rh− */
+  const ORD = [6, 1, 3, 4, 0, 2, 7, 5], SER = ['A', 'B', 'D'], SERN = ['anti-A', 'anti-B', 'anti-D'];
+  const ROWS = ['üç damla kan konur', 'üç serum damlatılır', 'çökelme olanlar okunur'], NOTE = ['lam üzerinde', 'anti-A · anti-B · anti-D', 'çökelme = o antijen var'];
+  let tg = 0, v = 0, turn = 0, t0 = 0;
+  const sample = () => { const n = ORD[turn], g = GRP[n % 4]; return { g, rh: n < 4, res: [g !== '0' && g !== 'B', g !== '0' && g !== 'A', n < 4] }; };
+  onClick(st, () => { if (tg >= 3) { tg = 0; v = 0; turn = (turn + 1) % ORD.length; t0 = st.t; } else { tg += 1; v = Math.max(v, tg - 1); } });
+  st.update = dt => { if (tg - v > 0.001) v = Math.min(tg, v + dt * 1.2); };
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, S = sample();
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = ease(clamp(v - (tg - 1), 0, 1)), pop = back(clamp((st.t - t0) / 0.6, 0, 1));
+    const X = sm ? [55, 135, 215] : [150, 300, 450], sy = sm ? 136 : 214, r = sm ? 25 : 44, vy = sm ? 80 : 112, vw = sm ? 16 : 24, vh = sm ? 10 : 16;
+    /* lam, üç şişe ve üç damla */
+    box(ctx, sm ? 8 : 56, sm ? 44 : 76, sm ? 254 : 488, sm ? 148 : 208, { bg: '#f1f7ff', r: 12 });
+    SER.forEach((k, i) => {
+      pillFit(ctx, SERN[i], X[i], vy - (sm ? 17 : 20), sm ? 78 : 120, { bg: '#fff', border: AGC[k], color: INK, size: sm ? 9 : 11.5 });
+      vial(ctx, X[i], vy, vw, vh, k);
+      const p = tg === 1 ? clamp((e - i * 0.16) / 0.42, 0, 1) : tg > 1 ? 1 : 0;
+      if (p > 0 && p < 1) droplet(ctx, X[i], lerp(vy + vh + 8, sy - r * 0.2, ease(p)), sm ? 0.75 : 1, k);
+      const k2 = tg === 2 ? (S.res[i] ? ease(clamp((e - i * 0.18) / 0.6, 0, 1)) : 0) : tg === 3 ? (S.res[i] ? 1 : 0) : 0;
+      /* damlanın kenarı, üzerine damlatılan serumun rengini alır */
+      at(ctx, X[i], sy, 0, Math.max(0.05, pop), () => smear(ctx, 0, 0, r, k2, { serum: p >= 1 ? AGC[k] : null, ab: SER[i] }));
+      if (tg >= 2 && e > 0.2 + i * 0.12) label(ctx, S.res[i] ? 'çökelme' : 'temiz', X[i], sy + r + (sm ? 14 : 19), { size: sm ? 10 : 12.5, w: 900, color: S.res[i] ? COL.bad : COL.muted, align: 'center' });
+    });
+    /* sonuç: kan grubu ve alyuvarındaki antijenler */
+    const q = back(clamp(e / 0.7, 0, 1));
+    if (tg === 3) {
+      rbc(ctx, sm ? 196 : 640, sm ? 218 : 196, sm ? 13 : 38, { ag: agOf(S.g).concat(S.rh ? ['D'] : []), alpha: q });
+      pillFit(ctx, `${S.g} ${rhTxt(S.rh)}`, sm ? 110 : 640, sm ? 218 : 124, sm ? 110 : 180, { bg: ACC, size: sm ? 13 : 18, alpha: q });
+    }
+    if (!sm) {
+      label(ctx, 'kan grubu: üç damlada nasıl bulunur', 560, 24, { size: 11, w: 900, color: COL.muted });
+      if (tg === 3) { label(ctx, 'okunan kan grubu', 640, 92, { size: 11, w: 800, color: COL.muted, align: 'center' }); label(ctx, 'alyuvarındaki antijenler', 640, 258, { size: 11, w: 800, color: COL.muted, align: 'center' }); }
+      else if (pop >= 1) hint(ctx, 'tıkla!', 640, 190, st.t);
+      pillFit(ctx, tg ? `adım ${tg} / 3` : 'hazır', 761, 34, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 3; i++) {
+        const y = 96 + i * 50, on = v >= i + 0.9;
+        dot(ctx, 748, y - 5, 5.5, on ? ACC : '#ced4da');
+        label(ctx, ROWS[i], 764, y, { size: 15, w: 900, color: on ? INK : '#adb5bd' });
+        if (on) label(ctx, NOTE[i], 764, y + 21, { size: 12.5, w: 700, color: COL.muted });
+      }
+      pillFit(ctx, tg < 3 ? 'her tıklamada bir adım: üç damladan kan grubuna' : 'çökelme yapan serum, antijeni ele verir; her turda örnek değişir', 761, 294, 392, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      ['üç damla', 'üç serum', 'çökelme'].forEach((s, i) => { const on = v >= i + 0.9; pillFit(ctx, s, 62 + i * 108, 24, 102, { bg: on ? ACC : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 10.5 }); });
+      if (tg < 3) pillFit(ctx, 'her tıklamada bir adım', 110, 218, 180, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 });
+      if (tg === 0 && pop >= 1) hint(ctx, 'tıkla!', 290, 218, st.t);
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1: dört grup, altı genotip ---- */
+scene('sc-grup', st => {
+  /* genotip görünümü: her satırdan bir gen seçilir (anneden, babadan); tıklama sıradaki genotipe geçer.
+     aile görünümü: soy ağacından genotip okuma, üç vaka */
+  const GL = ['A', 'B', '0'], ORDER = [[0, 0], [0, 2], [0, 1], [1, 1], [1, 2], [2, 2]];
+  const INFO = {
+    AA: ['homozigot', 'A', 'İki A geni: A antijeni yapılır.', 'AA ya da A0 → A'], A0: ['heterozigot', 'A', 'A, 0’a baskın; 0 çekinik. Yine A antijeni yapılır.', 'AA ya da A0 → A'],
+    AB: ['eşbaskınlık', 'AB', 'A ve B birlikte görünür: iki antijen de yapılır. AB’nin homozigotu olmaz.', 'yalnız AB → AB'],
+    BB: ['homozigot', 'B', 'İki B geni: B antijeni yapılır.', 'BB ya da B0 → B'], B0: ['heterozigot', 'B', 'B, 0’a baskın; 0 çekinik. Yine B antijeni yapılır.', 'BB ya da B0 → B'],
+    '00': ['homozigot · çekinik', '0', '0 çekinik: görünmesi için iki 0 gerekir. Hiç antijen yapılmaz; 0’ın heterozigotu olmaz.', 'yalnız 00 → 0']
+  };
+  const GFB = {
+    AA: 'Genotip AA (homozigot): iki A geni. Alyuvarında A antijeni var; kan grubu A.',
+    A0: 'Genotip A0 (heterozigot): A baskın, 0 çekinik. Yine A antijeni yapılır; kan grubu A.',
+    AB: 'Genotip AB: iki gen eşbaskın. Hem A hem B antijeni yapılır; kan grubu AB. AB’nin homozigotu ya da heterozigotu olmaz.',
+    BB: 'Genotip BB (homozigot): iki B geni. Alyuvarında B antijeni var; kan grubu B.',
+    B0: 'Genotip B0 (heterozigot): B baskın, 0 çekinik. Yine B antijeni yapılır; kan grubu B.',
+    '00': 'Genotip 00 (homozigot): 0 çekinik olduğu için 0 görünmesi için iki 0 gerekir. Alyuvarında antijen yok; kan grubu 0.'
+  };
+  const CASES = [
+    { t: 'A × B, çocuk 0', m: 'A', f: 'B', mg: ['A', '0'], fg: ['B', '0'], s1: 'Çocuk 0 ise anneden ve babadan birer 0 gelmiştir: anne A0, baba B0 (ikisi de heterozigot).', s2: 'Bu çiftin çocukları A, B, AB ya da 0 olabilir: dört grup da eşit olasılıkla (%25).', sum: 'çocuklar: A · B · AB · 0' },
+    { t: '0 × AB', m: '0', f: 'AB', mg: ['0', '0'], fg: ['A', 'B'], s1: '0 annesi yalnız 0 verir; AB babası A ya da B verir, 0 veremez.', s2: 'Çocuklar A ya da B olur (%50, %50); 0 ya da AB çocuk doğamaz.', sum: 'çocuklar: A · B' },
+    { t: 'A × A, çocuk 0', m: 'A', f: 'A', mg: ['A', '0'], fg: ['A', '0'], s1: '0 doğan çocuk, iki A ebeveynin de 0 genini taşıdığını gösterir: anne A0, baba A0.', s2: 'Çocukların 3/4’ü A (AA ya da A0), 1/4’ü 0 olur.', sum: '¾ A · ¼ 0' }];
+  let mod = 'genotip', ge = [0, 2], pop = 1, caseI = 0, cT = 0;
+  const key = () => gsort(ge.map(i => GL[i])).join('');
+  const fb = () => setFb(st, mod === 'genotip' ? GFB[key()] : CASES[caseI].s1 + ' ' + CASES[caseI].s2, '');
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); pop = 0; fb(); });
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'genotip') {
+      const c = chips(p.small, false).findIndex(r => hitR(r, p.x, p.y));
+      if (c >= 0) ge[c < 3 ? 0 : 1] = c % 3; else ge = ORDER[(ORDER.findIndex(q => q[0] === ge[0] && q[1] === ge[1]) + 1) % 6].slice();
+    } else {
+      const r = p.small ? [12, 320, 94, 32] : [404, 54, 197, 38], b = [0, 1, 2].findIndex(i => hitR([r[0], r[1] + i * (p.small ? 0 : 48), r[2], r[3]], p.x, p.y));
+      caseI = b >= 0 ? b : (caseI + 1) % 3; cT = st.t;
+    }
+    pop = 0; fb();
+  });
+  fb();
+  st.update = dt => { pop = Math.min(1, pop + dt * 2); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, k = anim(pop, 0.4);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'genotip') {
+      const K = key(), I = INFO[K], ags = agOf(I[1]);
+      const slot = (x, y, w, h, t, size) => { box(ctx, x, y, w, h, { bg: TINTC, r: 12 }); at(ctx, x + w / 2, y + h / 2, 0, 0.6 + 0.4 * k, () => label(ctx, t, 0, 0, { size, w: 900, color: ACC_DK, align: 'center', base: 'middle' })); };
+      if (!sm) {
+        box(ctx, 8, 8, 300, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'GENLERİ SEÇ', 158, 32, 180, { bg: ACC, size: 12 });
+        label(ctx, 'anneden', 24, 97, { size: 11, w: 800, color: COL.muted }); label(ctx, 'babadan', 24, 149, { size: 11, w: 800, color: COL.muted });
+        chips(false, false).forEach((r, i) => cbtn(ctx, r, GL[i % 3], ge[i < 3 ? 0 : 1] === i % 3, { size: 16 }));
+        label(ctx, 'genotip', 24, 238, { size: 11, w: 800, color: COL.muted });
+        gsort(ge.map(i => GL[i])).forEach((t, i) => slot(96 + i * 70, 208, 60, 48, t, 24));
+        pillFit(ctx, `${I[1]} kan grubu`, 158, 290, 270, { bg: ACC, size: 14 });
+        pillFit(ctx, I[0], 158, 324, 270, { bg: TINTC, color: ACC_DK, size: 12.5 });
+        wrapText(ctx, I[2], 158, 357, 262, 15, { size: 11.5, w: 700, color: INK, align: 'center' });
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ALYUVARDA NE VAR?', 502, 32, 196, { bg: ACC, size: 12 });
+        rbc(ctx, 502, 142, 74 * (0.85 + 0.15 * k), { ag: ags });
+        legend(ctx, ags, 502, 262, 96, 0);
+        box(ctx, 404, 304, 197, 82, { bg: TINTC, r: 12 });
+        label(ctx, 'genotip → kan grubu', 502, 327, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, I[3], 502, 351, { size: 14, w: 900, color: INK, align: 'center' });
+        label(ctx, 'kan grubu fenotiptir', 502, 373, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+      } else {
+        box(ctx, 6, 8, 310, 244, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'GENLERİ SEÇ', 161, 30, 160, { bg: ACC, size: 11.5 });
+        label(ctx, 'anneden', 14, 76, { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'babadan', 14, 120, { size: 10.5, w: 800, color: COL.muted });
+        chips(true, false).forEach((r, i) => cbtn(ctx, r, GL[i % 3], ge[i < 3 ? 0 : 1] === i % 3, { size: 14 }));
+        label(ctx, 'genotip', 14, 174, { size: 10.5, w: 800, color: COL.muted });
+        gsort(ge.map(i => GL[i])).forEach((t, i) => slot(108 + i * 58, 146, 52, 44, t, 22));
+        pillFit(ctx, `${I[1]} kan grubu`, 161, 212, 290, { bg: ACC, size: 12.5 });
+        pillFit(ctx, I[0], 161, 238, 290, { bg: TINTC, color: ACC_DK, size: 11.5 });
+        box(ctx, 6, 260, 310, 162, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ALYUVARDA NE VAR?', 161, 280, 200, { bg: ACC, size: 11.5 });
+        rbc(ctx, 58, 338, 46 * (0.85 + 0.15 * k), { ag: ags, arc: 1.5 });
+        legend(ctx, ags, 200, 330, 80, 12);
+        label(ctx, I[3], 200, 378, { size: 13, w: 900, color: INK, align: 'center' });
+        wrapText(ctx, I[2], 161, 398, 290, 13, { size: 10.5, w: 700, color: INK, align: 'center' });
+      }
+    } else {
+      const C = CASES[caseI], kids = C.mg.map(m => C.fg.map(f => gsort([m, f]).join(''))), phs = kids.map(r => r.map(phABO)), kk = k * 4.5, flat = kids.flat();
+      if (!sm) {
+        box(ctx, 8, 8, 300, 392, { bg: '#fff', r: 16 });
+        rbc(ctx, 62, 62, 20, { ag: agOf(C.m) }); pillFit(ctx, `anne · ${C.m}`, 62, 98, 110, { bg: '#fff', color: INK, size: 11 });
+        rbc(ctx, 254, 62, 20, { ag: agOf(C.f) }); pillFit(ctx, `baba · ${C.f}`, 254, 98, 110, { bg: '#fff', color: INK, size: 11 });
+        label(ctx, '×', 158, 68, { size: 18, w: 900, color: COL.muted, align: 'center' });
+        punnett(ctx, 77, 122, 54, C.mg, C.fg, kids, kk);
+        label(ctx, 'çocuklar: genotip → kan grubu', 158, 312, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        flat.forEach((s, i) => { const x = 54 + i * 70; at(ctx, x, 338, 0, 0.3 + 0.7 * anim(pop, 0.5), () => rbc(ctx, 0, 0, 14, { ag: agOf(phs[i >> 1][i % 2]) })); label(ctx, `${s} → ${phs[i >> 1][i % 2]}`, x, 370, { size: 10.5, w: 800, color: INK, align: 'center' }); });
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'SOY AĞACINDAN OKU', 502, 32, 196, { bg: ACC, size: 12 });
+        CASES.forEach((c, i) => cbtn(ctx, [404, 54 + i * 48, 197, 38], c.t, i === caseI, { size: 12 }));
+        bullets(ctx, [C.s1, C.s2], 406, 226, 184, { size: 11.5, gap: 9 });
+        pillFit(ctx, C.sum, 502, 374, 200, { bg: TINTC, color: ACC_DK, size: 12.5 });
+      } else {
+        box(ctx, 6, 8, 310, 272, { bg: '#fff', r: 16 });
+        rbc(ctx, 60, 50, 18, { ag: agOf(C.m) }); pillFit(ctx, `anne · ${C.m}`, 60, 86, 96, { bg: '#fff', color: INK, size: 10.5 });
+        rbc(ctx, 262, 50, 18, { ag: agOf(C.f) }); pillFit(ctx, `baba · ${C.f}`, 262, 86, 96, { bg: '#fff', color: INK, size: 10.5 });
+        label(ctx, '×', 161, 56, { size: 16, w: 900, color: COL.muted, align: 'center' });
+        punnett(ctx, 98, 104, 42, C.mg, C.fg, kids, kk, { size: 12 });
+        label(ctx, 'çocuklar', 161, 246, { size: 10, w: 800, color: COL.muted, align: 'center' });
+        flat.forEach((s, i) => { const x = 64 + i * 65; at(ctx, x, 259, 0, 0.3 + 0.7 * anim(pop, 0.5), () => rbc(ctx, 0, 0, 10, { ag: agOf(phs[i >> 1][i % 2]) })); });
+        box(ctx, 6, 288, 310, 134, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'SOY AĞACINDAN OKU', 161, 306, 200, { bg: ACC, size: 11.5 });
+        CASES.forEach((c, i) => cbtn(ctx, [12 + i * 99, 320, 94, 32], c.t, i === caseI, { size: 10.5 }));
+        wrapText(ctx, C.s1, 161, 372, 290, 14, { size: 10.5, w: 700, color: INK, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2: antijen kimliktir, antikor nöbetçi ---- */
+scene('sc-kimlik', st => {
+  /* antijen görünümü: kan grubu seçilir (dört düğme); tıklama sıradaki gruba geçer.
+     savunma görünümü: başka bir kan grubunun alyuvarı bu kanın plazmasına karışır; antikorlar saldırır ya da geçirir */
+  let mod = 'antijen', grp = 1, pop = 1, inc = 2, sT = -9, said = true;
+  const KFB = [
+    '0 kan grubu: alyuvarında antijen yok. Plazmasında anti-A ve anti-B var: A ve B antijenini görünce saldırır.',
+    'A kan grubu: alyuvarının üstünde A antijeni, plazmasında anti-B antikorları var. B antijenini görünce saldırır.',
+    'B kan grubu: alyuvarında B antijeni, plazmasında anti-A var. A antijenini görünce saldırır.',
+    'AB kan grubu: alyuvarında hem A hem B antijeni var. Plazmasında antikor yok: kimseye saldırmaz.'];
+  const btns = sm => mod === 'antijen'
+    ? (sm ? [[224, 44, 88, 32], [224, 82, 88, 32], [224, 120, 88, 32], [224, 158, 88, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]])
+    : (sm ? [[62, 262, 58, 32], [124, 262, 58, 32], [186, 262, 58, 32], [248, 262, 58, 32], [62, 304, 58, 32], [124, 304, 58, 32], [186, 304, 58, 32], [248, 304, 58, 32]]
+      : [[446, 56, 36, 36], [488, 56, 36, 36], [530, 56, 36, 36], [572, 56, 36, 36], [446, 104, 36, 36], [488, 104, 36, 36], [530, 104, 36, 36], [572, 104, 36, 36]]);
+  /* saldırı: karışan alyuvarın antijeninden biri, alıcının antikorlarının hedefiyse */
+  const hitKey = () => agOf(GRP[inc]).find(k => abOf(GRP[grp]).includes(k)) || null;
+  const sfb = () => {
+    const d = GRP[inc], r = GRP[grp], k = hitKey();
+    if (k) return [`${d} kanı, ${r} kan grubundaki birinin kanına karıştı. ${d} alyuvarının ${k} antijeni, plazmadaki anti-${k} antikorlarına bağlandı: alyuvarlar topaklandı (çökelme, aglütinasyon).`, 'bad'];
+    const why = r === 'AB' ? 'AB alıcısının plazmasında antikor yok: hiçbir alyuvara saldırmaz' : d === '0' ? '0 alyuvarında antijen yok: antikorların bağlanacağı kimlik bulunamadı' : `${r} alıcısı ${d} antijenini kendi antijeni sayar; plazmasında ona karşı antikor yok`;
+    return [`${d} kanı, ${r} kan grubundaki birinin kanına karıştı. ${why}: çökelme olmaz.`, 'good'];
+  };
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y));
+    if (mod === 'antijen') { grp = b >= 0 ? b : (grp + 1) % 4; pop = 0; setFb(st, KFB[grp], ''); }
+    else { if (b >= 0) b < 4 ? grp = b : inc = b - 4; sT = st.t; said = false; setFb(st, `${GRP[inc]} kanı, ${GRP[grp]} kan grubundaki birinin kanına karışıyor…`, ''); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); pop = 0; if (v === 'savunma') { sT = -9; said = true; } setFb(st, v === 'antijen' ? KFB[grp] : sfb()[0], v === 'savunma' ? sfb()[1] : ''); });
+  setFb(st, KFB[grp], '');
+  st.update = dt => { pop = Math.min(1, pop + dt * 2.5); if (mod === 'savunma' && !said && st.t - sT > 1.8) { said = true; const f = sfb(); setFb(st, f[0], f[1]); } };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t, k = anim(pop, 0.4), r = GRP[grp], abs = abOf(r);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const kinds = abs.length === 2 ? ['A', 'B', 'A', 'B', 'A', 'B'] : abs.map(q => q);
+    const groupBtns = () => GRP.forEach((s, i) => { if (mod === 'antijen') cbtn(ctx, btns(sm)[i], s, i === grp, { size: sm ? 12.5 : 14 }); else { cbtn(ctx, btns(sm)[i], s, i === grp, { size: sm ? 12.5 : 13 }); cbtn(ctx, btns(sm)[i + 4], s, i === inc, { size: sm ? 12.5 : 13, on: COL.org }); } });
+    if (mod === 'antijen') {
+      /* büyük alyuvar, çevresinde plazmadaki antikorlar */
+      const [cx, cy, R] = sm ? [112, 140, 74] : [196, 216, 98], sl = sm ? [[25, 103], [71, 65], [153, 65], [199, 103], [25, 221], [199, 221]] : [[46, 154], [126, 88], [266, 88], [346, 154], [46, 328], [346, 328]];
+      const use = abs.length === 2 ? [0, 1, 2, 3, 4, 5] : abs.length === 1 ? [0, 2, 3, 5] : [], kk = abs.length === 2 ? [0, 1, 0, 1, 0, 1] : [0, 0, 0, 0];
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'plazma', sm ? 16 : 26, 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      use.forEach((q, i) => { const p = sl[q]; antibody(ctx, p[0], p[1] + Math.sin(t * 1.7 + i * 1.3) * 3, Math.sin(i * 2.1) * 0.25, sm ? 1.1 : 1.5, kinds[kk[i]]); });
+      if (!abs.length) pillFit(ctx, 'antikor yok', sm ? 236 : 78, sm ? 216 : 70, sm ? 96 : 140, { bg: '#f1f3f5', color: COL.muted, size: sm ? 11.5 : 13 });
+      at(ctx, cx, cy, 0, (0.75 + 0.25 * k) * (sm ? 0.86 : 1), () => { rbc(ctx, 0, 0, R, { ag: agOf(r) }); label(ctx, 'alyuvar', 0, 1, { size: 13, w: 900, color: INK, align: 'center', base: 'middle' }); });
+      if (!sm) pillFit(ctx, 'antijen = kimlik · antikor = nöbetçi', 196, 378, 340, { bg: TINTC, color: ACC_DK, size: 12.5 });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KAN GRUBUNU SEÇ', 502, 32, 196, { bg: ACC, size: 12 });
+        groupBtns();
+        box(ctx, 404, 164, 197, 96, { bg: '#fff0f0', r: 12 });
+        label(ctx, 'alyuvarında · kimlik', 502, 184, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        agOf(r).length ? agOf(r).forEach((q, j) => { const x = 502 + (j - (agOf(r).length - 1) / 2) * 76; antigen(ctx, x, 212, q, 1.5); label(ctx, `${q} antijeni`, x, 246, { size: 11.5, w: 800, color: INK, align: 'center' }); }) : pillFit(ctx, 'antijen yok', 502, 222, 150, { bg: '#fff', color: COL.muted, border: INK, size: 12 });
+        box(ctx, 404, 270, 197, 96, { bg: TINTC, r: 12 });
+        label(ctx, 'plazmada · nöbetçi', 502, 290, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        abs.length ? abs.forEach((q, j) => { const x = 502 + (j - (abs.length - 1) / 2) * 76; antibody(ctx, x, 318, 0, 1.35, q); label(ctx, `anti-${q}`, x, 350, { size: 11.5, w: 800, color: INK, align: 'center' }); }) : pillFit(ctx, 'antikor yok', 502, 328, 150, { bg: '#fff', color: COL.muted, border: INK, size: 12 });
+      } else {
+        groupBtns();
+        box(ctx, 16, 278, 290, 62, { bg: '#fff0f0', r: 12 });
+        label(ctx, 'alyuvarında · kimlik', 161, 295, { size: 10, w: 800, color: COL.muted, align: 'center' });
+        agOf(r).length ? agOf(r).forEach((q, j) => { const x = 161 + (j - (agOf(r).length - 1) / 2) * 100; antigen(ctx, x, 322, q, 1.4); label(ctx, `${q} antijeni`, x + 13, 326, { size: 11.5, w: 800, color: INK }); }) : pillFit(ctx, 'antijen yok', 161, 322, 150, { bg: '#fff', color: COL.muted, border: INK, size: 11.5 });
+        box(ctx, 16, 348, 290, 62, { bg: TINTC, r: 12 });
+        label(ctx, 'plazmada · nöbetçi', 161, 365, { size: 10, w: 800, color: COL.muted, align: 'center' });
+        abs.length ? abs.forEach((q, j) => { const x = 161 + (j - (abs.length - 1) / 2) * 100; antibody(ctx, x, 392, 0, 1.3, q); label(ctx, `anti-${q}`, x + 14, 396, { size: 11.5, w: 800, color: INK }); }) : pillFit(ctx, 'antikor yok', 161, 392, 150, { bg: '#fff', color: COL.muted, border: INK, size: 11.5 });
+      }
+    } else {
+      /* savunma: yabancı alyuvar sağdan gelir; antikorlar hedeflerini bulursa bağlanır */
+      const p = t - sT, A = !!hitKey(), d = GRP[inc], ke = anim(p, 0.9), kb = anim(p - 0.9, 0.6), kv = anim(p - 1.5, 0.4);
+      const [ix0, iy0, ix1, iy1, R, s0] = sm ? [270, 78, 238, 146, 34, 1.05] : [330, 74, 286, 216, 54, 1.5], ix = lerp(ix0, ix1, ke), iy = lerp(iy0, iy1, ke), shake = A ? Math.sin(t * 38) * 2.2 * kv : 0;
+      const home = sm ? [[44, 62], [136, 52], [160, 184]] : [[60, 100], [160, 70], [110, 200]], hs = abs.length === 2 ? ['A', 'B', 'A'] : [abs[0], abs[0], abs[0]];
+      const [ox, oy, oR] = sm ? [62, 152, 30] : [96, 310, 40];
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 214 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'plazma', sm ? 16 : 26, sm ? 28 : 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      rbc(ctx, ox, oy, oR, { ag: agOf(r) });
+      if (!sm) pillFit(ctx, 'kendi alyuvarı', 96, 366, 130, { bg: '#fff', color: INK, size: 10.5 });
+      if (abs.length) home.forEach((h, i) => {
+        let x = h[0], y = h[1] + Math.sin(t * 1.7 + i) * 3, s = s0;
+        if (A && kb > 0 && i < 2) { const an = -Math.PI / 2 + agOf(d).indexOf(hs[i]) * TAU / agOf(d).length + i * 0.95; x = lerp(x, ix + shake + Math.cos(an) * (R + 4), kb); y = lerp(y, iy + Math.sin(an) * (R + 4), kb); s = s0 * 0.84; }
+        antibody(ctx, x, y, Math.sin(i * 2.1) * 0.25, s, hs[i]);
+      });
+      rbc(ctx, ix + shake, iy, R, { ag: agOf(d) });
+      label(ctx, sm ? `karışan: ${d}` : `karışan kan: ${d}`, ix + shake, iy + R + (sm ? 15 : 19), { size: sm ? 10.5 : 11.5, w: 800, color: INK, align: 'center' });
+      if (kv > 0) pillFit(ctx, A ? 'savaş! çökelme' : 'saldırı yok', ix, iy - R - (sm ? 30 : 44), sm ? 124 : 150, { bg: A ? COL.bad : COL.ok, size: sm ? 10.5 : 12, alpha: kv });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KİMİN KANINA KARIŞIYOR?', 502, 32, 200, { bg: ACC, size: 12 });
+        label(ctx, 'alıcı', 404, 79, { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'karışan', 404, 127, { size: 10.5, w: 800, color: COL.muted });
+        groupBtns();
+        box(ctx, 404, 164, 197, 60, { bg: TINTC, r: 12 });
+        label(ctx, 'alıcının kan grubu', 502, 184, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, `${r} · antikorlar: ${abTxt(r)}`, 502, 208, { size: 12.5, w: 900, color: INK, align: 'center' });
+        pillFit(ctx, A ? 'çökelme' : 'çökelme yok', 502, 262, 190, { bg: A ? COL.bad : COL.ok, size: 13, alpha: kv });
+        const hk = hitKey(), ex = hk ? `${d} alyuvarının ${hk} antijeni, ${r} kan grubundaki anti-${hk} antikorunun hedefi. Antikorlar bağlanınca alyuvarlar topaklanır.` : r === 'AB' ? 'AB alıcısının plazmasında antikor yok: hiçbir alyuvara saldırmaz.' : d === '0' ? '0 alyuvarında antijen yok: antikorların bağlanacağı kimlik bulunamadı.' : `${r} alıcısı ${d} antijenini kendi antijeni sayar; ona karşı antikor üretilmemiştir.`;
+        wrapText(ctx, ex, 502, 304, 186, 16, { size: 11.5, w: 700, color: INK, align: 'center' });
+      } else {
+        box(ctx, 6, 228, 310, 194, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KARIŞAN KAN', 161, 246, 200, { bg: ACC, size: 11.5 });
+        groupBtns();
+        label(ctx, 'alıcı', 16, 283, { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'karışan', 16, 325, { size: 10.5, w: 800, color: COL.muted });
+        label(ctx, `${r} alıcısının antikorları: ${abTxt(r)}`, 161, 354, { size: 11.5, w: 800, color: INK, align: 'center' });
+        pillFit(ctx, A ? 'çökelme: antikorlar bağlandı' : 'çökelme yok', 161, 380, 290, { bg: A ? COL.bad : COL.ok, size: 11.5, alpha: kv });
+        const hk = hitKey(), ex = hk ? `anti-${hk}, ${d} alyuvarının ${hk} antijenine bağlandı` : r === 'AB' ? 'AB’de antikor yok: saldıran olmaz' : d === '0' ? '0’da antijen yok: bağlanacak kimlik yok' : `${d} antijeni alıcının kendi antijeni`;
+        label(ctx, ex, 161, 408, { size: 10, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3: kan grubu tayini: çökelme testi ---- */
+scene('sc-tayin', st => {
+  /* test görünümü: örnek rastgele (ilk örnek B Rh−); tıklamayla serumlar damlar, çökelme olan damlalar okunur.
+     çöz görünümü: videodaki üç örnek, adım adım */
+  let mod = 'test', ph = 0, sT = 0, cur = 2, rh = 0, ex = 0, rev = 0, pop = 1;
+  const rnd = rng(9), SER = ['A', 'B', 'D'], SERN = ['anti-A', 'anti-B', 'anti-D'];
+  const res = () => [agOf(GRP[cur]).includes('A'), agOf(GRP[cur]).includes('B'), !!rh];
+  const EX = [[0, 1, 0], [1, 1, 1], [0, 0, 0]], EXA = ['B Rh−', 'AB Rh+', '0 Rh−'], EXG = [2, 3, 0], EXR = [0, 1, 0];
+  const RSN = [
+    ['anti-A’ya çökelme yok → A antijeni yok', 'anti-B’de çökelme var → B antijeni var', 'anti-D’ye çökelme yok → Rh negatif → B Rh−'],
+    ['anti-A’da çökelme var → A antijeni var', 'anti-B’de çökelme var → B antijeni var', 'anti-D’de çökelme var → Rh pozitif → AB Rh+'],
+    ['anti-A’ya çökelme yok → A antijeni yok', 'anti-B’ye çökelme yok → B antijeni yok', 'anti-D’ye çökelme yok → Rh negatif → 0 Rh−']];
+  const vfb = () => `Kan grubu: ${GRP[cur]} ${rhTxt(rh)}. ${res().map((b, i) => `${SERN[i]} ${b ? 'çökelme' : 'çökelme yok'}`).join(' · ')}. Tıkla: yeni örnek.`;
+  const cfb = () => setFb(st, rev === 0 ? 'Üç serum damlatıldı. Çökelme olan damlalara bak: kan grubu ne? Tıkla: adım adım çöz.' : RSN[ex][rev - 1], rev === 3 ? 'good' : '');
+  const slide = (ctx, sm, R, p, name) => {
+    const X = sm ? [61, 161, 261] : [80, 196, 312], sy = sm ? 168 : 232, r = sm ? 30 : 44, vy = sm ? 76 : 96, vw = sm ? 16 : 22, vh = sm ? 11 : 15;
+    box(ctx, 6, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, name, sm ? 161 : 196, 30, sm ? 200 : 210, p >= 9 ? { bg: ACC, size: sm ? 12.5 : 13.5 } : { bg: '#fff', color: INK, size: sm ? 12.5 : 13.5 });
+    SER.forEach((k, i) => {
+      pillFit(ctx, SERN[i], X[i], sm ? 62 : 78, sm ? 92 : 80, { bg: '#fff', border: AGC[k], color: INK, size: sm ? 10 : 11.5 });
+      vial(ctx, X[i], vy, vw, vh, k);
+      const fp = clamp((p - 0.15 * i) / 0.45, 0, 1);
+      if (fp > 0 && fp < 1) droplet(ctx, X[i], lerp(vy + vh + 8, sy - 7, ease(fp)), sm ? 0.7 : 1, k);
+      smear(ctx, X[i], sy, r, R[i] ? ease(clamp((p - 1.0 - 0.4 * i) / 0.6, 0, 1)) : 0, { serum: fp >= 1 ? AGC[k] : null, ab: SER[i] });
+      if (p >= 1.0 + 0.4 * i) {
+        label(ctx, R[i] ? 'çökelme' : 'temiz', X[i], sy + r + (sm ? 15 : 20), { size: sm ? 10.5 : 12.5, w: 900, color: R[i] ? COL.bad : COL.muted, align: 'center' });
+        label(ctx, `${k === 'D' ? 'Rh' : k} antijeni ${R[i] ? 'var' : 'yok'}`, X[i], sy + r + (sm ? 30 : 37), { size: sm ? 9.5 : 10.5, w: 800, color: COL.muted, align: 'center' });
+      }
+    });
+  };
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'test') {
+      if (ph === 0) { ph = 1; sT = st.t; setFb(st, 'Serumlar damlatıldı. Çökelme olan damlayı bul: o serumun antijeni kanda var.', ''); }
+      else if (ph === 1) { ph = 2; setFb(st, vfb(), 'good'); }   /* beklemek istemeyen: tıklayınca sonuç */
+      else { let n; do { n = Math.floor(rnd() * 8); } while (n === cur + rh * 4); cur = n % 4; rh = n < 4 ? 1 : 0; ph = 0; pop = 0; setFb(st, 'Yeni örnek: üç damla kan kondu. Tıkla: üzerine anti-A, anti-B ve anti-D serumları damlatılır.', ''); }
+    } else {
+      const r = p.small ? [12, 278, 94, 30] : [404, 54, 197, 38], b = [0, 1, 2].findIndex(i => hitR(p.small ? [r[0] + i * 99, r[1], r[2], r[3]] : [r[0], r[1] + i * 46, r[2], r[3]], p.x, p.y));
+      if (b >= 0) { ex = b; rev = 0; } else rev = (rev + 1) % 4;   /* örnek seçilince çözüm baştan başlar */
+      pop = 0; cfb();
+    }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); ph = 0; pop = 0; rev = 0; if (v === 'test') setFb(st, 'Üç damla kan kondu. Tıkla: üzerine anti-A, anti-B ve anti-D serumları damlatılır.', ''); else cfb(); });
+  setFb(st, 'Üç damla kan kondu. Tıkla: üzerine anti-A, anti-B ve anti-D serumları damlatılır.', '');
+  st.update = dt => { pop = Math.min(1, pop + dt * 2); if (mod === 'test' && ph === 1 && st.t - sT > 2.5) { ph = 2; setFb(st, vfb(), 'good'); } };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, test = mod === 'test';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p = test ? (ph === 1 ? st.t - sT : ph === 2 ? 9 : 0) : 9, R = test ? res() : EX[ex], name = test ? (ph === 2 ? `${GRP[cur]} ${rhTxt(rh)}` : 'bilinmeyen örnek') : rev === 3 ? EXA[ex] : `${rev + 1}. örnek`;
+    slide(ctx, sm, R, p, name);
+    const X = sm ? [61, 161, 261] : [80, 196, 312], sy = sm ? 168 : 232, r = sm ? 30 : 44, done = test ? ph === 2 : rev === 3;
+    if (test && ph === 0) { if (pop >= 1) hint(ctx, 'tıkla!', X[1], sy - r - (sm ? 24 : 32), st.t); if (!sm) pillFit(ctx, 'tıkla: serumları damlat', 196, 368, 250, { bg: TINTC, color: ACC_DK, size: 12 }); }
+    if (test && ph === 1 && !sm) pillFit(ctx, 'damlatılıyor…', 196, 368, 250, { bg: TINTC, color: ACC_DK, size: 12 });
+    if (test && ph === 2 && !sm) pillFit(ctx, 'tıkla: yeni örnek', 196, 368, 250, { bg: '#fff', color: INK, size: 12 });
+    if (!test && !sm) { RSN[ex].slice(0, rev).forEach((s, j) => label(ctx, s, 196, 340 + j * 19, { size: 11.5, w: 800, color: INK, align: 'center' })); }
+    if (!sm) {
+      box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+      if (test) pillFit(ctx, 'SONUCU OKU', 502, 32, 190, { bg: ACC, size: 12 });
+      if (!test) ['1. örnek', '2. örnek', '3. örnek'].forEach((s, i) => cbtn(ctx, [404, 54 + i * 46, 197, 38], s, i === ex, { size: 12 }));
+      const y0 = test ? 56 : 196, dy = test ? 46 : 40;
+      SER.forEach((k, i) => {
+        const on = p >= 1.0 + 0.4 * i, y = y0 + i * dy, hot = on && R[i], sel = !test && rev === i + 1;
+        box(ctx, 404, y, 197, test ? 38 : 36, { bg: hot ? '#fff0f0' : sel ? TINTC : '#fff', col: hot ? AGC[k] : sel ? ACC : INK, lw: hot || sel ? 2.4 : 2, r: 12 });
+        label(ctx, SERN[i], 416, y + (test ? 24 : 23), { size: 12, w: 800, color: INK });
+        if (on) pillFit(ctx, R[i] ? 'çökelme' : 'yok', 560, y + (test ? 19 : 18), 78, { bg: R[i] ? COL.bad : '#e9ecef', color: R[i] ? '#fff' : COL.muted, size: 11 });
+        else label(ctx, '?', 560, y + (test ? 25 : 24), { size: 15, w: 900, color: COL.muted, align: 'center' });
+      });
+      pillFit(ctx, done ? name : '?', 502, test ? 228 : 330, 190, done ? { bg: ACC, size: 17 } : { bg: '#fff', color: COL.muted, size: 17 });
+      if (test) {
+        rbc(ctx, 502, 314, 40, { ag: agOf(GRP[cur]).concat(rh ? ['D'] : []), alpha: done ? 1 : 0.25 });
+        label(ctx, done ? 'alyuvarındaki antijenler' : 'sonuçtan sonra görünür', 502, 376, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+      } else wrapText(ctx, 'Çökelme, kanda o antijenin olduğunu gösterir; kanda o antikorun olduğu anlamına gelmez.', 502, 362, 186, 14, { size: 10, w: 700, color: COL.muted, align: 'center' });
+    } else {
+      box(ctx, 6, 264, 310, 156, { bg: '#fff', r: 16 });
+      if (test) pillFit(ctx, 'SONUCU OKU', 161, 282, 190, { bg: ACC, size: 11.5 });
+      else ['1. örnek', '2. örnek', '3. örnek'].forEach((s, i) => cbtn(ctx, [12 + i * 99, 276, 94, 30], s, i === ex, { size: 10.5 }));
+      const yr = test ? 312 : 336, sel = !test && rev > 0 ? rev - 1 : -1;
+      SER.forEach((k, i) => {
+        label(ctx, SERN[i], X[i], yr, { size: 10.5, w: 800, color: INK, align: 'center' });
+        /* sonuçlar sırayla açılır; açılmadan soru işareti görünür */
+        const on = p >= 1.0 + 0.4 * i;
+        pillFit(ctx, on ? (R[i] ? 'çökelme' : 'yok') : '?', X[i], yr + 24, 92, on ? { bg: R[i] ? COL.bad : sel === i ? TINTC : '#e9ecef', color: R[i] ? '#fff' : sel === i ? ACC_DK : COL.muted, size: 10.5 } : { bg: '#fff', color: COL.muted, size: 10.5 });
+      });
+      pillFit(ctx, done ? name : '?', 176, test ? 384 : 386, 190, done ? { bg: ACC, size: 14 } : { bg: '#fff', color: COL.muted, size: 14 });
+      if (test) rbc(ctx, 46, 384, 18, { ag: agOf(GRP[cur]).concat(rh ? ['D'] : []), alpha: done ? 1 : 0.25 });
+      else label(ctx, rev ? RSN[ex][rev - 1] : 'tıkla: adım adım çöz', 161, 410, { size: 10, w: 700, color: rev ? INK : COL.muted, align: 'center' });
+    }
+    ctx.restore();
+  };
+});
+
+
+/* ---- 4: kan alışverişi ---- */
+scene('sc-nakil', st => {
+  /* deneme görünümü: verici ve alıcı düğmelerle seçilir, kan akar; aynı grup, zorunlu hâlinde ya da uyumsuz.
+     kural görünümü: 4x4 tablo (satırlar verici, sütunlar alıcı); hücreye tıklanınca açıklama */
+  let mod = 'deneme', don = 0, rec = 1, sT = -9, said = true, mi = 1, mj = 1, pop = 1;
+  /* 0 aynı grup (her zaman) · 1 zorunlu hâlinde · 2 uyumsuz */
+  const kind = (d, r) => (d === r ? 0 : (d === 0 || r === 3) ? 1 : 2);
+  const dfb = () => {
+    const d = GRP[don], r = GRP[rec], k = kind(don, rec);
+    if (k === 0) return [`Aynı grup: ${d} → ${r}. Alıcının antikorları vericinin alyuvarını kendi alyuvarı sayar: çökelme yok. Herkes en güvenlisini kendi kan grubundan alır.`, 'good'];
+    if (k === 1) return [`Zorunlu hâlinde: ${d} → ${r}. Alıcının antikorları vericinin alyuvarına bağlanamaz; ama vericinin plazmasındaki antikorlar (${abTxt(d)}) alıcının alyuvarlarına saldırabilir. Az miktarda ve bir kez verilir; tekrarlanırsa kısmi çökelmeler sorun çıkarır.`, ''];
+    return [`Uyumsuz: ${d} → ${r}. Alıcının antikorları (${abTxt(r)}) vericinin alyuvarlarındaki antijenlere bağlanır: alyuvarlar çökelir. Bu kan verilmez.`, 'bad'];
+  };
+  const kfb = () => {
+    const d = GRP[mi], r = GRP[mj], k = kind(mi, mj);
+    return k === 0 ? [`${d} → ${r}: aynı grup. Alıcı bu antijenleri zaten taşır; çökelme olmaz. Her zaman verilir.`, 'good']
+      : k === 1 ? [`${d} → ${r}: zorunlu hâlinde. Vericinin alyuvarına saldıran antikor yoktur; ama vericinin plazması (${abTxt(d)}) az da olsa alıcıya saldırabilir. Tekrar edilmez.`, '']
+      : [`${d} → ${r}: verilmez. Alıcının plazmasındaki ${abTxt(r)} vericinin alyuvarlarına bağlanır; alyuvarlar çökelir.`, 'bad'];
+  };
+  const dbtns = sm => (sm ? [[96, 272, 51, 32], [151, 272, 51, 32], [206, 272, 51, 32], [261, 272, 51, 32], [96, 314, 51, 32], [151, 314, 51, 32], [206, 314, 51, 32], [261, 314, 51, 32]]
+    : [[404, 76, 46, 36], [454, 76, 46, 36], [504, 76, 46, 36], [554, 76, 46, 36], [404, 146, 46, 36], [454, 146, 46, 36], [504, 146, 46, 36], [554, 146, 46, 36]]);
+  const mat = sm => { const out = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) out.push(sm ? [84 + j * 58, 70 + i * 42, 54, 38] : [80 + j * 70, 102 + i * 54, 62, 46]); return out; };
+  const KCOL = [COL.ok, COL.org, COL.bad], KNAME = ['uyumlu', 'zorunlu hâlinde', 'uyumsuz'];
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'deneme') {
+      const b = dbtns(p.small).findIndex(r => hitR(r, p.x, p.y));
+      if (b >= 0) b < 4 ? don = b : rec = b - 4;
+      sT = st.t; said = false; setFb(st, `${GRP[don]} kanı, ${GRP[rec]} kan grubundaki hastaya veriliyor…`, '');
+    } else {
+      const c = mat(p.small).findIndex(r => hitR(r, p.x, p.y)), k = kind(mi, mj);
+      if (c >= 0) { mi = c >> 2; mj = c % 4; } else { /* boş yere tıklanınca bir sonraki hücre */ const n = (mi * 4 + mj + 1) % 16; mi = n >> 2; mj = n % 4; }
+      if (kind(mi, mj) !== k) pop = 0;
+      const f = kfb(); setFb(st, f[0], f[1]);
+    }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sT = -9; said = true; const f = v === 'deneme' ? dfb() : kfb(); setFb(st, f[0], f[1]); });
+  setFb(st, dfb()[0], 'good');
+  st.update = dt => { pop = Math.min(1, pop + dt * 2); if (mod === 'deneme' && !said && st.t - sT > 1.6) { said = true; const f = dfb(); setFb(st, f[0], f[1]); } };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'deneme') {
+      const p = t - sT, d = GRP[don], r = GRP[rec], K = kind(don, rec), kf = anim(p, 1.0), kv = anim(p - 1.2, 0.4), abs = abOf(r);
+      const hs = abs.length === 2 ? ['A', 'B', 'A'] : [abs[0], abs[0], abs[0]];
+      /* [poşet merkezi, poşet boyu, borunun denetim noktaları, damar kutusu, damar içindeki yerler] */
+      /* [poşet merkezi x, y, boyu, boru: başlangıç y, denetim noktaları, bitiş x] + [damar kutusu, damar içindeki yerler] */
+      const T = sm ? [44, 58, 40, 50, 91, 140, 70, 143, 124, 120, 112, 184, 62, [[150, 143], [178, 130], [176, 156], [192, 143]], [[160, 166], [188, 121], [206, 167]], [[226, 143], [254, 128], [250, 158]], [240, 143]]
+        : [62, 76, 54, 68, 118, 200, 96, 258, 184, 180, 226, 176, 66, [[214, 259], [248, 244], [246, 276], [262, 260]], [[226, 240], [232, 282], [276, 282]], [[300, 262], [336, 244], [330, 280]], [322, 262]];
+      const [bx, by, bw, bh, p0, c1y, c2x, c2y, p3x, vx, vy, vw, vh, own, yo, dn, yc] = T;
+      const bz = u => { const q = 1 - u; return [q * q * q * bx + 3 * q * q * u * bx + 3 * q * u * u * c2x + u * u * u * p3x, q * q * q * p0 + 3 * q * q * u * c1y + 3 * q * u * u * c2y + u * u * u * c2y]; };
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 224 : 392, { bg: '#fff', r: 16 });
+      ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = sm ? 5.5 : 7; ctx.beginPath(); ctx.moveTo(bx, p0); ctx.bezierCurveTo(bx, c1y, c2x, c2y, p3x, c2y); ctx.stroke(); ctx.strokeStyle = '#dee2e6'; ctx.lineWidth = sm ? 2.8 : 3.6; ctx.stroke(); ctx.restore();
+      bag(ctx, bx, by, bw, bh);
+      pillFit(ctx, `verici · ${d}`, bx, sm ? 106 : 140, sm ? 96 : 110, { bg: '#fff', color: INK, size: sm ? 10 : 11 });
+      box(ctx, vx, vy, vw, vh, { bg: '#fff0f0', r: 16 });
+      pillFit(ctx, `alıcı · ${r}`, sm ? 222 : 268, sm ? 98 : 208, sm ? 110 : 130, { bg: '#fff', color: INK, size: sm ? 10 : 11 });
+      own.forEach(q => rbc(ctx, q[0], q[1], sm ? 9 : 12, { ag: agOf(r) }));
+      if (abs.length) yo.forEach((q, i) => antibody(ctx, q[0], q[1], Math.sin(i * 2.1) * 0.25, sm ? 0.55 : 0.66, hs[i]));
+      /* borudan akan verici alyuvarları */
+      for (let j = 0; j < 3; j++) { const f = clamp(kf * 1.5 - j * 0.25, 0, 1); if (f > 0 && f < 1) { const q = bz(f); rbc(ctx, q[0], q[1], sm ? 6 : 8, { ag: agOf(d) }); } }
+      /* damara giren verici alyuvarları */
+      const shake = K === 2 ? Math.sin(t * 34) * 1.8 * kv : 0;
+      dn.forEach((q, j) => {
+        const a = clamp((p - 1.0 - j * 0.12) / 0.4, 0, 1); if (a <= 0) return;
+        const x = K === 2 ? yc[0] + (j - 1) * (sm ? 7 : 9) + shake : lerp(own[own.length - 1][0] + 10, q[0], a), y = K === 2 ? yc[1] + (j % 2 ? -1 : 1) * (sm ? 4 : 5) : lerp(own[own.length - 1][1], q[1], a);
+        rbc(ctx, x, y, sm ? 9 : 12, { ag: agOf(d) });
+        if (K === 2 && j && a >= 1) antibody(ctx, x - (sm ? 6 : 8), y - (sm ? 9 : 12), 0.3, sm ? 0.5 : 0.6, hs[0]);
+      });
+      if (K === 1 && kv > 0) { ctx.save(); ctx.globalAlpha = kv; ctx.strokeStyle = COL.org; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(sm ? 240 : 322, sm ? 143 : 262, sm ? 34 : 42, 0, TAU); ctx.stroke(); ctx.restore(); }
+      pillFit(ctx, K === 0 ? 'uyumlu: çökelme yok' : K === 1 ? 'zorunlu hâlinde: risk var' : 'uyumsuz: çökelme!', sm ? 212 : 268, sm ? 190 : 320, sm ? 176 : 200, { bg: KCOL[K], size: sm ? 10.5 : 12, alpha: kv });
+      const why = K === 0 ? `${d} vericisinin alyuvarlarını ${r} alıcısının antikorları tanır.` : K === 1 ? `Vericinin plazması az miktardır; nakil tekrarlanırsa sorun olur.` : `Alıcının antikorları (${abTxt(r)}) vericinin alyuvarlarına bağlandı.`;
+      wrapText(ctx, why, sm ? 161 : 196, sm ? 212 : 354, sm ? 290 : 340, sm ? 13 : 15, { size: sm ? 10.5 : 11.5, w: 700, color: INK, align: 'center' });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KİMDEN KİME?', 502, 32, 196, { bg: ACC, size: 12 });
+        label(ctx, 'verici', 404, 66, { size: 11, w: 800, color: COL.muted }); label(ctx, 'alıcı', 404, 136, { size: 11, w: 800, color: COL.muted });
+        GRP.forEach((s, i) => { cbtn(ctx, dbtns(false)[i], s, i === don, { size: 14 }); cbtn(ctx, dbtns(false)[i + 4], s, i === rec, { size: 14 }); });
+        box(ctx, 404, 202, 197, 62, { bg: TINTC, r: 12 }); label(ctx, 'vericinin plazması', 502, 222, { size: 10.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, abTxt(d), 502, 246, { size: 13, w: 900, color: INK, align: 'center' });
+        box(ctx, 404, 274, 197, 62, { bg: TINTC, r: 12 }); label(ctx, 'alıcının antikorları', 502, 294, { size: 10.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, abTxt(r), 502, 318, { size: 13, w: 900, color: INK, align: 'center' });
+        pillFit(ctx, KNAME[K], 502, 372, 190, { bg: KCOL[K], size: 13, alpha: kv });
+      } else {
+        box(ctx, 6, 240, 310, 182, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KİMDEN KİME?', 161, 256, 200, { bg: ACC, size: 11.5 });
+        label(ctx, 'verici', 16, 293, { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'alıcı', 16, 335, { size: 10.5, w: 800, color: COL.muted });
+        GRP.forEach((s, i) => { cbtn(ctx, dbtns(true)[i], s, i === don, { size: 13 }); cbtn(ctx, dbtns(true)[i + 4], s, i === rec, { size: 13 }); });
+        pillFit(ctx, KNAME[K], 161, 368, 290, { bg: KCOL[K], size: 11.5, alpha: kv });
+        label(ctx, `vericinin plazması: ${abTxt(d)}`, 161, 392, { size: 10, w: 700, color: COL.muted, align: 'center' });
+        label(ctx, `alıcının antikorları: ${abTxt(r)}`, 161, 408, { size: 10, w: 700, color: COL.muted, align: 'center' });
+      }
+    } else {
+      /* 4x4 tablo */
+      const M = mat(sm), K = kind(mi, mj), f = kfb();
+      if (!sm) {
+        box(ctx, 8, 8, 376, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KİM KİME VEREBİLİR?', 196, 32, 250, { bg: ACC, size: 12 });
+        label(ctx, 'alıcı', 216, 66, { size: 10.5, w: 800, color: COL.muted, align: 'center' }); label(ctx, 'verici', 50, 96, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        GRP.forEach((s, j) => pillFit(ctx, s, 111 + j * 70, 86, 60, { bg: '#ffe8cc', color: INK, size: 12.5 }));
+        GRP.forEach((s, i) => pillFit(ctx, s, 50, 125 + i * 54, 56, { bg: TINTC, color: INK, size: 12.5 }));
+        M.forEach((r, n) => {
+          const k = kind(n >> 2, n % 4), sel = n === mi * 4 + mj, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+          box(ctx, r[0], r[1], r[2], r[3], { bg: sel ? TINTC : k === 0 ? '#ebfbf3' : k === 1 ? '#fff4e6' : '#f8f9fa', col: sel ? ACC : INK, lw: sel ? 3 : 1.6, r: 12 });
+          if (k === 0) mark(ctx, cx, cy, 'ok', COL.ok, 8); else if (k === 1) label(ctx, '!', cx, cy + 1, { size: 17, w: 900, color: COL.org, align: 'center', base: 'middle' }); else mark(ctx, cx, cy, 'bad', '#adb5bd', 6.5);
+        });
+        pillFit(ctx, 'her zaman', 78, 334, 116, { bg: '#ebfbf3', color: COL.ok, border: COL.ok, size: 11.5 }); pillFit(ctx, 'zorunlu hâlinde', 196, 334, 128, { bg: '#fff4e6', color: '#d9480f', border: '#d9480f', size: 11.5 }); pillFit(ctx, 'verilmez', 314, 334, 112, { bg: '#f8f9fa', color: COL.muted, border: COL.muted, size: 11.5 });
+        wrapText(ctx, '0 kanı “masum” değildir: plazmasında anti-A ve anti-B vardır. Zorunlu hâlinde ve az miktarda verilir.', 196, 366, 340, 16, { size: 11, w: 700, color: INK, align: 'center' });
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, `${GRP[mi]} → ${GRP[mj]}`, 502, 32, 190, { bg: ACC, size: 14 });
+        pillFit(ctx, KNAME[K] === 'uyumlu' ? 'her zaman verilir' : K === 1 ? 'zorunlu hâlinde' : 'verilmez', 502, 70, 196, { bg: KCOL[K], size: 12 });
+        wrapText(ctx, f[0].replace(/^.*?: /, ''), 502, 108, 186, 15, { size: 11.5, w: 700, color: INK, align: 'center' });
+        bullets(ctx, ['Satırlar verici, sütunlar alıcıdır.', 'En güvenlisi: kendi grubundan kan.', 'Acilde uygun kan yoksa 0 Rh− verilir.'], 414, 222, 184, { size: 11.5, gap: 8 });
+      } else {
+        box(ctx, 6, 8, 310, 236, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KİM KİME VEREBİLİR?', 161, 28, 240, { bg: ACC, size: 12 });
+        GRP.forEach((s, j) => pillFit(ctx, s, 111 + j * 58, 56, 50, { bg: '#ffe8cc', color: INK, size: 11.5 }));
+        GRP.forEach((s, i) => pillFit(ctx, s, 48, 89 + i * 42, 50, { bg: TINTC, color: INK, size: 11.5 }));
+        M.forEach((r, n) => {
+          const k = kind(n >> 2, n % 4), sel = n === mi * 4 + mj, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+          box(ctx, r[0], r[1], r[2], r[3], { bg: sel ? TINTC : k === 0 ? '#ebfbf3' : k === 1 ? '#fff4e6' : '#f8f9fa', col: sel ? ACC : INK, lw: sel ? 2.6 : 1.4, r: 10 });
+          if (k === 0) mark(ctx, cx, cy, 'ok', COL.ok, 6.5); else if (k === 1) label(ctx, '!', cx, cy + 1, { size: 14, w: 900, color: COL.org, align: 'center', base: 'middle' }); else mark(ctx, cx, cy, 'bad', '#adb5bd', 5.5);
+        });
+        box(ctx, 6, 250, 310, 172, { bg: '#fff', r: 16 });
+        pillFit(ctx, `${GRP[mi]} → ${GRP[mj]}`, 161, 268, 190, { bg: ACC, size: 12.5 });
+        pillFit(ctx, 'her zaman', 60, 292, 92, { bg: '#ebfbf3', color: COL.ok, border: COL.ok, size: 10 }); pillFit(ctx, 'zorunlu hâlinde', 161, 292, 104, { bg: '#fff4e6', color: '#d9480f', border: '#d9480f', size: 10 }); pillFit(ctx, 'verilmez', 262, 292, 92, { bg: '#f8f9fa', color: COL.muted, border: COL.muted, size: 10 });
+        wrapText(ctx, f[0].replace(/^.*?: /, ''), 161, 320, 290, 13, { size: 10.5, w: 700, color: INK, align: 'center' });
+        label(ctx, 'satırlar: verici · sütunlar: alıcı · tıkla: incele', 161, 408, { size: 10, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5: Rh uyuşmazlığı ---- */
+scene('sc-rh', st => {
+  /* hikaye görünümü: beş adım (bebek Rh+ → gebelik → doğum → ikinci gebelik → çözüm).
+     olasililik görünümü: anne rr × baba Rr ya da RR */
+  let mod = 'hikaye', step = 0, dad = 0, pop = 1;
+  const STEPS = ['Bebek Rh+', 'Gebelik', 'Doğum', 'İkinci gebelik', 'Çözüm'];
+  const HFB = [
+    'Anne Rh− (rr), baba Rh+ (Rr): bebek anneden r, babadan R aldı → Rr, yani Rh+. Uyuşmazlığın kuralı: anne negatif, çocuk pozitif. Tıkla: gebelik.',
+    'Gebelikte anne ile bebeğin kanı normalde karışmaz; plasenta ikisini ayırır. Anne henüz anti-Rh üretmedi. Tıkla: doğum.',
+    'Doğuma yakın plasentanın geçirgenliği artabilir: bebekten anneye az miktar kan geçer. Anne, D antijenini yabancı sanır ve anti-Rh üretir. İlk bebek genellikle sağlıklı doğar. Tıkla: ikinci gebelik.',
+    'İkinci bebek de Rh+ ise: annenin hazır anti-Rh antikorları plasentadan bebeğe geçer, alyuvarları parçalar. Eritroblastozis fetalis: iç organlara zarar verebilir, öldürebilir. Tıkla: çözüm.',
+    'Bugün Rh− anneye doğumdan sonra anti-D yapılır: anne antikor üretmez, sonraki Rh+ bebekler korunur. (Bu adım ders notunda yok: sınavda anne − bebek + ve ikinci gebelik esastır.) Tıkla: baştan.'];
+  const LEAD = [
+    'Babanın R geni, annenin r geni: bebek Rr (Rh+).',
+    'Anne rr (Rh−), bebek Rr (Rh+): uyuşmazlık var; bebek sağlıklı.',
+    'Doğumda bebekten anneye az kan geçer: anne anti-Rh üretir.',
+    'Hazır antikorlar plasentadan bebeğe geçer: alyuvarlar parçalanır.',
+    'Anti-D enjeksiyonu annenin antikor üretmesini önler.'];
+  const BL = [
+    ['Rh+ (RR, Rr), Rh−’ye (rr) baskın', 'Anne − baba +: bebek + ya da − olabilir'],
+    ['Plasenta: iki kanın karışmasını engeller', 'Birinci bebek genellikle sağlıklı'],
+    ['Anne D antijenini ilk kez görür', 'İlk bebek bu yüzden etkilenmez'],
+    ['Eritroblastozis fetalis', 'İç organlara zarar verebilir'],
+    ['Günümüzde uygulanan koruma', 'Ders notunda yok']];
+  const OFB = () => [`Anne rr × baba ${dad ? 'RR' : 'Rr'}: ` + (dad ? 'baba her zaman R verir; bütün çocuklar Rh+ (Rr) olur.' : 'çocukların yarısı Rh+ (Rr), yarısı Rh− (rr) olur.'), ''];
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'hikaye') { step = (step + 1) % 5; pop = 0; setFb(st, HFB[step], step === 4 ? 'good' : step === 3 ? 'bad' : ''); }
+    else { const r = p.small ? [[14, 296, 140, 34], [168, 296, 140, 34]] : [[404, 54, 197, 40], [404, 102, 197, 40]], b = r.findIndex(q => hitR(q, p.x, p.y)); dad = b >= 0 ? b : 1 - dad; pop = 0; const f = OFB(); setFb(st, f[0], f[1]); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); step = 0; pop = 0; if (v === 'hikaye') setFb(st, HFB[0], ''); else { const f = OFB(); setFb(st, f[0], f[1]); } });
+  setFb(st, HFB[0], '');
+  st.update = dt => { pop = Math.min(1, pop + dt * 2); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t, k = anim(pop, 0.5);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'hikaye') {
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 262 : 392, { bg: '#fff', r: 16 });
+      /* hikaye çizimi: yerleşim u ölçeğiyle daraltılır (mobil 0.66), yazı boyutları 9.5 px'in altına inmez */
+      /* u: yerleşim ölçeği (mobil 0.72); ox, oy: çizimin kutuya oturtulması (0. adımda içerik daha aşağıda biter) */
+      const u = sm ? 0.72 : 1, ox = sm ? 7.1 : 0, oy = sm ? (step ? 20.5 : -16.5) : 0;
+      const X = x => ox + x * u, Y = y => oy + y * u, fz = s => Math.max(9.5, s * u);
+      /* lb / pl: çizim koordinatını ölçekler; lb0 / pl0: verilen koordinat doğrudan kullanılır (büyütülmüş görünüm) */
+      const lb = (txt, x, y, o) => label(ctx, txt, X(x), Y(y), Object.assign({ size: fz(o.size) }, o));
+      const pl = (txt, x, y, w, o) => pillFit(ctx, txt, X(x), Y(y), w * u, Object.assign({ size: fz(o.size) }, o));
+      const lb0 = (txt, x, y, o) => label(ctx, txt, x, y, Object.assign({ size: fz(o.size) }, o)), pl0 = (txt, x, y, w, o) => pillFit(ctx, txt, x, y, w * u, Object.assign({ size: fz(o.size) }, o));
+      if (step === 0) {
+        lb('anne', 84, 80, { size: 11.5, w: 800, color: COL.muted, align: 'center' }); lb('baba', 308, 80, { size: 11.5, w: 800, color: COL.muted, align: 'center' });
+        person(ctx, X(84), Y(120), u, {}); person(ctx, X(308), Y(120), u, { col: '#a5d8ff', hair: '#26222e' });
+        pl('Rh− · rr', 84, 186, 110, { bg: ACC, size: 12.5 }); pl('Rh+ · Rr', 308, 186, 110, { bg: ACC, size: 12.5 });
+        lb('×', 196, 130, { size: 20, w: 900, color: COL.muted, align: 'center' });
+        arrow(ctx, X(276), Y(204), X(226), Y(256), ACC, 2.4 * u); arrow(ctx, X(116), Y(204), X(166), Y(256), ACC, 2.4 * u);
+        pl('R', 262, 226, 40, { bg: '#fff', color: INK, size: 13 }); pl('r', 130, 226, 40, { bg: '#fff', color: INK, size: 13 });
+        rbc(ctx, X(196), Y(294), 30 * u * (0.6 + 0.4 * k), { ag: ['D'], ags: 1.05 * u });
+        pl('bebek · Rr · Rh+', 196, 352, 180, { bg: ACC, size: 13 });
+      } else {
+        /* gebe anne ve karnındaki Rh+ bebek */
+        person(ctx, X(74), Y(108), u, { preg: true });
+        dot(ctx, X(102), Y(140), 23 * u, '#fff'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(102), Y(140), 23 * u, 0, TAU); ctx.stroke();
+        rbc(ctx, X(102), Y(140), 12 * u, { ag: ['D'], ags: 0.9 * u });
+        lb('anne · Rh− · rr', 92, 180, { size: 11.5, w: 800, color: INK, align: 'center' });
+        if (step === 4) { syringe(ctx, X(100), Y(46), 0.95 * u, 'D'); pl('anti-D', 100, 22, 90, { bg: AGC.D, size: 12 }); }
+        /* büyütülmüş görünüm: solda annenin kanı, sağda bebeğin kanı, ortada plasenta */
+        const cx = X(282), cy = Y(200), R = 94 * u;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = '#eef7ff'; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.rect(cx, cy - R, R, R * 2); ctx.clip(); ctx.fillStyle = '#fff0f0'; ctx.fillRect(cx, cy - R, R, R * 2); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.2 * u; ctx.setLineDash([6 * u, 5 * u]); ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke(); ctx.setLineDash([]);
+        [[234, 176], [248, 230], [222, 202]].forEach(q => rbc(ctx, X(q[0]), Y(q[1]), 12 * u));
+        const babe = [[326, 174], [342, 216], [312, 238]], cr = 12 * u;
+        if (step === 3) babe.forEach((q, i) => frag(ctx, X(q[0]), Y(q[1]), cr, i)); else babe.forEach(q => rbc(ctx, X(q[0]), Y(q[1]), cr, { ag: ['D'] }));
+        if (step === 2) for (let j = 0; j < 2; j++) { const f = (t * 0.32 + j * 0.5) % 1; rbc(ctx, lerp(X(322), X(224), f), Y(190 + j * 30) + Math.sin(f * 6) * 6 * u, 9 * u, { ag: ['D'] }); }
+        if (step === 2 || step === 3) [[246, 156], [236, 252]].forEach((q, i) => antibody(ctx, X(q[0]), Y(q[1]), -0.3 + i * 0.6, 0.95 * u, 'D'));
+        if (step === 3) for (let j = 0; j < 3; j++) { const f = (t * 0.36 + j * 0.33) % 1; antibody(ctx, lerp(X(230), X(340), f), Y(166 + j * 32) + Math.cos(f * 6) * 5 * u, 0.3, 0.9 * u, 'D'); }
+        if (step === 4) shield(ctx, cx - 46 * u, cy, 1.1 * u, COL.ok);
+        ctx.restore();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+        lb0('anne', cx - 42 * u, cy - 58 * u, { size: 11, w: 800, color: COL.muted, align: 'center' }); lb0('bebek', cx + 42 * u, cy - 58 * u, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        lb0('plasenta', cx, cy + R + 16 * u, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        const TAG = ['', ['kan karışmaz', COL.muted], ['anne: anti-Rh üretti', COL.bad], ['eritroblastozis fetalis', COL.bad], ['anti-D ile korunma', COL.ok]][step];
+        pl0(TAG[0], cx, cy + 62 * u, 190, { bg: TAG[1], size: 11.5 });
+      }
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'Rh UYUŞMAZLIĞI', 502, 32, 196, { bg: ACC, size: 12 });
+        stepDots(ctx, STEPS, step, 78, 424, 580);
+        wrapText(ctx, LEAD[step], 502, 146, 186, 16, { size: 12, w: 800, color: INK, align: 'center' });
+        bullets(ctx, BL[step], 414, 198, 184, { size: 11.5, gap: 9 });
+        statBox(ctx, 404, 302, 197, 62, 'annede anti-Rh antikorları', step === 2 || step === 3 ? 'var' : 'yok', { col: step === 2 || step === 3 ? COL.bad : INK });
+        pillFit(ctx, step < 4 ? 'tıkla: sonraki adım' : 'tıkla: baştan', 502, 382, 190, { bg: TINTC, color: ACC_DK, size: 11 });
+      } else {
+        box(ctx, 6, 272, 310, 150, { bg: '#fff', r: 16 });
+        stepDots(ctx, STEPS, step, 290, 40, 282);
+        wrapText(ctx, LEAD[step], 161, 338, 290, 14, { size: 10.5, w: 800, color: INK, align: 'center' });
+        bullets(ctx, [BL[step][0]], 22, 384, 278, { size: 10.5, gap: 6 });
+        pillFit(ctx, step < 4 ? 'tıkla: sonraki adım' : 'tıkla: baştan', 161, 408, 190, { bg: TINTC, color: ACC_DK, size: 10.5 });
+      }
+    } else {
+      const fg = dad ? ['R', 'R'] : ['R', 'r'], kid = ['r', 'r'].map(() => fg.map(f => (f === 'r' ? 'rr' : 'Rr'))), fl = kid.flat();
+      if (!sm) {
+        box(ctx, 8, 8, 300, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'anne: rr · Rh−', 84, 44, 140, { bg: TINTC, color: INK, size: 11.5 }); pillFit(ctx, `baba: ${dad ? 'RR' : 'Rr'} · Rh+`, 234, 44, 150, { bg: '#ffe8cc', color: INK, size: 11.5 });
+        label(ctx, '×', 159, 50, { size: 16, w: 900, color: COL.muted, align: 'center' });
+        punnett(ctx, 103, 76, 62, ['r', 'r'], fg, kid, k * 4.5);
+        fl.forEach((s, i) => { const x = 52 + i * 76; at(ctx, x, 312, 0, 0.3 + 0.7 * anim(pop, 0.5), () => rbc(ctx, 0, 0, 16, { ag: s === 'Rr' ? ['D'] : [] })); label(ctx, s, x, 346, { size: 10.5, w: 800, color: INK, align: 'center' }); });
+        pillFit(ctx, dad ? '%100 Rh+' : '%50 Rh+ · %50 Rh−', 158, 382, 270, { bg: ACC, size: 13 });
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'BABANIN GENOTİPİ', 502, 32, 196, { bg: ACC, size: 12 });
+        cbtn(ctx, [404, 54, 197, 40], 'Rr (Rh+)', !dad, { size: 12.5 }); cbtn(ctx, [404, 102, 197, 40], 'RR (Rh+)', !!dad, { size: 12.5 });
+        wrapText(ctx, dad ? 'Baba RR ise anneden ne gelirse gelsin bütün çocuklar Rh+ olur.' : 'Baba Rr ise çocukların yarısı Rh+ (Rr), yarısı Rh− (rr) olur.', 502, 176, 186, 16, { size: 11.5, w: 800, color: INK, align: 'center' });
+        bullets(ctx, ['Anne rr: her zaman r verir.', 'Rh− bir çocuk doğarsa baba Rr’dır.', 'Rh+ (RR, Rr), Rh−’ye (rr) baskın.'], 414, 236, 184, { size: 11.5, gap: 9 });
+      } else {
+        box(ctx, 6, 8, 310, 250, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'anne: rr · Rh−', 84, 30, 140, { bg: TINTC, color: INK, size: 10.5 }); pillFit(ctx, `baba: ${dad ? 'RR' : 'Rr'} · Rh+`, 238, 30, 150, { bg: '#ffe8cc', color: INK, size: 10.5 });
+        label(ctx, '×', 161, 35, { size: 14, w: 900, color: COL.muted, align: 'center' });
+        punnett(ctx, 89, 58, 48, ['r', 'r'], fg, kid, k * 4.5, { size: 12 });
+        fl.forEach((s, i) => { const x = 68 + i * 62; at(ctx, x, 226, 0, 0.3 + 0.7 * anim(pop, 0.5), () => rbc(ctx, 0, 0, 11, { ag: s === 'Rr' ? ['D'] : [] })); label(ctx, s, x, 248, { size: 9.5, w: 800, color: INK, align: 'center' }); });
+        box(ctx, 6, 262, 310, 160, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'BABANIN GENOTİPİ', 161, 280, 200, { bg: ACC, size: 11.5 });
+        cbtn(ctx, [14, 296, 140, 34], 'Rr (Rh+)', !dad, { size: 12 }); cbtn(ctx, [168, 296, 140, 34], 'RR (Rh+)', !!dad, { size: 12 });
+        wrapText(ctx, dad ? 'Baba RR ise anneden ne gelirse gelsin bütün çocuklar Rh+ olur.' : 'Baba Rr ise çocukların yarısı Rh+ (Rr), yarısı Rh− (rr) olur.', 161, 352, 290, 14, { size: 10.5, w: 800, color: INK, align: 'center' });
+        pillFit(ctx, dad ? '%100 Rh+' : '%50 Rh+ · %50 Rh−', 161, 404, 290, { bg: ACC, size: 12.5 });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6: MN ve öbür kan grupları ---- */
+scene('sc-mn', st => {
+  /* mn görünümü: M ve N genleri eşbaskın (MM, MN, NN); sistem görünümü: hangi sisteme karşı antikor oluşur */
+  let mod = 'mn', ge = [0, 1], pop = 1, sys = 0;
+  const GL = ['M', 'N'], ORDER = [[0, 0], [0, 1], [1, 1]];
+  const INFO = { MM: ['homozigot', 'M', 'İki M geni: yalnız M antijeni yapılır.', 'MM → M'], MN: ['eşbaskınlık', 'MN', 'M ve N eşbaskın: iki antijen birden yapılır.', 'MN → MN'], NN: ['homozigot', 'N', 'İki N geni: yalnız N antijeni yapılır.', 'NN → N'] };
+  const MFB = {
+    MM: 'Genotip MM (homozigot): alyuvarında yalnız M antijeni var; fenotip M. MN sistemine karşı antikor oluşmaz: kan alışverişinde dikkate alınmaz.',
+    MN: 'Genotip MN: M ve N eşbaskındır. Alyuvarında hem M hem N antijeni var; fenotip MN. MN’ye karşı antikor oluşmaz: kan alışverişinde dikkate alınmaz.',
+    NN: 'Genotip NN (homozigot): alyuvarında yalnız N antijeni var; fenotip N. MN’ye karşı antikor oluşmaz: kan alışverişinde dikkate alınmaz.' };
+  const SYS = [
+    { n: 'ABO', ag: ['A', 'B'], ab: 'doğal olarak var: anti-A, anti-B', tr: 'en önemli: uyulur', ex: 'Alyuvarlarında A ya da B antijeni bulunur ya da bulunmaz. Plazmadaki antikorlar doğal olarak vardır; uyuşmayan kan hemen çökelme yapar.', bl: ['antikor: her zaman var', 'tayin: çökelme testi'] },
+    { n: 'Rh', ag: ['D'], ab: 'uyuşmazlıkta sonradan oluşur: anti-Rh', tr: 'önemli: uyulur', ex: 'D (Rh) antijeni vardır ya da yoktur. Rh− kişide antikor doğal olarak yoktur; Rh+ kanla karşılaşınca üretilir. Sorun ikinci karşılaşmada çıkar.', bl: ['anne − bebek +: risk', 'ilk bebek sağlıklı'] },
+    { n: 'MN', ag: ['M', 'N'], ab: 'oluşmaz', tr: 'dikkate alınmaz', ex: 'M ve N antijeni eşbaskın biçimde bulunur: MM, MN, NN. İnsanlarda MN’ye karşı antikor oluşmadığı için kan alışverişinde dikkate alınmaz.', bl: ['MM, MN, NN', 'eşbaskınlık'] },
+    { n: 'Kell, Lewis, P…', ag: [], ab: 'bazılarında oluşur', tr: 'önemli olanlar uyulur', ex: 'A’dan Z’ye kadar çok sayıda kan grubu sistemi bilinir. Önemli olan, o sisteme karşı antikor üretilip üretilmediğidir.', bl: ['sistem sayısı çok', 'antikor varsa önemli'] }];
+  const cards = sm => { const out = []; for (let i = 0; i < 4; i++) out.push(sm ? [12 + (i % 2) * 154, 18 + (i >> 1) * 110, 148, 104] : [20 + (i % 2) * 184, 20 + (i >> 1) * 188, 176, 180]); return out; };
+  const key = () => gsort(ge.map(i => GL[i])).join('');
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'mn') { const c = chips(p.small, true).findIndex(r => hitR(r, p.x, p.y)); if (c >= 0) ge[c < 2 ? 0 : 1] = c % 2; else ge = ORDER[(ORDER.findIndex(q => q[0] === ge[0] && q[1] === ge[1]) + 1) % 3].slice(); pop = 0; setFb(st, MFB[key()], ''); }
+    else { const b = cards(p.small).findIndex(r => hitR(r, p.x, p.y)); sys = b >= 0 ? b : (sys + 1) % 4; pop = 0; setFb(st, `${SYS[sys].n} sistemi: ${SYS[sys].ex}`, ''); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); pop = 0; setFb(st, v === 'mn' ? MFB[key()] : `${SYS[sys].n} sistemi: ${SYS[sys].ex}`, ''); });
+  setFb(st, MFB[key()], '');
+  st.update = dt => { pop = Math.min(1, pop + dt * 2); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, k = anim(pop, 0.4);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'mn') {
+      const K = key(), I = INFO[K], ags = K === 'MM' ? ['M'] : K === 'NN' ? ['N'] : ['M', 'N'];
+      const slot = (x, y, w, h, t, size) => { box(ctx, x, y, w, h, { bg: TINTC, r: 12 }); at(ctx, x + w / 2, y + h / 2, 0, 0.6 + 0.4 * k, () => label(ctx, t, 0, 0, { size, w: 900, color: ACC_DK, align: 'center', base: 'middle' })); };
+      if (!sm) {
+        box(ctx, 8, 8, 300, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'GENLERİ SEÇ', 158, 32, 180, { bg: ACC, size: 12 });
+        label(ctx, 'anneden', 24, 97, { size: 11, w: 800, color: COL.muted }); label(ctx, 'babadan', 24, 149, { size: 11, w: 800, color: COL.muted });
+        chips(false, true).forEach((r, i) => cbtn(ctx, r, GL[i % 2], ge[i < 2 ? 0 : 1] === i % 2, { size: 16 }));
+        label(ctx, 'genotip', 24, 238, { size: 11, w: 800, color: COL.muted });
+        gsort(ge.map(i => GL[i])).forEach((t, i) => slot(96 + i * 70, 208, 60, 48, t, 24));
+        pillFit(ctx, `${I[1]} kan grubu`, 158, 290, 270, { bg: ACC, size: 14 });
+        pillFit(ctx, I[0], 158, 324, 270, { bg: TINTC, color: ACC_DK, size: 12.5 });
+        wrapText(ctx, I[2], 158, 357, 262, 15, { size: 11.5, w: 700, color: INK, align: 'center' });
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ALYUVARDA NE VAR?', 502, 32, 196, { bg: ACC, size: 12 });
+        rbc(ctx, 502, 142, 74 * (0.85 + 0.15 * k), { ag: ags });
+        legend(ctx, ags, 502, 262, 96, 0);
+        box(ctx, 404, 304, 197, 82, { bg: TINTC, r: 12 });
+        label(ctx, 'genotip → kan grubu', 502, 327, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        label(ctx, I[3], 502, 351, { size: 14, w: 900, color: INK, align: 'center' });
+        label(ctx, 'MN’ye antikor oluşmaz', 502, 373, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+      } else {
+        box(ctx, 6, 8, 310, 244, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'GENLERİ SEÇ', 161, 30, 160, { bg: ACC, size: 11.5 });
+        label(ctx, 'anneden', 14, 76, { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'babadan', 14, 120, { size: 10.5, w: 800, color: COL.muted });
+        chips(true, true).forEach((r, i) => cbtn(ctx, r, GL[i % 2], ge[i < 2 ? 0 : 1] === i % 2, { size: 14 }));
+        label(ctx, 'genotip', 14, 174, { size: 10.5, w: 800, color: COL.muted });
+        gsort(ge.map(i => GL[i])).forEach((t, i) => slot(108 + i * 58, 146, 52, 44, t, 22));
+        pillFit(ctx, `${I[1]} kan grubu`, 161, 212, 290, { bg: ACC, size: 12.5 });
+        pillFit(ctx, I[0], 161, 238, 290, { bg: TINTC, color: ACC_DK, size: 11.5 });
+        box(ctx, 6, 260, 310, 162, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ALYUVARDA NE VAR?', 161, 280, 200, { bg: ACC, size: 11.5 });
+        rbc(ctx, 58, 338, 46 * (0.85 + 0.15 * k), { ag: ags, arc: 1.5 });
+        legend(ctx, ags, 200, 330, 80, 12);
+        label(ctx, I[3], 200, 378, { size: 13, w: 900, color: INK, align: 'center' });
+        wrapText(ctx, I[2], 161, 398, 290, 13, { size: 10.5, w: 700, color: INK, align: 'center' });
+      }
+    } else {
+      const S = SYS[sys];
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 236 : 392, { bg: '#fff', r: 16 });
+      SYS.forEach((s, i) => {
+        const r = cards(sm)[i], x = r[0], y = r[1], w = r[2], h = r[3], cx = x + w / 2, on = i === sys;
+        box(ctx, x, y, w, h, { bg: on ? TINTC : '#fff', col: on ? ACC : INK, lw: on ? 2.6 : 2, r: 16 });
+        if (sm) {
+          label(ctx, s.n, cx, y + 22, { size: 12.5, w: 900, color: on ? ACC_DK : INK, align: 'center' });
+          if (s.ag.length) s.ag.forEach((q, j) => antigen(ctx, cx + (j - (s.ag.length - 1) / 2) * 30, y + 44, q, 1.15)); else label(ctx, '· · ·', cx, y + 49, { size: 13, w: 900, color: COL.muted, align: 'center' });
+          wrapText(ctx, `antikor: ${s.ab}`, cx, y + 66, w - 12, 12, { size: 10, w: 800, color: INK, align: 'center' });
+          label(ctx, s.tr, cx, y + 98, { size: 10, w: 900, color: on ? ACC_DK : INK, align: 'center' });
+        } else {
+          label(ctx, s.n, cx, y + 30, { size: 15, w: 900, color: on ? ACC_DK : INK, align: 'center' });
+          if (s.ag.length) s.ag.forEach((q, j) => antigen(ctx, cx + (j - (s.ag.length - 1) / 2) * 40, y + 60, q, 1.5)); else label(ctx, '· · ·', cx, y + 66, { size: 15, w: 900, color: COL.muted, align: 'center' });
+          label(ctx, 'antikor', cx, y + 100, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+          wrapText(ctx, s.ab, cx, y + 118, 160, 14, { size: 11.5, w: 800, color: INK, align: 'center' });
+          label(ctx, 'kan naklinde', cx, y + 152, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+          label(ctx, s.tr, cx, y + 168, { size: 11.5, w: 900, color: on ? ACC_DK : INK, align: 'center' });
+        }
+      });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, S.n, 502, 32, 200, { bg: ACC, size: 12 });
+        wrapText(ctx, S.ex, 502, 74, 186, 16, { size: 11.5, w: 700, color: INK, align: 'center' });
+        bullets(ctx, S.bl, 414, 190, 184, { size: 11.5, gap: 9 });
+        pillFit(ctx, 'tıkla: sonraki sistem', 502, 380, 190, { bg: TINTC, color: ACC_DK, size: 11 });
+      } else {
+        box(ctx, 6, 252, 310, 170, { bg: '#fff', r: 16 });
+        pillFit(ctx, S.n, 161, 270, 200, { bg: ACC, size: 12 });
+        wrapText(ctx, S.ex, 161, 294, 290, 13, { size: 10.5, w: 700, color: INK, align: 'center' });
+        bullets(ctx, S.bl, 22, 352, 278, { size: 10.5, gap: 6 });
+      }
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Antijen (aglütinojen)",
+      "Alyuvarın üstünde bulunan, kan grubunu belirleyen kimlik molekülü."
+    ],
+    [
+      "Antikor",
+      "Plazmada serbestçe bulunan, yabancı antijene bağlanarak çökelmeye yol açan molekül."
+    ],
+    [
+      "Aglütinasyon (çökelme)",
+      "Antikorların antijenli alyuvarları topak hâline getirmesi."
+    ],
+    [
+      "Eşbaskınlık",
+      "İki genin birlikte fenotipte görünmesi: AB kan grubu, MN genotipi."
+    ],
+    [
+      "Rh pozitif",
+      "Alyuvarında D (Rh) antijeni bulunması; RR ya da Rr genotipi."
+    ],
+    [
+      "Eritroblastozis fetalis",
+      "Rh− annenin anti-Rh antikorlarının ikinci Rh+ bebeğin alyuvarlarını parçalaması."
+    ],
+    [
+      "0 Rh− kanı",
+      "Acilde uygun kan yoksa herkese verilebilen kan; plazmasında anti-A ve anti-B vardır."
+    ],
+    [
+      "Kan grubu tayini",
+      "Kana anti-A, anti-B ve anti-D serumları damlatıp çökelmeye bakma."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1971c2', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-grup", "sc-kimlik", "sc-tayin", "sc-nakil", "sc-rh", "sc-mn"];
+  const SCENE_AD = ["1 · Dört grup, altı genotip", "2 · Antijen ve antikor", "3 · Kan grubu tayini", "4 · Kan alışverişi", "5 · Rh uyuşmazlığı", "6 · MN ve öbür gruplar"];
+  const QS = [
+    [
+      "İnsanlarda A, B, AB ve 0 olmak üzere dört ABO kan grubu bulunur.",
+      1,
+      "İfade doğru. ABO sistemi: A, B, AB, 0.",
+      0
+    ],
+    [
+      "AB kan grubu homozigot ya da heterozigot olabilir.",
+      0,
+      "İfade yanlış. AB yalnız AB genotipiyle oluşur; eşbaskınlıktır, homozigot ya da heterozigot olmaz.",
+      0
+    ],
+    [
+      "A kan grubundaki birinin alyuvarında A antijeni, plazmasında anti-B antikorları bulunur.",
+      1,
+      "İfade doğru. Antijen alyuvarın üstünde, antikor plazmadadır.",
+      1
+    ],
+    [
+      "0 kan grubundaki bir kişinin plazmasında hiç antikor yoktur.",
+      0,
+      "İfade yanlış. 0 alyuvarında antijen yoktur ama plazmasında anti-A ve anti-B bulunur.",
+      1
+    ],
+    [
+      "Kan grubu tayininde kana anti-A, anti-B ve anti-D serumları damlatılır; çökelme olan damlada o antijen vardır.",
+      1,
+      "İfade doğru. Çökelme, damlatılan antikorun antijenini bulduğunu gösterir.",
+      2
+    ],
+    [
+      "Yalnız anti-B serumunun damlatıldığı damlada çökelme olması, kanın içinde anti-B antikorları olduğunu gösterir.",
+      0,
+      "İfade yanlış. Çökelme, alyuvarlarda B antijeni olduğunu gösterir; anti-B serumdan damlatılmıştır.",
+      2
+    ],
+    [
+      "Anti-A, anti-B ve anti-D damlatıldığında üç damlada da çökelme oluyorsa kan grubu AB Rh+’dır.",
+      1,
+      "İfade doğru. A, B ve D antijenlerinin üçü de vardır.",
+      2
+    ],
+    [
+      "Üç damlada da çökelme olmuyorsa kan grubu AB Rh−’dır.",
+      0,
+      "İfade yanlış. Hiç çökelme yoksa hiçbir antijen yoktur: 0 Rh−.",
+      2
+    ],
+    [
+      "Normalde herkes kendi kan grubundan kan almalıdır.",
+      1,
+      "İfade doğru. Aynı grup kanda çökelme olmaz.",
+      3
+    ],
+    [
+      "Zorunlu kalındığında 0 kanı A, B ve AB kan gruplarına verilebilir.",
+      1,
+      "İfade doğru. 0 alyuvarında antijen yoktur; yine de az miktarda ve bir kez verilir.",
+      3
+    ],
+    [
+      "0 kanının plazmasında antikor bulunmadığı için 0 kanı herkese istenildiği kadar verilebilir.",
+      0,
+      "İfade yanlış. 0 plazmasında anti-A ve anti-B vardır; tekrarlanan nakillerde kısmi çökelmeler sorun çıkarır.",
+      3
+    ],
+    [
+      "Rh uyuşmazlığında risk, anne Rh− ve bebek Rh+ olduğunda görülür.",
+      1,
+      "İfade doğru. Kural: anne negatif, çocuk pozitif.",
+      4
+    ],
+    [
+      "Rh− bir annenin ilk Rh+ bebeği, annenin anti-Rh antikorları yüzünden genellikle ağır hastalıkla doğar.",
+      0,
+      "İfade yanlış. Anne ilk doğumda antikor üretir; ilk bebek genellikle sağlıklıdır. Sorun ikinci Rh+ bebekte çıkar.",
+      4
+    ],
+    [
+      "MN kan grubunda eşbaskınlık görülür: MM, MN ve NN genotipleri vardır.",
+      1,
+      "İfade doğru. MM → M, MN → MN, NN → N.",
+      5
+    ],
+    [
+      "MN sistemine karşı antikor oluştuğu için kan alışverişinde mutlaka uyulması gerekir.",
+      0,
+      "İfade yanlış. MN’ye karşı antikor oluşmaz; kan alışverişinde dikkate alınmaz.",
+      5
+    ],
+    [
+      "Baba RR, anne rr ise çocukların yarısı Rh− olur.",
+      0,
+      "İfade yanlış. RR baba her zaman R verir: bütün çocuklar Rh+ (Rr) olur.",
+      4
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Kan grupları konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
