@@ -180,7 +180,7 @@ td:first-child { font-weight:800; }
     <div class="card life"><span class="k">GERÇEK HAYATTA</span>
       <p><b class="hook">Banyoda kullandığın süngerle denizdeki süngerin ortak bir işi var: suyu içinden geçirip içindekini tutmak. İlk banyo süngerleri gerçekten denizden toplanan canlılardı. Peki ağzı olmayan bir canlı nasıl beslenir?</b>
         Doğal banyo süngeri, denizde kayalara tutunmuş bir <b>sünger</b>ün iskeletidir. Sünger hiçbir yere gitmez; bulunduğu kayaya bağlı yaşar.
-        Vücudunda sayısında küçük açıklık (<b>por</b>) vardır. Su bu porlardan sürekli içeri girer, içindeki besin parçaları süngerde süzülür ve kalır; artıklar da yine porlardan dışarı atılır.
+        Vücudunda sayısız küçük açıklık (<b>por</b>) vardır. Su bu porlardan sürekli içeri girer, içindeki besin parçaları süngerde süzülür ve kalır; artıklar da yine porlardan dışarı atılır.
         Süngeri ikiye kesersen her iki parça da eksik yerini yeniden yapar: buna <b>rejenerasyon</b> (yenilenme) denir.
         <b class="bag">Süngerler en basit hayvanlardır: belirgin vücut simetrileri yoktur, yer değiştirme hareketi yapmazlar; suyu porlardan alıp içindeki besinleri süzerler.</b></p></div>
     <div class="check" data-yes="Doğru. Sünger suyu porlarından alır, içindeki besin parçalarını süzer; artıklarını da porlarla dışarı atar." data-no="Süngerlerde ağız yoktur. Su porlardan alınır, içindeki besin süzülür: doğru cevap B.">
@@ -592,10 +592,6 @@ function seg(st, name, fn) {
    ÇİZİM BİRİMLERİ: omurgasızlar — sünger, hidra, denizanası, solucan,
    yumuşakça, böcek, deniz yıldızı
    ===================================================================== */
-/* =====================================================================
-   ÇİZİM BİRİMLERİ: omurgasızlar — sünger, hidra, denizanası, solucan,
-   yumuşakça, böcek, deniz yıldızı
-   ===================================================================== */
 const HOT = '#f76707', SEA = '#74c0fc';
 const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
@@ -635,7 +631,7 @@ function mol(ctx, x, y, k, s = 1) {
   const R = 3.4 * s;
   if (k === 'co2') { atom(ctx, x - R * 1.25, y, R, '#e03131'); atom(ctx, x + R * 1.25, y, R, '#e03131'); atom(ctx, x, y, R, '#343a40'); }
   else if (k === 'nh3') { atom(ctx, x - R * 0.95, y - R * 0.6, R * 0.58, '#f1f3f5'); atom(ctx, x + R * 0.95, y - R * 0.6, R * 0.58, '#f1f3f5'); atom(ctx, x, y + R * 0.95, R * 0.58, '#f1f3f5'); atom(ctx, x, y, R, '#3b5bdb'); }
-  else { atom(ctx, x - R * 0.85, y, R, '#e03131'); atom(ctx, x + R * 0.85, y, R, '#e03131'); }
+  else { atom(ctx, x - R * 0.85, y, R, '#4dabf7'); atom(ctx, x + R * 0.85, y, R, '#4dabf7'); }
 }
 function bubble(ctx, x, y, r, col = '#74c0fc') {
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
@@ -856,25 +852,31 @@ function prey(ctx, x, y, s, o = {}) {
 /* ---- planarya (yassı solucan, üstten): x0 orijinal uç, dir +1 sağa uzanır; L tam boy, Wd en.
    o.end: 'tail' (yeni uç kuyruk), 'head' (yeni uç baş), yoksa tam hayvan (baş x0'da).
    o.k: yeni ucun büyümesi (0-1). o.nerve: ip merdiven sinir sistemi, o.pulse: sinyal ---- */
+/* yarı genişlik çarpanı (baştan kuyruğa): küt burun → kulakçık uçları → boyun → geniş gövde → sivri kuyruk */
+const PLK = [[0, 0.2], [0.02, 0.62], [0.05, 0.86], [0.085, 0.95], [0.125, 1.0], [0.165, 0.78], [0.22, 0.82], [0.42, 0.97], [0.6, 1.0]];
+const plProf = v => {
+  if (v >= 0.6) { const u = (v - 0.6) / 0.4; return 0.03 + 0.97 * Math.pow(1 - Math.pow(u, 1.5), 0.8); }
+  let i = 1; while (PLK[i][0] < v) i++;
+  const [a, wa] = PLK[i - 1], [b, wb] = PLK[i], e = 0.5 - 0.5 * Math.cos(Math.PI * (v - a) / (b - a));
+  return lerp(wa, wb, e);
+};
 function planaria(ctx, x0, y, dir, L, Wd, o = {}) {
   const both = !o.end, k = clamp(o.k == null ? 1 : o.k, 0, 1), vend = both ? 1 : 0.5 + 0.5 * k, th = o.end === 'head';
-  const prof = v => {
-    const u = th ? 1 - v : v;
-    if (u < 0.02) return 0.25 + u * 25;
-    if (u < 0.1) return 0.75 + Math.sin((u - 0.02) / 0.08 * Math.PI) * 0.25;
-    if (u < 0.22) return 0.75 - (u - 0.1) * 1.2;
-    if (u < 0.45) return 0.606 + (u - 0.22) * 0.95;
-    if (u < 0.65) return 0.82;
-    return 0.82 * Math.cos((u - 0.65) / 0.35 * Math.PI / 2);
-  };
+  const prof = v => plProf(th ? 1 - v : v);
   const N = 48, pts = [];
-  for (let i = 0; i <= N; i++) { const v = vend * i / N; pts.push([x0 + dir * v * L, Math.max(0.3, prof(v)) * Wd / 2]); }
+  for (let i = 0; i <= N; i++) { const v = vend * i / N; pts.push([x0 + dir * v * L, Math.max(0.3, prof(v) * Wd / 2)]); }
+  const outline = m => {
+    ctx.beginPath();
+    pts.forEach(([px, hw], i) => { if (i) ctx.lineTo(px, y - hw * m); else ctx.moveTo(px, y - hw * m); });
+    for (let i = N; i >= 0; i--) ctx.lineTo(pts[i][0], y + pts[i][1] * m);
+    ctx.closePath();
+  };
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.beginPath();
-  pts.forEach(([px, hw], i) => { if (i) ctx.lineTo(px, y - hw); else ctx.moveTo(px, y - hw); });
-  for (let i = N; i >= 0; i--) ctx.lineTo(pts[i][0], y + pts[i][1]);
-  ctx.closePath();
-  ctx.fillStyle = o.col || '#b07d55'; ctx.fill(); ctx.strokeStyle = '#5d3a24'; ctx.lineWidth = 2; ctx.stroke();
+  outline(1);
+  ctx.fillStyle = o.col || '#c48b5c'; ctx.fill();
+  /* ortası biraz açık ton */
+  ctx.save(); outline(1); ctx.clip(); outline(0.5); ctx.fillStyle = 'rgba(255,236,214,.4)'; ctx.fill(); ctx.restore();
+  outline(1); ctx.strokeStyle = '#7a5233'; ctx.lineWidth = 1.8; ctx.stroke();
   /* kesik uç: açık renk yara şeridi */
   if (!both && k < 0.98) { const pe = pts[N]; line(ctx, pe[0], y - pe[1] + 1.5, pe[0], y + pe[1] - 1.5, '#f3c1a6', 4); }
   /* göz lekeleri */
@@ -882,21 +884,21 @@ function planaria(ctx, x0, y, dir, L, Wd, o = {}) {
     const ex = x0 + dir * v * L;
     [-1, 1].forEach(sd => { dot(ctx, ex, y + sd * Wd * 0.19, Math.max(1.6, Wd * 0.045), '#241a12'); dot(ctx, ex - dir, y + sd * Wd * 0.19 - 1, Math.max(0.7, Wd * 0.018), '#fff'); });
   };
-  if (!th) eye(0.09); else if (k > 0.82) eye(vend - 0.09);
+  if (!th) eye(0.1); else if (k > 0.82) eye(vend - 0.1);
   /* ip merdiven sinir sistemi: ganglionlar + iki sinir ipi + çapraz bağlar */
   if (o.nerve) {
-    const a = th ? 0.05 : 0.14, b = th ? vend - 0.15 : vend - 0.05;
+    const a = th ? 0.05 : 0.2, b = th ? vend - 0.2 : vend - 0.06, lp = Math.max(1.3, Wd * 0.02);
     [-1, 1].forEach(sd => {
-      ctx.beginPath(); ctx.moveTo(x0 + dir * a * L, y + sd * Wd * 0.14); ctx.lineTo(x0 + dir * b * L, y + sd * Wd * 0.14); ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0 + dir * a * L, y + sd * Wd * 0.09); ctx.lineTo(x0 + dir * b * L, y + sd * Wd * 0.09); ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = lp + 0.4; ctx.stroke();
       if (!th || k > 0.82) {
-        const hx = x0 + dir * (th ? vend - 0.12 : 0.12) * L;
-        ctx.beginPath(); ctx.ellipse(hx, y + sd * Wd * 0.19, Math.max(3, Wd * 0.065), Math.max(2.4, Wd * 0.075), 0, 0, TAU); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = '#e67700'; ctx.lineWidth = 1.2; ctx.stroke();
+        const hx = x0 + dir * (th ? vend - 0.15 : 0.15) * L;
+        ctx.beginPath(); ctx.ellipse(hx, y + sd * Wd * 0.165, Math.max(2.6, Wd * 0.055), Math.max(2.2, Wd * 0.07), 0, 0, TAU); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = '#e67700'; ctx.lineWidth = 1.2; ctx.stroke();
       }
     });
-    const n = Math.max(3, Math.floor((b - a) / 0.09));
+    const n = Math.max(3, Math.round((b - a) / 0.12));
     for (let i = 0; i <= n; i++) {
       const v = a + (b - a) * i / n, hot = o.pulse != null && Math.abs(o.pulse - i / n) < 0.1;
-      line(ctx, x0 + dir * v * L, y - Wd * 0.14, x0 + dir * v * L, y + Wd * 0.14, hot ? '#fff' : '#ffe066', hot ? 3 : 1.7);
+      line(ctx, x0 + dir * v * L, y - Wd * 0.09, x0 + dir * v * L, y + Wd * 0.09, hot ? '#fff' : '#ffe066', hot ? 2.4 : lp);
     }
   }
   ctx.restore();
@@ -1117,11 +1119,12 @@ function insectNerve(ctx, x, y, s, o = {}) {
 /* ---- tırtıl (yandan, baş sağda): x,y zemin; o.grow, o.t, o.shed (0-1: eski deri atılır), o.run ---- */
 function caterpillar(ctx, x, y, s, o = {}) {
   const g = clamp(o.grow == null ? 1 : o.grow, 0, 1), t = o.t || 0, n = 7, step = 15 * s * g, L = step * (n - 1), x0 = x - L / 2 + 8 * s, sh = o.shed || 0;
+  /* baş (turuncu, büyük halka) sağ uçta: i === n - 1; en son çizilir ki boyunun üstünde kalsın */
   const body = (k, ghost, dx) => {
-    for (let i = n - 1; i >= 0; i--) {
-      const bx = x0 + i * step * k + dx, r = (i ? 11 : 12.5) * s * k, by = y - r + Math.abs(Math.sin(t * 3 + i * 1.1)) * (i ? 2.4 : 0.8) * s * (o.run || 0);
-      ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fillStyle = ghost ? '#e9ecef' : (i ? '#94d82d' : '#f4b46a'); ctx.fill(); ctx.strokeStyle = ghost ? '#adb5bd' : (i ? '#5c940d' : '#b0632a'); ctx.lineWidth = 2; ctx.stroke();
-      if (!ghost && i) { ctx.beginPath(); ctx.arc(bx, by, r * 0.6, Math.PI * 0.95, Math.PI * 1.75); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke(); }
+    for (let i = 0; i < n; i++) {
+      const hd = i === n - 1, bx = x0 + i * step * k + dx, r = (hd ? 12.5 : 11) * s * k, by = y - r + Math.abs(Math.sin(t * 3 + i * 1.1)) * (hd ? 0.8 : 2.4) * s * (o.run || 0);
+      ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fillStyle = ghost ? '#e9ecef' : hd ? '#f4b46a' : '#94d82d'; ctx.fill(); ctx.strokeStyle = ghost ? '#adb5bd' : hd ? '#b0632a' : '#5c940d'; ctx.lineWidth = 2; ctx.stroke();
+      if (!ghost && !hd) { ctx.beginPath(); ctx.arc(bx, by, r * 0.6, Math.PI * 0.95, Math.PI * 1.75); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke(); }
     }
     if (!ghost) {
       const hx = x0 + (n - 1) * step * k + dx, hr = 12.5 * s * k;
@@ -1267,11 +1270,11 @@ scene('sc-hero', st => {
     if (e < 0.04) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.translate(-x, -y);
     if (i === 0) sponge(ctx, x, y, k);
-    else if (i === 1) hydra(ctx, x, y, k, { h: 100, t });
-    else if (i === 2) planaria(ctx, x - 25 * k, y - 26 * k, 1, 50 * k, 18 * k, { nerve: true });
+    else if (i === 1) hydra(ctx, x, y, k * 0.82, { h: 100, t });
+    else if (i === 2) planaria(ctx, x - 29 * k, y - 26 * k, 1, 58 * k, 22 * k, { nerve: true });
     else if (i === 3) snail(ctx, x, y, k, { t });
     else if (i === 4) insectTop(ctx, x, y - 44 * k - Math.sin(t * 2) * 3 * k, k * 0.62, { t, flap: (t * 0.45) % 1 });
-    else starfish(ctx, x, y - 26 * k, k * 0.55, { t });
+    else starfish(ctx, x, y - 27 * k, k * 0.68, { t });
     ctx.restore();
   };
   st.draw = g => {
@@ -1286,11 +1289,11 @@ scene('sc-hero', st => {
       for (let i = 0; i < 6; i++) {
         const x = 170 + i * 62, y = 268 - i * 15, e = ease(back(clamp(v - i, 0, 1)));
         box(ctx, x - 30, y, 60, 314 - y, { bg: mix('#f3f7fc', '#c5daf0', i / 5), r: 8 });
-        put(ctx, i, x, y - 2, 0.56, t, e);
+        put(ctx, i, x, y - 2, 0.68, t, e);
         label(ctx, String(i + 1), x, 306, { size: 11, w: 900, color: i > 2 ? '#4a6788' : '#fff', align: 'center', base: 'middle' });
       }
       pillFit(ctx, 'basit', 112, 238, 62, { size: 11.5, bg: '#e9f0f8', border: '#8aa5c4', color: '#3b5b80' });
-      pillFit(ctx, 'karmaşık', 480, 146, 96, { size: 11.5, bg: ACC, border: INK, color: '#fff' });
+      pillFit(ctx, 'karmaşık', 480, 128, 96, { size: 11.5, bg: ACC, border: INK, color: '#fff' });
       pillFit(ctx, tg ? `aşama ${tg} / 6` : 'hazır', 742, 30, 400, { bg: ACC, size: 13 });
       for (let i = 0; i < 6; i++) {
         const y = 76 + i * 32, on = v >= i + 0.9;
@@ -1303,7 +1306,7 @@ scene('sc-hero', st => {
       pillFit(ctx, 'kemik ve kıkırdak yok', 96, 20, 178, Object.assign({ size: 10 }, WP));
       pillFit(ctx, 'sırtta sinir şeridi yok', 96, 42, 178, Object.assign({ size: 10 }, WP));
       const cur = tg ? tg - 1 : -1;
-      if (cur >= 0) put(ctx, cur, 96, 190, 0.85, t, clamp(v - cur, 0, 1));
+      if (cur >= 0) put(ctx, cur, 96, 190, 1.0, t, clamp(v - cur, 0, 1));
       line(ctx, 12, 232, 182, 232, '#c5daf0', 3);
       for (let i = 0; i < 6; i++) put(ctx, i, 22 + i * 31, 232, 0.34, t, ease(back(clamp(v - i, 0, 1))));
       pillFit(ctx, tg ? `${tg} / 6` : 'hazır', 266, 22, 128, { bg: ACC, size: 12.5 });
@@ -1368,7 +1371,7 @@ scene('sc-sunger', st => {
     const X = sm ? 6 : 8, W = sm ? 287 : 605, HT = sm ? 378 : 374, SY = sm ? 334 : 338, k = G.k, w = 70 * k, h = 112 * k;
     sea(ctx, X, 6, W, HT, t);
     sand(ctx, X, SY, W, 6 + HT - SY);
-    weed(ctx, sm ? 36 : 52, SY + 4, sm ? 34 : 46, t, 0); weed(ctx, sm ? 272 : 588, SY + 4, sm ? 40 : 52, t, 2); if (!sm) weed(ctx, 90, SY + 4, 36, t, 4);
+    weed(ctx, sm ? 272 : 588, SY + 4, sm ? 40 : 52, t, 2);
     rock(ctx, G.sx, SY + 10, sm ? 130 : 210, sm ? 22 : 30);
     rock(ctx, sm ? 232 : 500, SY + 6, sm ? 70 : 110, 16);
     if (mod === 'kes') {
@@ -1408,13 +1411,13 @@ scene('sc-sunger', st => {
       });
       /* etiketler */
       const pp = porePt(sg, G.sx, G.sy, 4);
-      line(ctx, pp[0] - 3, pp[1], sm ? 50 : 124, sm ? 226 : 196, COL.muted, 1.4); dot(ctx, pp[0], pp[1], 2.6, COL.muted);
-      label(ctx, 'por', sm ? 46 : 120, sm ? 228 : 198, { size: sm ? 12 : 13.5, w: 900, color: INK, align: 'right', base: 'middle' });
-      label(ctx, sm ? 'su + besin' : 'su + besin parçaları', sm ? 16 : 22, sm ? 232 : 212, { size: sm ? 10.5 : 12, w: 800, color: '#1971c2' });
+      line(ctx, pp[0] - 3, pp[1], sm ? 50 : 120, sm ? 226 : 186, COL.muted, 1.4); dot(ctx, pp[0], pp[1], 2.6, COL.muted);
+      label(ctx, 'por', sm ? 46 : 116, sm ? 228 : 188, { size: sm ? 12 : 13.5, w: 900, color: INK, align: 'right', base: 'middle' });
+      label(ctx, sm ? 'su + besin' : 'su + besin parçaları', sm ? 14 : 16, sm ? 316 : 226, { size: sm ? 10.5 : 12, w: 800, color: '#1971c2' });
       arrow(ctx, sm ? 30 : 40, sm ? 300 : 310, sm ? 62 : 96, sm ? 300 : 310, '#1971c2', 2.2);
       label(ctx, 'artıklar', G.sx, G.sy - h - (sm ? 74 : 104), { size: sm ? 11 : 12.5, w: 800, color: '#8a5a2b', align: 'center' });
-      if (!pumps) label(ctx, 'tıkla!', sm ? 176 : 330, sm ? 176 : 150, { size: sm ? 13 : 16, w: 900, color: ACC, align: 'center', base: 'middle', alpha: 0.6 + 0.4 * Math.sin(t * 3) });
-      if (pumps && pulse > 0.5) label(ctx, 'süzüyor…', sm ? 176 : 330, sm ? 176 : 150, { size: sm ? 12 : 14, w: 900, color: ACC, align: 'center', base: 'middle', alpha: pulse });
+      if (!pumps) label(ctx, 'tıkla!', sm ? 48 : 330, sm ? 178 : 150, { size: sm ? 13 : 16, w: 900, color: ACC, align: 'center', base: 'middle', alpha: 0.6 + 0.4 * Math.sin(t * 3) });
+      if (pumps && pulse > 0.5) label(ctx, 'süzüyor…', sm ? 48 : 330, sm ? 178 : 150, { size: sm ? 12 : 14, w: 900, color: ACC, align: 'center', base: 'middle', alpha: pulse });
     }
     /* sağ panel */
     if (!sm) {
@@ -1583,8 +1586,7 @@ scene('sc-solenter', st => {
       pillFit(ctx, sm ? 'büyüteç: sindirim boşluğu' : 'büyüteç: sindirim boşluğu', lx, ly - r - (sm ? 14 : 18), sm ? 132 : 250, { bg: ACC, size: sm ? 9.5 : 12 });
       lens(ctx, lx, ly, r, { prey: step >= 3 ? (step === 3 ? ease(clamp((a - 0.25) / 0.6, 0, 1)) : 1) : 0, enz: step === 3 ? ease(clamp((a - 0.6) / 0.4, 0, 1)) : step > 3 ? 1 : 0,
         dig: step === 3 ? ease(clamp((a - 0.7) / 0.3, 0, 1)) : step > 3 ? 1 : 0, abs: step === 4 ? a : step > 4 ? 1 : 0, out: step === 5 });
-      if (!sm && step >= 3) label(ctx, step === 3 ? 'hücre dışı: enzimler boşluğa salgılanır' : step === 4 ? 'hücre içi: hücreler besini alır' : 'artık: aynı açıklıktan', lx, ly + r + 18, { size: 12, w: 800, color: ACC_DK, align: 'center' });
-      if (!sm && step === 4) label(ctx, 'sarı: besin alan hücreler', lx + 84, ly + 58, { size: 11, w: 800, color: '#e67700', align: 'center' });
+      if (!sm && step >= 3) label(ctx, step === 3 ? 'hücre dışı: enzimler boşluğa salgılanır' : step === 4 ? 'hücre içi: sarı hücreler besini aldı' : 'artık: aynı açıklıktan', lx, ly + r + 18, { size: 12, w: 800, color: ACC_DK, align: 'center' });
       if (sm) stepDots(ctx, TLAB, step - 1, 388, 34, 265);
       else stepStrip(ctx, TRACK, step - 1, 400, 14, 607);
     } else if (mod === 'sinir') {
@@ -1599,8 +1601,9 @@ scene('sc-solenter', st => {
         arrow(ctx, x1, y, x1 + Math.sign(x2 - x1) * 16, y, k === 'o2' ? '#1971c2' : '#d6336c', 1.6);
         for (let j = 0; j < 3; j++) { const q = (t * 0.1 + j / 3 + i * 0.17) % 1; mol(ctx, lerp(x1 + 20 * Math.sign(x2 - x1), x2, q), y + Math.sin(t * 2 + j * 2 + i) * 4, k, sm ? 0.75 : 0.9); }
       });
-      label(ctx, 'O₂', (L0 + L1) / 2, sm ? 196 : 196, { size: sm ? 12 : 13.5, w: 900, color: '#1971c2', align: 'center' });
-      label(ctx, 'CO₂ · NH₃ (amonlak)', (R0 + R1) / 2, sm ? 196 : 196, { size: sm ? 11 : 13, w: 900, color: '#d6336c', align: 'center' });
+      /* etiketler: masaüstünde tentakillerin üstünde, mobilde yolların altında */
+      label(ctx, 'O₂', (L0 + L1) / 2, sm ? 314 : 112, { size: sm ? 12 : 13.5, w: 900, color: '#1971c2', align: 'center' });
+      label(ctx, 'CO₂ · NH₃ (amonlak)', (R0 + R1) / 2, sm ? 314 : 112, { size: sm ? 11 : 13, w: 900, color: '#d6336c', align: 'center' });
       if (!sm) {
         box(ctx, 392, 40, 215, 300, { bg: '#fff', r: 16 });
         pillFit(ctx, 'DIFFÜZ SİNİR SİSTEMİ', 499, 68, 196, { bg: ACC, size: 12.5 });
@@ -1610,10 +1613,10 @@ scene('sc-solenter', st => {
         wrapText(ctx, 'Solunum ve boşaltım sistemi yoktur: oksijen vücut örtüsünden difüzyonla alınır; karbondioksit ve amonyak yine deriden atılır.', 402, y, 196, 18, { size: 12.5, w: 700, color: INK });
         pillFit(ctx, 'sinir ağı: her düğüm bir sinir hücresi', 230, 400, 380, { bg: '#fff', border: INK, color: INK, size: 11.5 });
       } else {
-        box(ctx, 6, 6, 287, 92, { bg: '#fff', r: 14 });
+        box(ctx, 6, 6, 287, 118, { bg: '#fff', r: 14 });
         pillFit(ctx, 'DIFFÜZ SİNİR SİSTEMİ', 149, 24, 200, { bg: ACC, size: 10.5 });
         wrapText(ctx, 'İlk sinir sistemi sölenterlerde: uyarı bir noktadan alınınca bütün vücut birlikte tepki verir.', 16, 46, 267, 15, { size: 10.5, w: 800, color: INK });
-        wrapText(ctx, 'Solunum ve boşaltım sistemi yok: gaz değişimi ve amonyak deriden, difüzyonla.', 16, 92, 267, 15, { size: 10.5, w: 800, color: INK });
+        wrapText(ctx, 'Solunum ve boşaltım sistemi yok: gaz değişimi ve amonyak deriden, difüzyonla.', 16, 84, 267, 15, { size: 10.5, w: 800, color: INK });
       }
     } else {
       /* çoğalma: polip tomurcuklanır, medüz gamet oluşturur */
@@ -1640,9 +1643,9 @@ scene('sc-solenter', st => {
       }
       pillFit(ctx, 'POLİP · sabit · tomurcuklanır', sm ? 92 : 168, sm ? 22 : 26, sm ? 160 : 230, { bg: COL.ok, size: sm ? 9.5 : 11.5 });
       pillFit(ctx, 'MEDÜZ · serbest · gamet', sm ? 232 : 468, sm ? 22 : 26, sm ? 112 : 200, { bg: '#d6336c', size: sm ? 9 : 11.5 });
-      pillFit(ctx, sm ? 'hidra: tomurcuklanır' : 'hidra · mercan: eşeysiz üreme', sm ? 76 : 168, FY0, sm ? 136 : 230, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
-      pillFit(ctx, sm ? 'denizanası: gamet' : 'denizanası: eşeyli üreme', sm ? 222 : 468, FY0, sm ? 136 : 230, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
-      pillFit(ctx, sm ? 'biyoluminesans: ışık saçarak avını çeker' : 'biyoluminesans: ışık saçarak avını çeker', sm ? 150 : 470, sm ? 416 : 26, sm ? 272 : 214, { bg: '#5f3dc4', size: sm ? 9 : 11 });
+      pillFit(ctx, sm ? 'hidra: tomurcuklanır' : 'hidra · mercan: eşeysiz üreme', sm ? 76 : 112, FY0, sm ? 136 : 196, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
+      pillFit(ctx, sm ? 'denizanası: gamet' : 'denizanası: eşeyli üreme', sm ? 222 : 298, FY0, sm ? 136 : 164, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
+      pillFit(ctx, sm ? 'biyoluminesans: ışık saçarak avını çeker' : 'biyoluminesans: ışıkla avını çeker', sm ? 150 : 500, sm ? 416 : FY0, sm ? 272 : 214, { bg: '#5f3dc4', size: sm ? 9 : 11 });
     }
     ctx.restore();
   };
@@ -1730,13 +1733,14 @@ scene('sc-solucan', st => {
           if (cut === 1) {
             const mx = p.x0 + p.L / 2;
             ctx.setLineDash([6, 6]); line(ctx, mx, y - p.Wd * 0.9, mx, y + p.Wd * 0.9 + 6, ACC, 2); ctx.setLineDash([]);
-            scissors(ctx, mx + (sm ? 10 : 14), y - p.Wd * 0.9 - (sm ? 14 : 18), sm ? 1.2 : 1.5);
+            scissors(ctx, mx + (sm ? 10 : 14), y - p.Wd * 0.9 - (sm ? 14 : 6), sm ? 1.2 : 1.5);
           }
         }
         if (!sm) {
           if (cut < 2) {
-            line(ctx, p.x0 + 0.12 * p.L + 6, y - p.Wd * 0.19, 250, 152, COL.muted, 1.4); pillFit(ctx, 'ganglionlar: sinir düğümleri', 300, 144, 200, Object.assign({ size: 11.5 }, LP));
-            line(ctx, 400, y - p.Wd * 0.14, 434, 152, COL.muted, 1.4); pillFit(ctx, 'sinir ipliği', 480, 144, 120, Object.assign({ size: 11.5 }, LP));
+            const py = cut === 1 ? 128 : 144;
+            line(ctx, p.x0 + 0.12 * p.L + 6, y - p.Wd * 0.19, 250, py + 8, COL.muted, 1.4); pillFit(ctx, 'ganglionlar: sinir düğümleri', 300, py, 200, Object.assign({ size: 11.5 }, LP));
+            line(ctx, 400, y - p.Wd * 0.14, 434, py + 8, COL.muted, 1.4); pillFit(ctx, 'sinir ipliği', 480, py, 120, Object.assign({ size: 11.5 }, LP));
             line(ctx, 330, y + p.Wd * 0.14, 322, 288, COL.muted, 1.4); pillFit(ctx, 'çapraz bağlar: merdiven gibi', 322, 300, 230, Object.assign({ size: 11.5 }, LP));
           } else {
             pillFit(ctx, cut < 3 ? 'yeni kuyruk büyüyor' : 'yeni kuyruk büyüdü', lerp(p.x0, p.xf, 1) + 110 + 40, y - p.Wd * 0.9 - 16, 170, Object.assign({ size: 11.5 }, LP));
@@ -1746,8 +1750,7 @@ scene('sc-solucan', st => {
           }
         } else {
           if (cut < 2) {
-            line(ctx, p.x0 + 0.12 * p.L + 6, y - p.Wd * 0.19, 92, 160, COL.muted, 1.4); pillFit(ctx, 'ganglion: sinir düğümü', 78, 150, 140, Object.assign({ size: 9.5 }, LP));
-            pillFit(ctx, 'ip merdiven sinir sistemi', 214, 150, 150, { bg: ACC, size: 9.5 });
+            line(ctx, p.x0 + 0.12 * p.L + 6, y - p.Wd * 0.19, 92, 160, COL.muted, 1.4); pillFit(ctx, 'ganglion: sinir düğümü', cut === 1 ? 76 : 84, 150, 150, Object.assign({ size: 9.5 }, LP));
             line(ctx, 150, y + p.Wd * 0.14, 150, 284, COL.muted, 1.4); pillFit(ctx, 'çapraz bağlar: merdiven gibi', 150, 296, 200, Object.assign({ size: 9.5 }, LP));
           } else {
             pillFit(ctx, cut < 3 ? 'yeni kuyruk büyüyor' : 'yeni kuyruk büyüdü', 70, 150, 126, Object.assign({ size: 9.5 }, LP));
@@ -1776,8 +1779,8 @@ scene('sc-solucan', st => {
     }
     /* başlık, üyeler, ilk */
     label(ctx, NAME[mod], X + 10, sm ? 24 : 27, { size: sm ? 10.5 : 13, w: 900, color: INK });
-    label(ctx, MEM[mod], X + 10, sm ? 39 : 46, { size: sm ? 9.5 : 12, w: 800, color: COL.muted });
-    pillFit(ctx, sm ? '★ ilk doku-organ' : '★ ilk doku-organ farklılaşması', sm ? 222 : 492, 24, sm ? 128 : 232, { bg: '#fff3bf', border: INK, color: INK, size: sm ? 9 : 11.5 });
+    label(ctx, MEM[mod], X + 10, sm ? 40 : 46, { size: sm ? 9.5 : 12, w: 800, color: COL.muted });
+    pillFit(ctx, sm ? '★ ilk doku-organ' : '★ ilk doku-organ farklılaşması', sm ? 222 : 492, sm ? 17 : 24, sm ? 128 : 232, { bg: '#fff3bf', border: INK, color: INK, size: sm ? 9 : 11.5 });
     pillFit(ctx, KEY[mod], sm ? 150 : 458, sm ? 64 : 54, sm ? 268 : 296, { bg: ACC, size: sm ? 10 : 12 });
     const FY = sm ? [394, 416] : [398];
     pillFit(ctx, FT[mod][0][sm ? 1 : 0], sm ? 75 : 118, FY[0], sm ? 136 : 204, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
@@ -1790,28 +1793,33 @@ scene('sc-solucan', st => {
 /* ---- 4: yumuşakçalar ---- */
 scene('sc-yumusakca', st => {
   const IT = [
-    { n: 'midye', m: 0, cy: 14, d: 'midye', ok: 'Doğru: midye yumuşakçadır. Kabuğu olsa da dış görünüşe bakılarak sınıflandırma yapılmaz.', no: 'midyenin kabuğu var ama o bir yumuşakçadır; “kabuklu” denmez.' },
-    { n: 'karides', m: 1, cy: 14, d: 'karides', ok: 'Doğru: karides yumuşakça değildir; eklem bacaklıların kabuklu grubundandır.', no: 'karides bir yumuşakça değildir; eklem bacaklıdır (kabuklular).' },
-    { n: 'salyangoz', m: 0, cy: 0, d: 'salyangoz', ok: 'Doğru: salyangoz kabuklu bir yumuşakçadır.', no: 'salyangoz bir yumuşakçadır.' },
-    { n: 'hamsi', m: 1, cy: 10, d: 'hamsi', ok: 'Doğru: hamsi yumuşakça değildir; omurgalı bir balıktır.', no: 'hamsi bir yumuşakça değildir; omurgalı bir balıktır.' },
-    { n: 'ahtapot', m: 0, cy: 34, d: 'ahtapot', ok: 'Doğru: ahtapot kabuğu bulunmayan bir yumuşakçadır.', no: 'ahtapot bir yumuşakçadır.' },
-    { n: 'deniz yıldızı', m: 1, cy: 42, d: 'yıldız', ok: 'Doğru: deniz yıldızı yumuşakça değildir; derisi dikenlidir.', no: 'deniz yıldızı bir yumuşakça değildir; derisi dikenlidir.' },
-    { n: 'mürekkep balığı', m: 0, cy: 10, d: 'mürekkep', ok: 'Doğru: adında “balık” geçse de mürekkep balığı balık değildir; bir yumuşakçadır.', no: 'mürekkep balığı balık değil, bir yumuşakçadır.' },
+    { n: 'midye', m: 0, d: 'midye', ok: 'Doğru: midye yumuşakçadır. Kabuğu olsa da dış görünüşe bakılarak sınıflandırma yapılmaz.', no: 'midyenin kabuğu var ama o bir yumuşakçadır; “kabuklu” denmez.' },
+    { n: 'karides', m: 1, d: 'karides', ok: 'Doğru: karides yumuşakça değildir; eklem bacaklıların kabuklu grubundandır.', no: 'karides bir yumuşakça değildir; eklem bacaklıdır (kabuklular).' },
+    { n: 'salyangoz', m: 0, d: 'salyangoz', ok: 'Doğru: salyangoz kabuklu bir yumuşakçadır.', no: 'salyangoz bir yumuşakçadır.' },
+    { n: 'hamsi', m: 1, d: 'hamsi', ok: 'Doğru: hamsi yumuşakça değildir; omurgalı bir balıktır.', no: 'hamsi bir yumuşakça değildir; omurgalı bir balıktır.' },
+    { n: 'ahtapot', m: 0, d: 'ahtapot', ok: 'Doğru: ahtapot kabuğu bulunmayan bir yumuşakçadır.', no: 'ahtapot bir yumuşakçadır.' },
+    { n: 'deniz yıldızı', m: 1, d: 'yıldız', ok: 'Doğru: deniz yıldızı yumuşakça değildir; derisi dikenlidir.', no: 'deniz yıldızı bir yumuşakça değildir; derisi dikenlidir.' },
+    { n: 'mürekkep balığı', m: 0, d: 'mürekkep', ok: 'Doğru: adında “balık” geçse de mürekkep balığı balık değildir; bir yumuşakçadır.', no: 'mürekkep balığı balık değil, bir yumuşakçadır.' },
   ];
   const N2 = { 'deniz yıldızı': ['deniz', 'yıldızı'], 'mürekkep balığı': ['mürekkep', 'balığı'] };
-  const drawIt = (ctx, d, x, y, s, t) => {
-    if (d === 'midye') mussel(ctx, x, y - 14 * s, s);
-    else if (d === 'karides') shrimp(ctx, x, y - 14 * s, s);
+  const raw = (ctx, d, x, y, s, t) => {
+    if (d === 'midye') mussel(ctx, x, y, s);
+    else if (d === 'karides') shrimp(ctx, x, y, s);
     else if (d === 'salyangoz') snail(ctx, x, y, s, { t });
-    else if (d === 'hamsi') fish(ctx, x, y - 10 * s, s);
-    else if (d === 'ahtapot') octopus(ctx, x, y - 34 * s, s, { t });
-    else if (d === 'yıldız') starfish(ctx, x, y - 42 * s, s, { t });
-    else squid(ctx, x, y - 10 * s, s, { t });
+    else if (d === 'hamsi') fish(ctx, x, y, s);
+    else if (d === 'ahtapot') octopus(ctx, x, y, s, { t });
+    else if (d === 'yıldız') starfish(ctx, x, y, s, { t });
+    else squid(ctx, x, y, s, { t });
   };
-  /* iki satırlık ad */
-  const namePill = (ctx, nm, x, y, mw, size, o) => {
-    const two = N2[nm];
-    if (two) { two.forEach((s, i) => pillFit(ctx, s, x, y + i * (size + 6), mw, Object.assign({ size: size - 0.5 }, o))); }
+  /* ortadaki hayvan: x taban noktası, OFF çizimin merkezini yukarı kaydırır */
+  const OFF = { midye: 14, karides: 14, salyangoz: 0, hamsi: 10, ahtapot: 34, yıldız: 42, mürekkep: 14 };
+  const drawIt = (ctx, d, x, y, s, t) => raw(ctx, d, x, y - OFF[d] * s, s, t);
+  /* kutu içindeki minik simge: [ölçek, merkez kayması] — hepsi aynı yükseklikte görünür */
+  const BIN = { midye: [0.5, 0], karides: [0.5, 2], salyangoz: [0.46, 10], hamsi: [0.5, 0], ahtapot: [0.42, -2], yıldız: [0.29, 0], mürekkep: [0.5, 0] };
+  /* ad etiketi: uzun adlar iki satır (o.one: tek satır), o.dy: ikinci satırın ek kayması */
+  const namePill = (ctx, nm, x, y, mw, size, o = {}) => {
+    const two = o.one ? null : N2[nm];
+    if (two) two.forEach((s, i) => pillFit(ctx, s, x, y + i * (size + 12.5), mw, Object.assign({ size: size - 1 }, o)));
     else pillFit(ctx, nm, x, y, mw, Object.assign({ size }, o));
   };
   let mod = 'uyeler', pick = -1, geo = [], act = 0, bits = [], bacc = 0;
@@ -1820,8 +1828,8 @@ scene('sc-yumusakca', st => {
     if (!st.g) sim(st);
     const sm = st.g.w < 440;
     return sm
-      ? { sm, bins: [[6, 34, 138, 196], [155, 34, 138, 196]], mid: i => (i < 4 ? [43 + i * 71, 292, 0.95] : [78.5 + (i - 4) * 71.5, 356, 0.95]), slot: (b, j) => [(b ? 155 : 6) + 24, 94 + j * 34, 0.5], reset: [266, 16] }
-      : { sm, bins: [[14, 34, 292, 190], [315, 34, 292, 190]], mid: i => [62 + i * 83, 342, 1.25], slot: (b, j) => [(b ? 315 : 14) + (j % 2 ? 214 : 78), j < 2 ? 118 : 192, 0.75], reset: [566, 16] };
+      ? { sm, bins: [[6, 34, 138, 172], [155, 34, 138, 172]], mid: i => (i < 4 ? [43 + i * 71, 256, 0.95] : [78.5 + (i - 4) * 71.5, 350, 0.9]), slot: (b, j) => [(b ? 155 : 6) + 26, 90 + j * 30, 1], reset: [266, 16] }
+      : { sm, bins: [[14, 34, 292, 190], [315, 34, 292, 190]], mid: i => [62 + i * 83, 342, 1.25], slot: (b, j) => [(b ? 315 : 14) + 34, 84 + j * 33, 1.25], reset: [566, 16] };
   };
   const home = (G, i) => G.mid(i);
   function reset(G) { pick = -1; P.forEach((p, i) => { const h = home(G, i); p.pl = 0; p.tx = h[0]; p.ty = h[1]; p.ts = h[2]; }); }
@@ -1858,7 +1866,7 @@ scene('sc-yumusakca', st => {
     const B = begin(st, g, 430, 420), { ctx } = B, sm = B.small, t = st.t, G = geoF();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     geo = [];
-    const X = sm ? 6 : 8, W = sm ? 287 : 605, HT = sm ? 382 : 374, FY = sm ? [394, 416] : [400];
+    const X = sm ? 6 : 8, W = sm ? 287 : 605, HT = sm ? 382 : 374, FY = sm ? [394, 416] : [400], LP = { bg: '#fff', border: INK, color: INK };
     if (mod === 'uyeler') {
       sea(ctx, X, 6, W, HT, t, { rays: false, dust: 8 });
       if (!P[0].x) reset(G), P.forEach(p => { p.x = p.tx; p.y = p.ty; p.s = p.ts; });
@@ -1873,26 +1881,27 @@ scene('sc-yumusakca', st => {
       P.forEach((p, i) => {
         const it = IT[i];
         if (p.pl) {
-          drawIt(ctx, it.d, p.x, p.y, p.s, t);
-          if (sm) label(ctx, it.n, p.x + 26, p.y - 10, { size: 9.5, w: 800, color: INK, base: 'middle' });
-          else namePill(ctx, it.n, p.x, p.y + 13, 128, 9.5, { bg: '#fff', color: INK });
+          const b = BIN[it.d], m = p.s;
+          raw(ctx, it.d, p.x, p.y + b[1] * m, b[0] * m, t);
+          if (sm) label(ctx, it.n, p.x + 26, p.y, { size: 9.5, w: 800, color: INK, base: 'middle' });
+          else pillFit(ctx, it.n, p.x + 76, p.y, 104, Object.assign({ size: 9.5 }, LP));
         } else {
-          const on = pick === i;
+          const on = pick === i, s = sm && it.d === 'yıldız' ? p.s * 0.82 : p.s;
           if (on) { ctx.strokeStyle = HOT; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(p.x, p.y - 30 * p.s, 32 * p.s, 38 * p.s, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
-          drawIt(ctx, it.d, p.x, p.y, p.s, t);
-          if (sm) namePill(ctx, it.n, p.x, p.y + 12, 70, 9, { bg: on ? HOT : '#fff', color: on ? '#fff' : INK, border: INK });
-          else namePill(ctx, it.n, p.x, p.y + 18, 80, 10, { bg: on ? HOT : '#fff', color: on ? '#fff' : INK, border: INK });
-          geo.push({ k: 'it', i, 0: p.x - 36, 1: p.y - 66, 2: 72, 3: 96 });
+          drawIt(ctx, it.d, p.x, p.y, s, t);
+          if (sm) namePill(ctx, it.n, p.x, N2[it.n] ? p.y + 4 : p.y + 13, 68, N2[it.n] ? 8 : 9, { bg: on ? HOT : '#fff', color: on ? '#fff' : INK, border: INK });
+          else namePill(ctx, it.n, p.x, N2[it.n] ? p.y + 8 : p.y + 16, 80, 10, { bg: on ? HOT : '#fff', color: on ? '#fff' : INK, border: INK });
+          geo.push({ k: 'it', i, 0: p.x - 36, 1: p.y - (sm ? 62 : 66), 2: 72, 3: sm ? 86 : 96 });
         }
       });
       label(ctx, 'bir canlı seç → ait olduğu kutuya tıkla', sm ? 150 : 20, 22, { size: sm ? 10 : 12, w: 800, color: COL.muted, align: sm ? 'center' : 'left' });
       pillFit(ctx, 'Baştan', G.reset[0], 16, sm ? 60 : 90, { bg: '#ffe066', color: INK, border: INK, size: sm ? 9 : 10.5 });
       geo.push({ k: 'reset', 0: G.reset[0] - 45, 1: 4, 2: 90, 3: 24 });
-      pillFit(ctx, 'adına ya da kabuğuna bakarak sınıflandırma yapılmaz', sm ? 150 : 190, FY[0], sm ? 280 : 320, { bg: '#fff', border: INK, color: INK, size: sm ? 9.5 : 11.5 });
-      if (!sm) pillFit(ctx, 'mürekkep balığı balık değildir', 496, FY[0], 214, { bg: '#fff', border: INK, color: INK, size: 11.5 });
+      pillFit(ctx, 'adına ya da kabuğuna bakarak sınıflandırma yapılmaz', sm ? 150 : 190, sm ? 400 : FY[0], sm ? 280 : 320, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+      if (!sm) pillFit(ctx, 'mürekkep balığı balık değildir', 496, FY[0], 214, Object.assign({ size: 11.5 }, LP));
     } else {
       sea(ctx, X, 6, W, HT, t);
-      const rad = act > 0 ? 0.5 + 0.5 * Math.sin(t * 14) : 0, sx = sm ? 112 : 250, sy = sm ? 318 : 294, ss = sm ? 2.0 : 3.0, LP = { bg: '#fff', border: INK, color: INK };
+      const rad = act > 0 ? 0.5 + 0.5 * Math.sin(t * 14) : 0, sx = sm ? 98 : 250, sy = sm ? 318 : 294, ss = sm ? 2.0 : 3.0, LP2 = Object.assign({ size: sm ? 9.5 : 11.5 }, LP);
       /* kaya ve üzerindeki besin tabakası */
       rr(ctx, X + 12, sy - 4, sm ? 190 : 420, 34, 12); ctx.fillStyle = '#c9b79c'; ctx.fill(); ctx.strokeStyle = '#8a7355'; ctx.lineWidth = 2; ctx.stroke();
       rr(ctx, X + 14, sy - 9, sm ? 186 : 416, 9, 4); ctx.fillStyle = '#69db7c'; ctx.fill();
@@ -1914,14 +1923,14 @@ scene('sc-yumusakca', st => {
         line(ctx, 566, 84, 580, 68, COL.muted, 1.4); label(ctx, 'vücut duvarı', 606, 62, { size: 10.5, w: 800, color: '#b0632a', align: 'right' });
       } else {
         pillFit(ctx, 'kabuk: kalsiyum karbonat', 94, 190, 176, Object.assign({ size: 9.5 }, LP));
-        pillFit(ctx, 'radula: çıkıntılı dil', 210, 256, 156, Object.assign({ size: 9.5 }, LP)); line(ctx, 252, 266, 262, 278, COL.muted, 1.4);
+        pillFit(ctx, 'radula: çıkıntılı dil', 236, 302, 110, Object.assign({ size: 8.5 }, LP));
         coel(232, 92, 31);
         wrapText(ctx, 'gerçek vücut boşluğu: İLK DEFA yumuşakçalarda', 178, 140, 112, 14, { size: 9.5, w: 800, color: INK, align: 'center' });
-        pillFit(ctx, 'kayadaki besini kazır', 74, 254, 128, { bg: COL.ok, size: 9.5 });
+        pillFit(ctx, 'kayadaki besini kazır', 112, 366, 160, { bg: COL.ok, size: 9.5 });
       }
-      pillFit(ctx, 'suda yaşayanlarda solungaç solunumu', sm ? 75 : 136, FY[0], sm ? 136 : 214, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-      pillFit(ctx, sm ? 'bazılarında kalsiyum kabuk' : 'bazılarında kalsiyum karbonat kabuk', sm ? 224 : 344, FY[0], sm ? 136 : 196, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-      pillFit(ctx, 'midye · salyangoz · ahtapot · mürekkep balığı', sm ? 150 : 534, sm ? FY[1] : FY[0], sm ? 268 : 168, Object.assign({ size: sm ? 9.5 : 10.5 }, LP));
+      pillFit(ctx, sm ? 'suda yaşayanlarda solungaç' : 'suda yaşayanlarda solungaç solunumu', sm ? 77 : 121, FY[0], sm ? 142 : 214, LP2);
+      pillFit(ctx, 'bazılarında kalsiyum kabuk', sm ? 221 : 320, FY[0], sm ? 142 : 180, LP2);
+      pillFit(ctx, sm ? 'midye · salyangoz · ahtapot · mürekkep balığı' : 'mürekkep balığı da yumuşakça', sm ? 150 : 511, sm ? FY[1] : FY[0], sm ? 268 : 196, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
     }
     ctx.restore();
   };
@@ -1968,14 +1977,14 @@ scene('sc-bacak', st => {
       if (hit === 'wing') { fly = 0.001; hl = null; setFb(st, TXT.wing, 'good'); return; }
       hl = hit; setFb(st, TXT[hit], hit === 'karin' ? 'good' : '');
     } else if (mod === 'gelisim') {
-      ph = (ph + 1) % 5; pa = 0; if (ph === 1) stg = 0;
+      ph = (ph + 1) % 5; pa = 0; if (ph === 2) stg = 0;
       setFb(st, ph ? STG[ph - 1] : 'Baştan: kelebek bir yumurta olarak başlar.', ph === 4 ? 'good' : '');
     } else { wave = 1; beat = 1; setFb(st, 'Oksijen küçük deliklerden girip trake borularıyla doğrudan hücrelere ulaşır: hemoglobin gerekmez. Hızlı oksijen + çizgili kas = hızlı hareket.', 'good'); }
   });
   st.update = dt => {
     if (fly > 0) { fly += dt / 2.4; if (fly >= 1) fly = 0; }
     pa = Math.min(1, pa + dt * 1.5);
-    if (mod === 'gelisim' && ph === 1) stg = Math.min(3.4, stg + dt);
+    if (mod === 'gelisim' && ph === 2) stg = Math.min(3.4, stg + dt);
     wave = Math.max(0, wave - dt / 2.6);
     beat = Math.max(0, beat - dt * 1.4);
     bph = (bph + dt * 0.5) % 1;
@@ -1988,7 +1997,7 @@ scene('sc-bacak', st => {
     if (!sm) {
       label(ctx, 'EKLEM BACAKLILAR', 20, 26, { size: 13, w: 900, color: INK });
       label(ctx, 'kabuklular · araknitler · çok ayaklar · böcekler', 170, 26, { size: 12, w: 800, color: COL.muted });
-      pillFit(ctx, 'bu sahnede: BÖCEKLER', 522, 22, 170, { bg: ACC, size: 11.5 });
+      pillFit(ctx, 'bu sahnede: BÖCEKLER', 522, 46, 170, { bg: ACC, size: 11.5 });
     } else {
       label(ctx, 'EKLEM BACAKLILAR: kabuklular · araknitler', 14, 18, { size: 10, w: 800, color: INK });
       label(ctx, 'çok ayaklar · böcekler → burada: BÖCEKLER', 14, 33, { size: 10, w: 800, color: ACC_DK });
@@ -2012,12 +2021,12 @@ scene('sc-bacak', st => {
         });
         box(ctx, 400, 66, 207, 292, { bg: '#fff', r: 16 });
         [['baş', '1 çift anten', 'bas'], ['göğüs', '3 çift bacak · 2 çift kanat', 'gogus'], ['karın', 'sinir düğümleri (ganglionlar) da burada', 'karin']].forEach(([a, b, k], i) => {
-          const y = 98 + i * 84, on = hl === k;
+          const y = 92 + i * 76, on = hl === k;
           box(ctx, 412, y, 183, 66, { bg: on ? '#fff0e0' : '#f8fafc', col: on ? HOT : '#dee2e6', lw: on ? 2.5 : 1.5, r: 12 });
           pillFit(ctx, a, 444, y + 18, 52, { bg: on ? HOT : ACC, size: 11 });
           wrapText(ctx, b, 478, y + 14, 112, 15, { size: 11.5, w: 800, color: INK });
         });
-        pillFit(ctx, 'kanat ve uçma: ilk kez böceklerde', 503, 336, 190, { bg: '#fff', border: INK, color: ACC_DK, size: 11 });
+        pillFit(ctx, 'kanat ve uçma: ilk kez böceklerde', 503, 332, 190, { bg: '#fff', border: INK, color: ACC_DK, size: 11 });
       } else {
         [['baş', 'bas', 62, iy - 22 * s - 14], ['göğüs', 'gogus', 44, iy], ['karın', 'karin', 252, iy + 40 * s]].forEach(([nm, k, px, py]) => {
           const on = hl === k;
@@ -2036,7 +2045,7 @@ scene('sc-bacak', st => {
       /* dal */
       ctx.beginPath(); ctx.moveTo(sm ? 16 : 30, sm ? 216 : 274); ctx.quadraticCurveTo(sm ? 150 : 300, sm ? 208 : 262, sm ? 283 : 592, sm ? 202 : 268);
       ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = '#a9743f'; ctx.lineWidth = 5.5; ctx.stroke();
-      const grow = ph === 1 ? 0.6 + 0.4 * ease(clamp(stg / 1.2, 0, 1)) : ph > 1 ? 1 : 0, shed = ph === 1 ? clamp((stg - 1.4) / 1.6, 0, 1) : 0;
+      const grow = ph === 2 ? 0.6 + 0.4 * ease(clamp(stg / 1.2, 0, 1)) : ph > 2 ? 1 : 0, shed = ph === 2 ? clamp((stg - 1.4) / 1.6, 0, 1) : 0;
       if (sm) {
         line(ctx, 62, 216, 54, 268, INK, 6); line(ctx, 62, 216, 54, 268, '#a9743f', 3.4);
         eggLeaf(ctx, 224, 182, 0.95, { grow: ph >= 1 ? e : 0 });
@@ -2047,12 +2056,13 @@ scene('sc-bacak', st => {
         eggLeaf(ctx, 84, 252, 1.0, { grow: ph >= 1 ? e : 0 });
         caterpillar(ctx, 262, 270, 1.5, { t, grow, run: 1, shed });
         pupa(ctx, 408, 326, 1.5, { grow: ph === 3 ? e : ph > 3 ? 1 : 0 });
-        butterfly(ctx, 534, 176, 1.5, { grow: ph === 4 ? e : 0, flap: (t * 1.1) % 1 });
-        if (ph === 1 && stg > 1.4 && stg < 3.3) pillFit(ctx, 'eski dış iskelet (deri) atılıyor', 262, 196, 236, Object.assign({ size: 11.5 }, LP));
+        butterfly(ctx, 520, 160, 1.9, { grow: ph === 4 ? e : 0, flap: (t * 1.1) % 1 });
+        if (ph === 2 && stg > 1.4 && stg < 3.3) pillFit(ctx, 'eski dış iskelet (deri) atılıyor', 262, 208, 236, Object.assign({ size: 11.5 }, LP));
       }
-      pillFit(ctx, 'eşeyli üreme: iç döllenme, dış gelişme', sm ? 150 : 170, sm ? 50 : 54, sm ? 270 : 262, { bg: ACC, size: sm ? 9.5 : 11.5 });
-      pillFit(ctx, 'dış iskelet: kitin', sm ? 150 : 406, sm ? 72 : 54, sm ? 116 : 150, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-      if (sm) stepDots(ctx, TLAB, ph - 1, 384, 34, 265);
+      pillFit(ctx, sm ? 'eşeyli üreme: iç döllenme, dış gelişme' : 'eşeyli üreme', sm ? 150 : 86, sm ? 50 : 54, sm ? 270 : 130, { bg: ACC, size: sm ? 9.5 : 11.5 });
+      if (!sm) pillFit(ctx, 'iç döllenme, dış gelişme', 232, 54, 170, Object.assign({ size: 11.5 }, LP));
+      pillFit(ctx, 'dış iskelet: kitin', sm ? 150 : 396, sm ? 72 : 54, sm ? 116 : 140, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+      if (sm) stepDots(ctx, TLAB, ph - 1, 374, 34, 265);
       else stepStrip(ctx, TRACK, ph - 1, 400, 14, 607);
     } else {
       const { bx0, bx1, by0, by1, br, hy, ty, ey, hr } = q;
@@ -2092,13 +2102,13 @@ scene('sc-bacak', st => {
       label(ctx, 'O₂', bx0 + (sm ? 12 : 10), by1 + 26, { size: sm ? 11.5 : 13, w: 900, color: '#1971c2', align: 'center', base: 'middle' });
       label(ctx, 'küçük deliklerden girer', bx0 + (sm ? 24 : 24), by1 + 26, { size: sm ? 9.5 : 11, w: 800, color: INK, base: 'middle' });
       if (!sm) {
-        pillFit(ctx, 'TRAKE SOLUNUMU', 528, 44, 170, { bg: ACC, size: 12 });
-        let y = 80;
+        pillFit(ctx, 'TRAKE SOLUNUMU', 528, 74, 170, { bg: ACC, size: 12 });
+        let y = 108;
         y = wrapText(ctx, 'Oksijen vücuttaki küçük deliklerden girer, borularla (trake) doğrudan hücrelere ulaşır. Hemoglobin görev almaz: gecikme yok.', 452, y, 152, 17, { size: 12, w: 700, color: INK }) + 10;
-        wrapText(ctx, 'Çizgili kasları da olduğundan böcekler çok hızlı hareket eder.', 452, y, 152, 17, { size: 12, w: 700, color: INK });
-        box(ctx, 442, 240, 173, 112, { bg: '#fff', r: 12 });
-        LEG.forEach((lg, i) => leg(464, 262 + i * 20, [lg], 0));
-        label(ctx, 'vücut boşluğu: hemolenf', 96, 222, { size: 11, w: 800, color: '#8a6d00' });
+        y = wrapText(ctx, 'Çizgili kasları da olduğundan böcekler çok hızlı hareket eder.', 452, y, 152, 17, { size: 12, w: 700, color: INK });
+        const cy = Math.min(y + 4, 264);
+        box(ctx, 442, cy, 173, 380 - cy, { bg: '#fff', r: 12 });
+        LEG.forEach((lg, i) => leg(464, cy + 22 + i * 20, [lg], 0));
         pillFit(ctx, 'açık dolaşım: hemolenf', 120, FY[0], 196, Object.assign({ size: 11.5 }, LP));
         pillFit(ctx, 'boşaltım: ürik asit', 292, FY[0], 150, Object.assign({ size: 11.5 }, LP));
         pillFit(ctx, 'çizgili kas → hızlı hareket', 484, FY[0], 226, Object.assign({ size: 11.5 }, LP));
@@ -2106,7 +2116,7 @@ scene('sc-bacak', st => {
         box(ctx, 6, 6, 287, 150, { bg: '#fff', r: 14 });
         pillFit(ctx, 'TRAKE SOLUNUMU', 149, 26, 200, { bg: ACC, size: 10.5 });
         wrapText(ctx, 'Oksijen küçük deliklerden girer, borularla (trake) doğrudan hücrelere ulaşır: hemoglobin yok, gecikme yok.', 16, 48, 267, 15, { size: 10.5, w: 800, color: INK });
-        label(ctx, 'Çizgili kasları olduğundan böcekler çok hızlı hareket eder.', 16, 96, { size: 10.5, w: 800, color: INK });
+        label(ctx, 'Çizgili kasları sayesinde hızlı hareket eder.', 16, 96, { size: 10.5, w: 800, color: INK });
         leg(22, 116, LEG.slice(0, 3), 86); leg(22, 136, LEG.slice(3), 96);
         pillFit(ctx, 'açık dolaşım: hemolenf', 76, FY[0], 136, Object.assign({ size: 9.5 }, LP));
         pillFit(ctx, 'boşaltım: ürik asit', 224, FY[0], 136, Object.assign({ size: 9.5 }, LP));
@@ -2133,7 +2143,7 @@ scene('sc-dikenli', st => {
     if (Math.hypot(p.x - q.sx, p.y - q.sy) < R * 1.15) {
       if (ph === 3) { ph = 0; ct = 0; say('Baştan: tek deniz yıldızı. Deniz yıldızına tıkla: bir kol kopsun.'); }
       else if (ph === 0) { ph = 1; ct = 0; say('Bir kol, merkezdeki gövdeden bir parçayla birlikte koptu.'); }
-    } else if (Math.hypot(p.x - q.ux, p.y - (q.uy - 10)) < 46 * q.us) say('Deniz kestanesi de bir derisi dikenlidir; tamamı suda yaşar.');
+    } else if (Math.hypot(p.x - q.ux, p.y - (q.uy - 24 * q.us)) < 46 * q.us) say('Deniz kestanesi de bir derisi dikenlidir; tamamı suda yaşar.');
     else if (p.x > q.cx - 8 && p.x < q.cx + 96 * q.cs + 8 && p.y > q.cy - 34 && p.y < q.cy + 30) say('Deniz hıyarı da bir derisi dikenlidir; tamamı suda yaşar.');
     else say(ph ? 'Deniz yıldızı eksik kolunu yeniden büyütüyor…' : 'Deniz yıldızına tıkla: bir kol kopsun, ne olacağını gör.');
   });
@@ -2166,7 +2176,7 @@ scene('sc-dikenli', st => {
     sea(ctx, X, 6, W, HT, t);
     sand(ctx, X, SY, W, 6 + HT - SY);
     weed(ctx, sm ? 266 : 590, SY + 4, sm ? 30 : 44, t, 1); if (sm) weed(ctx, 18, SY + 4, 30, t, 3); else { weed(ctx, 26, SY + 4, 44, t, 3); weed(ctx, 150, SY + 4, 34, t, 5); }
-    urchin(ctx, q.ux, q.uy - 10 * q.us, q.us, { t });
+    urchin(ctx, q.ux, q.uy - 24 * q.us, q.us, { t });
     cucumber(ctx, q.cx, q.cy, q.cs, { t });
     const R = 40 * q.s, e1 = ph >= 2 ? 1 : ph === 1 ? ease(clamp(ct / 0.7, 0, 1)) : 0, rg = ph === 3 ? 1 : ph === 2 ? ease(clamp(ct / 2.2, 0, 1)) : 0;
     const gMain = ph < 1 ? 1 : ph === 1 ? 1 - ease(clamp(ct / 0.45, 0, 1)) : rg;
@@ -2193,23 +2203,24 @@ scene('sc-dikenli', st => {
         pillFit(ctx, ph < 3 ? 'yeni kollar büyüyor: yeni BİREY' : 'ÜREME: kopan koldan yeni birey', 470, 292, 220, { bg: ph < 3 ? '#fff' : '#d6336c', border: INK, color: ph < 3 ? INK : '#fff', size: 11 });
         pillFit(ctx, ph < 3 ? 'eksik kol büyüyor: YENİLENME' : 'YENİLENME: eksik kol geri büyüdü', 262, 362, 250, { bg: ph < 3 ? '#fff' : COL.ok, border: INK, color: ph < 3 ? INK : '#fff', size: 11 });
       }
-      label(ctx, 'deniz kestanesi', q.ux, q.uy + 20, { size: 11, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, 'deniz kestanesi', q.ux, q.uy + 30, { size: 11, w: 800, color: COL.muted, align: 'center' });
       label(ctx, 'deniz hıyarı', q.cx + 48, q.cy - 24, { size: 11, w: 800, color: COL.muted, align: 'center' });
       label(ctx, 'deniz yıldızı', q.sx, q.sy + R + 16, { size: 11, w: 800, color: COL.muted, align: 'center' });
     } else {
-      label(ctx, 'DERİSİ DİKENLİLER', 14, 20, { size: 10.5, w: 900, color: INK });
-      label(ctx, 'deniz yıldızı · deniz hıyarı · deniz kestanesi', 14, 35, { size: 9.5, w: 800, color: COL.muted });
+      label(ctx, 'DERİSİ DİKENLİLER', 14, 24, { size: 10.5, w: 900, color: INK });
+      label(ctx, 'deniz yıldızı · deniz hıyarı · deniz kestanesi', 14, 40, { size: 9.5, w: 800, color: COL.muted });
+      pillFit(ctx, '★ tamamı suda yaşar', 232, 17, 120, { bg: '#fff3bf', border: INK, color: INK, size: 9 });
       if (!ph) label(ctx, 'tıkla!', q.sx, q.sy - R - 20, { size: 14, w: 900, color: ACC, align: 'center', base: 'middle', alpha: 0.6 + 0.4 * Math.sin(t * 3) });
       if (ph >= 2) {
         pillFit(ctx, ph < 3 ? 'yeni kollar büyüyor: yeni BİREY' : 'ÜREME: kopan koldan yeni birey', 150, 56, 272, { bg: ph < 3 ? '#fff' : '#d6336c', border: INK, color: ph < 3 ? INK : '#fff', size: 9.5 });
-        pillFit(ctx, ph < 3 ? 'eksik kol büyüyor: YENİLENME' : 'YENİLENME: eksik kol geri büyüdü', 150, 320, 272, { bg: ph < 3 ? '#fff' : COL.ok, border: INK, color: ph < 3 ? INK : '#fff', size: 9.5 });
+        pillFit(ctx, ph < 3 ? 'eksik kol büyüyor: YENİLENME' : 'YENİLENME: eksik kol geri büyüdü', 150, 310, 272, { bg: ph < 3 ? '#fff' : COL.ok, border: INK, color: ph < 3 ? INK : '#fff', size: 9.5 });
       }
     }
     /* özellikler */
-    pillFit(ctx, 'tamamı suda yaşar', sm ? 56 : 84, FY[0], sm ? 96 : 128, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-    pillFit(ctx, sm ? 'tüp ayak: hareket · beslenme · solunum' : 'tüp ayaklar: hareket · beslenme · solunum', sm ? 184 : 262, FY[0], sm ? 156 : 216, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-    pillFit(ctx, 'solungaçlarla da solunum', sm ? 75 : 436, sm ? FY[1] : FY[0], sm ? 130 : 118, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
-    pillFit(ctx, 'rejenerasyon yüksek', sm ? 218 : 556, sm ? FY[1] : FY[0], sm ? 140 : 108, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+    pillFit(ctx, sm ? 'tüp ayak: hareket · beslenme · solunum' : 'tüp ayaklar: hareket · beslenme · solunum', sm ? 150 : 262, FY[0], sm ? 224 : 216, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+    pillFit(ctx, sm ? 'solungaç solunumu' : 'solungaçlarla da solunum', sm ? 68 : 436, sm ? FY[1] : FY[0], sm ? 120 : 118, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+    pillFit(ctx, 'rejenerasyon yüksek', sm ? 214 : 556, sm ? FY[1] : FY[0], sm ? 150 : 108, Object.assign({ size: sm ? 9.5 : 11.5 }, LP));
+    if (!sm) pillFit(ctx, 'tamamı suda yaşar', 84, FY[0], 128, Object.assign({ size: 11.5 }, LP));
     ctx.restore();
   };
 });
