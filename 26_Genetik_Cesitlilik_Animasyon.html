@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d6409f">
+<title>Genetik Çeşitlilik — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fdf5fb; --card:#fff; --accent:#d6409f; --accent-dk:#a61e7e; --tint:#fbd6f0; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#f6b6e6 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(253,245,251,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #f5a3d6; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #f5a3d6;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#f5a3d6; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#fae8f5; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#fae8f5; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#fae8f5; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#fae8f5; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #fbd6f0; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #fbd6f0; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#fbd6f0; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · KALITIM 6 · GENETİK ÇEŞİTLİLİK</span>
+  <h1>GENETİK<em>ÇEŞİTLİLİK</em></h1>
+  <p class="lead">Aynı türün bireyleri neden birbirinden farklı? <b>Varyasyon</b>, <b>mutasyon</b>, <b>modifikasyon</b> ve <b>adaptasyon</b>.</p>
+  <canvas class="sim" aria-label="Anne ve baba uğur böceğinden her tıklamada bir adım gösterilir: gametler birleşir, benekleri anneden ve babadan karışan yeni bir birey oluşur ve popülasyona katılır. Her turda başka bir yavru gelir; kimi turda bir benek mutasyonla eklenir"></canvas>
+  <p class="hint">Tuvale tıkla: anne + baba → gametler → yeni birey → popülasyon</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-varyasyon">
+  <div class="head"><span class="num">1</span><h2>Varyasyon: tür içi çeşitlilik</h2>
+    <p class="sub">Bir popülasyonun bireyleri arasındaki farklar: gen kombinasyonlarının sonucudur.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Uğur böceklerinden oluşan bir popülasyon; her yeni nesilde benek sayısı ve renkler yeniden karışır. Kaynaklar görünümünde varyasyonu oluşturan dört kaynak düğmeyle seçilir ve küçük bir çizimle gösterilir: homolog kromozomların rastgele ayrılması, crossing over, rastgele döllenme ve mutasyon"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="turici" class="on">Tür içi çeşitlilik</button><button data-v="kaynak">Nereden gelir?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Aynı anne, aynı baba: kardeşin ela gözlü ve uzun boylu, sen mavi gözlü ve kısa boylusun. İkiniz de aynı iki kişiden geldiniz. Bu fark nereden çıkıyor?</b>
+        Cevap <b>gen kombinasyonları</b>nda. Anne ve baba her çocuk için başka bir yumurta ve başka bir sperm verir; mayozda kromozomlar da karışır.
+        Bu yüzden aynı ailenin çocukları bile birbirinden farklıdır. Bir türün bireyleri arasındaki bu çeşitliliğe <b>varyasyon</b> denir.
+        Uğur böceklerinin benek desenleri, insanlarda göz rengi ve boy birer varyasyondur ve <b>kalıtsaldır</b>.
+        <b class="bag">Varyasyon, bir popülasyonun bireyleri arasında oluşan farklı gen kombinasyonlarının sonucudur.</b></p></div>
+    <div class="check" data-yes="Doğru. Her çocuk başka bir sperm ve yumurtanın birleşmesinden oluşur; gen kombinasyonları farklıdır." data-no="Temel neden gen kombinasyonlarının farklılığıdır; ortam kalıtsal olmayan farklar yaratır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aynı anne ve babadan doğan iki kardeşin birbirinden farklı olmasının temel nedeni nedir?</p>
+      <div class="opts">
+        <button data-l="A">Büyüdükleri ortamın farklı olması</button>
+        <button data-l="B" data-ok>Gen kombinasyonlarının farklı olması</button>
+        <button data-l="C">DNA’larının tamamen farklı olması</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Varyasyon:</b> tür içi çeşitlilik · <b>Nedeni:</b> farklı gen kombinasyonları · <b>Kaynakları:</b> mayozda homolog kromozomların
+        rastgele ayrılması, crossing over, döllenmenin rastgele olması, mutasyon · <b>Kalıtsal varyasyonlar</b> yavruya geçer (göz rengi, benek deseni) ·
+        <b>Kalıtsal olmayan varyasyonlar</b> geçmez → modifikasyon.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-kalitsal">
+  <div class="head"><span class="num">2</span><h2>Kalıtsal mı, kalıtsal olmayan mı?</h2>
+    <p class="sub">Genlerle taşınan farklar yavruya geçer; çevrenin sonradan yaptığı değişiklik geçmez.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Anne ve çocuk simgeleri arasında bir gen jetonu yol alır. Yavruya geçenler görünümünde göz rengi, saç rengi ve ten rengi seçilir; jeton çocuğa ulaşır. Geçmeyenler görünümünde bronz ten, sporcu kası ve kilo seçilir; jeton yolda durur"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="gecen" class="on">Yavruya geçenler</button><button data-v="gecmeyen">Geçmeyenler</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yaz boyu bronzlaştın; eylülde tenin eski rengine döndü. Kardeşin hiç bronzlaşmadı ama annenin ela gözleriyle doğdu. Ten neden geçmedi de göz rengi geçti?</b>
+        Göz rengi <b>genlerle</b> belirlenir: kalıtsal bir varyasyondur ve yavruya geçer. Bronzluksa güneşin ciltte yaptığı bir değişikliktir;
+        <b>genlerin yapısına dokunmaz</b>. O yüzden yalnız o kişiyi ilgilendirir, çocuklarına geçmez. Kalıtsal olmayan bu değişikliklere
+        <b>modifikasyon</b> denir. Kalıtsal varyasyonlar ise arasından <b>adaptasyon</b>ların çıkmasını sağlar: hayatta kalmayı sağlayan
+        özellikler yavrulara aktarılır.
+        <b class="bag">Kalıtsal varyasyonlar genlerle yavruya geçer; kalıtsal olmayanlar (modifikasyon) geçmez.</b></p></div>
+    <div class="check" data-yes="Doğru. Bronzlaşma modifikasyondur: genler değişmediği için yavruya geçmez." data-no="Bronzluk çevrenin etkisiyle oluştu, genler değişmedi: yavruya geçmez. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir kişi yazın denizde çok bronzlaşır. Bu kişinin çocukları bronz doğar mı?</p>
+      <div class="opts">
+        <button data-l="A">Doğar; ten rengi kalıtsal bir özelliktir</button>
+        <button data-l="B" data-ok>Doğmaz; bronzluk genlerin yapısını değiştirmez</button>
+        <button data-l="C">Yarısı bronz doğar</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Kalıtsal varyasyon:</b> genlerle belirlenir, yavruya geçer (göz rengi, saç rengi, kan grubu, benek deseni) ·
+        <b>Kalıtsal olmayan varyasyon = modifikasyon:</b> çevre sonradan değiştirir, genlerin yapısı aynı kalır, yavruya geçmez (bronzluk, sporcu kası) ·
+        <b>Dikkat:</b> ten rengi kalıtsal, bronzluk kalıtsal değil.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-mutasyon">
+  <div class="head"><span class="num">3</span><h2>Mutasyon: DNA’da değişiklik</h2>
+    <p class="sub">Mutasyon genetik yapının yapısal ya da sayısal değişikliğidir; kalıtsal olması nerede olduğuna bağlıdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Mutajen ajanlar görünümünde X ışını, ultraviyole, virüs ya da ilaç seçilir; etken hücreye çarpar ve büyütülmüş DNA parçasında bir bazı değişir. Hangi hücrede görünümünde mutasyonun vücut hücresinde mi üreme hücresinde mi oluştuğu seçilir; üreme hücresindeyse döllenmeye katılıp katılmadığı sorulur ve mutasyonun yavruya geçip geçmediği gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="mutajen" class="on">Mutajen ajanlar</button><button data-v="hcre">Hangi hücrede?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Diş hekimi röntgen cihazını çalıştırmadan önce odadan çıkıyor; senin üzerine kurşun bir önlük örtülüyor. Görünmez bir ışın neyi değiştiriyor da herkes kaçıyor?</b>
+        X ışını DNA’ya çarpınca bazen bir bazı değiştirir: buna <b>mutasyon</b> denir. Mutasyona yol açan etkenlere <b>mutajen ajan</b> denir:
+        X ışını, ultraviyole ışınlar, bazı virüsler, bazı ilaçlar. Mutasyonun kalıtsal olup olmadığı <b>nerede</b> olduğuna bağlıdır.
+        Vücut hücrelerindeki (deri, karaciğer, böbrek) mutasyon yalnız o kişiyi ilgilendirir. Üreme hücresindeki mutasyon ise ancak o hücre
+        <b>döllenmeye katılırsa</b> yavruya geçer.
+        <b class="bag">Mutasyon üreme hücresindeyse ve o hücre döllenmeye katılırsa kalıtsal olabilir; vücut hücresindeki kalıtsal değildir.</b></p></div>
+    <div class="check" data-yes="Doğru. Üreme hücresindeki mutasyon ancak o hücre döllenmeye katılırsa yavruya geçer." data-no="Üreme hücresindeki mutasyon kesin geçmez: o hücrenin döllenmeye katılması gerekir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir ışınla bir kişinin üreme hücresinde mutasyon oluştu. Bu mutasyonun çocuğa geçmesi için ne gerekir?</p>
+      <div class="opts">
+        <button data-l="A">Mutasyonun vücut hücrelerine de yayılması</button>
+        <button data-l="B" data-ok>Mutasyonlu üreme hücresinin döllenmeye katılması</button>
+        <button data-l="C">Hiçbir şey; üreme hücresindeki her mutasyon kesin geçer</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Mutasyon:</b> genetik yapısındaki yapısal ya da sayısal değişiklik · <b>Mutajen ajanlar:</b> X ışını, ultraviyole, virüs, ilaç ·
+        <b>Vücut hücresi:</b> yalnız o bireyi etkiler, geçmez · <b>Üreme hücresi:</b> döllenmeye katılırsa geçebilir (kesin değil) ·
+        <b>Etkisi:</b> çoğu zararlı ya da ölümcül (letal), bazıları yararlı · <b>Sonucu:</b> yeni aleller.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-etki">
+  <div class="head"><span class="num">4</span><h2>Mutasyon her zaman kötü mü?</h2>
+    <p class="sub">Çoğu zarar verir; ama yararlı olanlar hem alelleri oluşturur hem bizi hayatta tutar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Ölümcül, zararlı ve yararlı mutasyonların kartlarından biri seçilir; etkinin açıklaması altında belirir. Aleller görünümünde her yeni mutasyonla göz rengi geninin bir aleli daha ortaya çıkar ve farklı renkli bir göz eklenir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="etki" class="on">Zarar mı, yarar mı?</button><button data-v="alel">Aleller nasıl oluşur?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Filmlerde mutasyona uğrayan herkes canavara dönüşür. Oysa konuşmamızı sağlayan FOXP2 geni ve çenelerimizin küçülüp kafatasının genişlemesi de mutasyonlarla ortaya çıktı. Mutasyon hep mi düşman?</b>
+        Mutasyonların çoğu gerçekten <b>zarar verici ya da ölümcüldür</b> (letal); kimisi kansere yol açar. Ama kimisi de <b>yararlıdır</b>.
+        FOXP2 genindeki değişiklik konuşmayı, çene kaslarının körelmesiyle kafatasının genişlemesi beynin hacimce büyümesini sağladı.
+        Üstelik her yeni <b>alel</b> bir mutasyonun eseridir: mavi, ela ve yeşil gözler tek bir genin farklı biçimleridir.
+        <b class="bag">Mutasyonların çoğu zararlı ya da ölümcüldür; ama yararlı mutasyonlar da vardır ve alelleri oluşturur.</b></p></div>
+    <div class="check" data-yes="Doğru. Yararlı bir mutasyon sahibine avantaj sağlar; kuşaktan kuşağa geçerek popülasyonda yayılır." data-no="Yararlı mutasyon taşıyan bireyler daha çok hayatta kalır ve ürer; özellik zamanla yayılır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir bireyin üreme hücresinde, onu o ortamda daha başarılı kılan bir mutasyon oluştu ve döllenmeyle yavruya geçti. Uzun vadede ne olur?</p>
+      <div class="opts">
+        <button data-l="A">Popülasyondaki bütün bireyler bu mutasyonu hemen kazanır</button>
+        <button data-l="B" data-ok>Mutasyonlu bireylerin hayatta kalma şansı artar; özellik yavrulara geçer ve yayılır</button>
+        <button data-l="C">Mutasyon her zaman popülasyonu yok eder</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Çoğunlukla:</b> zarar verici ya da ölümcül (letal) · <b>Yararlıları:</b> FOXP2 (konuşma), çene kaslarının körelmesi → kafatasının genişlemesi →
+        beyin hacminin artması · <b>Alel:</b> bir genin mutasyonla oluşan farklı biçimi · Renkli gözler alellerin, aleller mutasyonun sonucudur.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-modifikasyon">
+  <div class="head"><span class="num">5</span><h2>Modifikasyon: genin ifadesi değişir</h2>
+    <p class="sub">Genlerin yapısı değişmez; çevrenin etkisiyle genlerin ifadesi değişir. Kalıtsal değildir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Himalaya tavşanı sırayla değişir: sırtındaki kürk kazınır, üzerine buz konur, soğuyan bölgede siyah tüyler çıkar. Sağda gövde ve uç hücrelerinin DNA parçalarının aynı olduğu gösterilir. Sıcaklık görünümünde aynı tavşan soğuk, ılık ve sıcak ortamda gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="tavsan" class="on">Buz deneyi</button><button data-v="sicaklik">Sıcaklık ne yapar?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bir tavşan düşün: gövdesi bembeyaz, yalnız kulak uçları, burnu ve patileri simsiyah. Tüylerin hepsi aynı genlerle yapılıyor. Bir de sırtındaki tüyleri kazıyıp yerine buz koydular: çıkan yeni tüyler siyah oldu. Nasıl?</b>
+        Himalaya tavşanında tüy rengini belirleyen <b>gen her hücrede aynıdır</b>. Ama gen yalnız <b>soğuk</b> bölgelerde açılır:
+        kulak, burun, pati ve kuyruk soğuk olduğu için orada siyah pigment yapılır. Buz konan yer de soğudu; tüyler siyah çıktı.
+        Genlerin <b>yapısı</b> değişmedi, <b>ifadesi</b> değişti. Bu yüzden kalıtsal değildir: tavşanın yavrusu yine uçları siyah,
+        gövdesi beyaz doğar.
+        <b class="bag">Modifikasyon: genlerin yapısı değişmeden, çevrenin etkisiyle genlerin ifadesinin değişmesi; kalıtsal değildir.</b></p></div>
+    <div class="check" data-yes="Doğru. Buzla soğuyan bölgede gen ifade edilir ve siyah tüy çıkar." data-no="Genler aynıdır ama soğukta ifade değişir: siyah tüy çıkar. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Himalaya tavşanının sırtındaki kürk kazınıp o bölgeye buz konursa yeni çıkan tüyler ne renk olur?</p>
+      <div class="opts">
+        <button data-l="A">Beyaz; çünkü genler beyaz tüy yapar</button>
+        <button data-l="B" data-ok>Siyah; soğukta genin ifadesi değişir</button>
+        <button data-l="C">Tüy çıkmaz; kürk bir daha büyümez</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Modifikasyon:</b> kalıtsal olmayan varyasyon · <b>Nedeni:</b> genlerin yapısı değil, genlerin <b>ifadesindeki</b> değişim ·
+        <b>Himalaya tavşanı:</b> uçlar (kulak, burun, pati, kuyruk) soğuk → siyah; gövde ılık → beyaz · <b>Buz deneyi:</b> kazınan yere buz → siyah tüy ·
+        <b>Örnekler:</b> bronzlaşma, sporcu kası · <b>Yavruya geçmez.</b></p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-adaptasyon">
+  <div class="head"><span class="num">6</span><h2>Adaptasyon: seçilimin sonucu</h2>
+    <p class="sub">Doğa en uyumlu bireyleri hayatta bırakır: kalanların özellikleri yavruya geçer.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Kutup ve ekvator tilkisi kendi ortamlarında yan yana gösterilir; seçili tilkinin kürk, kulak ve burun özellikleri vurgulanır. Seçilimi izle görünümünde kulak boyu çeşitli olan on iki tilki bulunur; soğuk ya da sıcak dönem seçilince uyumsuz tilkiler ölür, hayatta kalanlar ürer ve yeni kuşağın ortalama kulak boyu değişir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="tilki" class="on">Kutup mu, ekvator mu?</button><button data-v="secilim">Seçilimi izle</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kutup tilkisinin kulakları minicik, ekvator tilkisininkiler kocaman. İkisi de tilki. Kutuptaki tilki kulaklarını isteyerek küçültmedi. O hâlde nasıl oldu?</b>
+        Tilki popülasyonunda her zaman çeşitli tilkiler doğar: iri kulaklılar da, küçük kulaklılar da (varyasyon). Kutupta <b>iri kulaklılar</b>
+        çok ısı kaybedip ölür; küçük kulaklılar hayatta kalır ve ürer. Soğukta ısı kaybını azaltan küçük kulak ve burun, karda görünmeyen
+        beyaz kürk böyle yaygınlaştı. Buna <b>doğal seçilim</b>, sonucuna <b>adaptasyon</b> denir. Adaptasyonlar kalıtsaldır: yavruya geçer.
+        Doğa geçmişe bakar: o şartlar yeniden gelirse aynı özellikler yine hayatta kalmayı sağlar. Seçilim sürerse <b>yeni türler</b> oluşur.
+        <b class="bag">Adaptasyon doğal seçilimin sonucudur; kalıtsaldır ve yavruya geçer.</b></p></div>
+    <div class="check" data-yes="Doğru. Birey değişmez; uyumlu bireyler hayatta kalır ve özellik yavrulara geçer: popülasyon değişir." data-no="Tilki kendini değiştirmez; küçük kulak geni taşıyanlar hayatta kalır ve ürer. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Soğuk bir buzul çağı başlarsa küçük kulaklı tilkiler iri kulaklıları geçer. Uzun vadede ne olur?</p>
+      <div class="opts">
+        <button data-l="A">Bütün tilkiler soğuğa göre kendilerini değiştirir</button>
+        <button data-l="B" data-ok>Uyumlu tilkiler hayatta kalır; özellik yavrulara geçer, zamanla popülasyon değişir</button>
+        <button data-l="C">Bir şey değişmez; adaptasyon kalıtsal değildir</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Adaptasyon:</b> doğal seçilimin <b>sonucu</b>, <b>kalıtsaldır</b> · <b>Doğa</b> en uyumlu bireyleri hayatta bırakır ·
+        <b>Kutup tilkisi:</b> beyaz kürk (karda görünmez), kısa kulak ve burun (yüzey alanı az → ısı kaybı az) ·
+        <b>Ekvator tilkisi:</b> uzun kulak ve burun (yüzey fazla → ısı kaybı çok → serinleme) · <b>Seçilimle</b> yeni türler oluşur ·
+        <b>Dikkat:</b> birey değişmez, popülasyon değişir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Varyasyon, mutasyon, modifikasyon ve adaptasyon: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Dört kavram</h3>
+      <table>
+        <tr><th>Kavram ve örnek</th><th>Genlerin yapısı</th><th>Kalıtsal mı</th></tr>
+        <tr><td><b>Varyasyon</b><small>Kardeşlerin birbirinden farklı olması</small></td><td>Değişmez; gen kombinasyonları farklıdır</td><td>Kalıtsal olanlar geçer</td></tr>
+        <tr><td><b>Mutasyon</b><small>X ışınıyla DNA’da bir bazın değişmesi</small></td><td><b>Değişir</b> (yapısal ya da sayısal)</td><td>Üreme hücresindeyse ve döllenme olursa geçebilir</td></tr>
+        <tr><td><b>Modifikasyon</b><small>Himalaya tavşanı, bronzlaşma</small></td><td>Değişmez; genlerin <b>ifadesi</b> değişir</td><td>Geçmez</td></tr>
+        <tr><td><b>Adaptasyon</b><small>Kutup tilkisinin küçük kulakları</small></td><td>Değişmez; seçilimle yayılan kalıtsal özellik</td><td><b>Geçer</b></td></tr>
+      </table>
+      <p>Varyasyon = tür içi çeşitlilik; kalıtsal varyasyonlardan adaptasyonlar seçilir.</p></div>
+    <div class="tbl"><h3>Varyasyonu artıran kaynaklar</h3>
+      <table>
+        <tr><th>Kaynak</th><th>Ne zaman</th><th>Ne sağlar</th></tr>
+        <tr><td>Homolog kromozomların rastgele ayrılması</td><td>Mayoz I</td><td>Her gamete başka bir kromozom takımı düşer</td></tr>
+        <tr><td>Crossing over</td><td>Profaz I</td><td>Kardeş olmayan kromatitlerde parça değişimi: yeni kombinasyonlar</td></tr>
+        <tr><td>Döllenmenin rastgele olması</td><td>Üreme</td><td>Hangi spermin hangi yumurtayla birleşeceği şanstır</td></tr>
+        <tr><td>Mutasyon</td><td>Her zaman</td><td>Yeni alel</td></tr>
+      </table>
+      <p>İlk üçü eşeyli üremenin parçasıdır; mutasyon tek başına da yeni çeşitlilik oluşturur.</p></div>
+    <div class="tbl"><h3>Mutasyon nerede, ne yapıyor?</h3>
+      <table>
+        <tr><th>Durum</th><th>Sonuç</th></tr>
+        <tr><td>Vücut hücresinde (deri, karaciğer, böbrek)</td><td>Yalnız o bireyi etkiler; yavruya geçmez</td></tr>
+        <tr><td>Üreme hücresinde, döllenmeye katılmadı</td><td>Yavruya geçmez</td></tr>
+        <tr><td>Üreme hücresinde, döllenmeye katıldı</td><td>Yavruya geçebilir (kalıtsal)</td></tr>
+        <tr><td>Etkisi</td><td>Çoğu zararlı ya da ölümcül (letal); bazıları yararlı</td></tr>
+        <tr><td>Yararlı örnekler</td><td>FOXP2 (konuşma), çene kaslarının körelmesi → beyin hacminin artması</td></tr>
+        <tr><td>Sonucu</td><td>Yeni aleller → varyasyon</td></tr>
+      </table>
+      <p>Mutajen ajanlar: X ışını, ultraviyole ışın, virüs, ilaç.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Genetik Çeşitlilik · TYT Biyoloji · Dr. Biyoloji Genetik Çeşitlilik videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Genetik Çeşitlilik — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#d6409f', ACC_DK = '#a61e7e';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: genetik çeşitlilik — uğur böceği, DNA, hücre, kromozom, gamet, mutajen simgesi, kişi, tavşan, tilki
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#fae8f5';
+/* uğur böceği kanat renkleri */
+const BUG1 = '#e03131', BUG2 = '#f76707', BUG3 = '#c92a2a';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* benek adayları: birim koordinat (u, v ∈ −1..1); 0–11 dizinleri sahnelerde gen gibi kullanılır */
+const SPOTS = [[-0.5, -0.35], [0.5, -0.35], [-0.55, 0.05], [0.55, 0.05], [-0.42, 0.48], [0.42, 0.48], [-0.15, -0.55], [0.15, -0.55], [-0.2, 0.15], [0.2, 0.15], [-0.22, 0.62], [0.22, 0.62]];
+/* uğur böceği (baş yukarıda): r gövde yarıçapı. o.col kanat rengi, o.spots [[u, v], …], o.hot vurgulanan beneğin dizini,
+   o.rot dönüş, o.alpha */
+function bug(ctx, x, y, r, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  const lw = Math.max(1.2, r * 0.1);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = lw;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const v = -0.3 + i * 0.3, d = i - 1;
+    ctx.moveTo(-r * 0.8, v * r); ctx.lineTo(-r * 1.18, (v + d * 0.16) * r); ctx.moveTo(r * 0.8, v * r); ctx.lineTo(r * 1.18, (v + d * 0.16) * r);
+  }
+  ctx.moveTo(-r * 0.28, -r * 0.78); ctx.lineTo(-r * 0.56, -r * 1.18); ctx.moveTo(r * 0.28, -r * 0.78); ctx.lineTo(r * 0.56, -r * 1.18);
+  ctx.stroke();
+  dot(ctx, -r * 0.56, -r * 1.18, lw * 0.8, INK); dot(ctx, r * 0.56, -r * 1.18, lw * 0.8, INK);
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.9, 0, 0, TAU); ctx.fillStyle = o.col || BUG1; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -r * 0.74, r * 0.4, Math.PI, 0); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+  dot(ctx, -r * 0.18, -r * 0.86, Math.max(0.8, r * 0.07), '#fff'); dot(ctx, r * 0.18, -r * 0.86, Math.max(0.8, r * 0.07), '#fff');
+  ctx.beginPath(); ctx.moveTo(0, -r * 0.36); ctx.lineTo(0, r * 0.88); ctx.lineWidth = Math.max(1, r * 0.07); ctx.stroke();
+  (o.spots || []).forEach((p, i) => {
+    const hot = o.hot === i, sr = r * (hot ? 0.2 : 0.16);
+    dot(ctx, p[0] * r, p[1] * r, sr, hot ? ACC : INK);
+    if (hot) { ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, r * 0.07); ctx.beginPath(); ctx.arc(p[0] * r, p[1] * r, sr, 0, TAU); ctx.stroke(); }
+  });
+  ctx.restore();
+}
+/* DNA parçası: iki omurga ve arada baz çiftleri. seq üst dizgi (A T G C); o.mut değişen bazın dizini, o.to yeni hâl,
+   o.k vurgu gücü (0..1), o.letters harfler çizilsin mi, o.h yarı yükseklik */
+const PAIR = { A: 'T', T: 'A', G: 'C', C: 'G' };
+function dna(ctx, x, y, w, seq, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  const n = seq.length, st = w / n, hh = o.h || 9, m = o.mut >= 0, k = m ? (o.k == null ? 1 : o.k) : 0;
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round';
+  if (m) box(ctx, x + st * o.mut + 2, y - hh - 4, st - 4, hh * 2 + 8, { bg: mix('#fff', '#ffe3e3', k), col: mix('#dee2e6', COL.bad, k), lw: 1.4, r: 4 });
+  for (let i = 0; i < n; i++) {
+    const px = x + st * (i + 0.5), ch = i === o.mut && o.to ? o.to : seq[i];
+    line(ctx, px, y - hh, px, y + hh, i === o.mut ? mix('#adb5bd', COL.bad, k) : '#adb5bd', i === o.mut ? 1.6 + 1.6 * k : 1.6);
+    if (o.letters) {
+      const c = i === o.mut ? mix(INK, COL.bad, k) : INK;
+      label(ctx, ch, px, y - hh * 0.5, { size: o.ls || 9, w: 900, color: c, align: 'center', base: 'middle' });
+      label(ctx, PAIR[ch], px, y + hh * 0.5, { size: o.ls || 9, w: 900, color: c, align: 'center', base: 'middle' });
+    }
+  }
+  line(ctx, x, y - hh - 2, x + w, y - hh - 2, '#7048e8', o.lw || 2.4); line(ctx, x, y + hh + 2, x + w, y + hh + 2, '#5f3dc4', o.lw || 2.4);
+  ctx.restore();
+}
+/* hücre: zar, sitoplazma, çekirdek. o.bg sitoplazma, o.core çekirdek, o.alpha */
+function cell(ctx, x, y, r, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a;
+  dot(ctx, x, y, r, o.bg || '#fff4e6'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  if (r > 16) { dot(ctx, x, y, r * 0.5, o.core || '#ffe8cc'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r * 0.5, 0, TAU); ctx.stroke(); }
+  ctx.restore();
+}
+/* kromozom: dikey çubuk; segs [[uzunluk oranı, renk], …] yukarıdan aşağıya; o.w kalınlık, o.cent sentromer (0..1), o.alpha */
+function chromo(ctx, x, y, len, segs, o = {}) {
+  const w = o.w || 7, a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  let yy = -len / 2;
+  segs.forEach(s => { const h = len * s[0]; line(ctx, 0, yy + 0.5, 0, yy + h - 0.5, s[1], w); yy += h; });
+  rr(ctx, -w / 2, -len / 2, w, len, w / 2); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  if (o.cent != null) dot(ctx, 0, len * (o.cent - 0.5), w * 0.62, '#fff');
+  ctx.restore();
+}
+/* sperm: baş sağda, kuyruk solda; rot dönüş, wag kuyruk savrulması */
+function sperm(ctx, x, y, s, col, rot = 0, wag = 0, alpha = 1) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(-12, -3 + wag * 3, -19, 1 + wag * 2); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 6, 4.3, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+}
+/* yumurta: zar + çekirdek */
+function egg(ctx, x, y, r, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a;
+  dot(ctx, x, y, r, o.bg || '#fff0f6'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  dot(ctx, x, y, r * 0.42, '#ffd6f0'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, TAU); ctx.stroke();
+  dot(ctx, x + r * 0.62, y - r * 0.62, r * 0.2, '#fff0f6'); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(x + r * 0.62, y - r * 0.62, r * 0.2, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+/* mutajen simgesi: x = X ışını cihazı (ışınlar aşağı), uv = morötesi güneş, virus, ilac. s ölçek */
+const MC = { x: '#7048e8', uv: '#f08c00', virus: '#2f9e44', ilac: '#e8590c' };
+function mutagen(ctx, x, y, s, k, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (k === 'x') {
+    box(ctx, -21, -20, 42, 18, { bg: '#dee2e6', r: 5 }); box(ctx, -10, -2, 20, 6, { bg: MC.x, r: 2, lw: 1.5 });
+    ctx.strokeStyle = MC.x; ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 10, 8); ctx.bezierCurveTo(i * 10 - 4, 14, i * 10 + 4, 18, i * 10 + i * 3, 25); ctx.stroke(); }
+  } else if (k === 'uv') {
+    for (let i = 0; i < 8; i++) { const an = i * TAU / 8 + 0.2; line(ctx, Math.cos(an) * 14.5, Math.sin(an) * 14.5, Math.cos(an) * 21, Math.sin(an) * 21, MC.uv, 2.4); }
+    dot(ctx, 0, 0, 11, MC.uv); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.stroke();
+    label(ctx, 'UV', 0, 0.8, { size: 9, w: 900, color: '#fff', align: 'center', base: 'middle' });
+  } else if (k === 'virus') {
+    for (let i = 0; i < 8; i++) { const an = i * TAU / 8 + 0.2; line(ctx, Math.cos(an) * 10, Math.sin(an) * 10, Math.cos(an) * 15, Math.sin(an) * 15, INK, 2.6); dot(ctx, Math.cos(an) * 16.5, Math.sin(an) * 16.5, 3, MC.virus); }
+    dot(ctx, 0, 0, 11, MC.virus); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.stroke();
+    dot(ctx, -3.5, -2, 2.2, '#b2f2bb'); dot(ctx, 3.5, 2.5, 2.2, '#b2f2bb'); dot(ctx, 1.5, -4.5, 1.5, '#8ce99a');
+  } else {
+    ctx.rotate(-0.6);
+    box(ctx, -16, -7.5, 32, 15, { bg: '#fff', r: 7.5 });
+    ctx.save(); ctx.beginPath(); rr(ctx, -16, -7.5, 16, 15, 7.5); ctx.clip(); ctx.fillStyle = MC.ilac; ctx.fillRect(-17, -8, 17, 16); ctx.restore();
+    box(ctx, -16, -7.5, 32, 15, { bg: 'rgba(0,0,0,0)', r: 7.5, lw: 1.8 }); line(ctx, 0, -7.5, 0, 7.5, INK, 1.4);
+  }
+  ctx.restore();
+}
+/* kişi simgesi (büst): kafa ve gövde. o.col gövde (kıyafet), o.hair saç, o.skin ten, o.eyes göz rengi,
+   o.muskle geniş omuz + kalın kollar, o.wide geniş gövde */
+function person(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const mw = o.muskle ? 1.32 : 1, ww = o.wide ? 1.42 : 1;
+  ctx.strokeStyle = INK; ctx.lineWidth = 5 + (o.muskle ? 3.5 : 0);
+  ctx.beginPath(); ctx.moveTo(-20 * ww, 10); ctx.lineTo(-30 * mw, 44); ctx.moveTo(20 * ww, 10); ctx.lineTo(30 * mw, 44); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-22 * ww, 46); ctx.quadraticCurveTo(-25 * ww, 4, 0, 0); ctx.quadraticCurveTo(25 * ww, 3, 22 * ww, 46); ctx.closePath();
+  ctx.fillStyle = o.col || '#ffd8a8'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  dot(ctx, 0, -16, 15, o.skin || '#ffe8cc'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, -16, 15, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -18, 15, Math.PI * 1.08, Math.PI * 1.92); ctx.fillStyle = o.hair || '#5f3b1e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  dot(ctx, -5.5, -12, 1.9, o.eyes || INK); dot(ctx, 5.5, -12, 1.9, o.eyes || INK);
+  ctx.restore();
+}
+/* Himalaya tavşanı (yandan, oturur; baş sağda): x, y gövde merkezi.
+   o.dark koyu bölgeler {ear, nose, paw, tail}; o.body gövde de koyu mu; o.patch sırttaki deney bölgesi:
+   0 yok · 1 kazınmış · 2 üstünde buz · 3 siyah tüy çıktı; o.pa bölgenin belirmesi (0..1) */
+function rabbit(ctx, x, y, s, o = {}) {
+  const d = Object.assign({ ear: 1, nose: 1, paw: 1, tail: 1 }, o.dark || {}), K = '#343a40', W = '#ffffff';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const lw = Math.max(1.2, 2.2 * s), body = o.body ? K : W;
+  const ell = (cx, cy, rx, ry, rot, col, stroke) => {
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot || 0, 0, TAU); ctx.fillStyle = col; ctx.fill();
+    if (stroke !== false) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); }
+  };
+  ell(-44, -2, 10, 10, 0, d.tail ? K : W);                 /* kuyruk */
+  ell(-16, 26, 17, 7, 0, body);                            /* arka ayak */
+  [[18, -58, -0.2], [34, -56, 0.18]].forEach(e => {        /* kulaklar: alt beyaz, uç koyu */
+    ell(e[0], e[1], 7.5, 24, e[2], body);
+    if (d.ear && !o.body) ell(e[0] + Math.sin(e[2]) * -13, e[1] - Math.cos(e[2]) * 13, 6.2, 11, e[2], K, false);
+  });
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 4, 40 - lw / 2, 30 - lw / 2, 0, 0, TAU); ctx.clip();   /* gövde ve sırttaki bölge aynı kırpım içinde */
+  ctx.fillStyle = body; ctx.fillRect(-42, -27, 84, 63);
+  if (o.patch && o.pa > 0.01) {
+    const px = -8, py = -19, q = Math.min(1, o.pa * 1.6 + 0.2), rx = 16 * q, ry = 8 * q;
+    ctx.globalAlpha = Math.min(1, o.pa * 2);
+    ctx.beginPath(); ctx.ellipse(px, py, rx, ry, -0.12, 0, TAU); ctx.fillStyle = o.patch === 3 ? K : '#ffc9c9'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    if (o.patch === 1) [-9, -3, 3, 9, -6, 6].forEach((dx, i) => dot(ctx, px + dx, py - 2 + (i >> 1) * 4, 0.9, '#c9184a'));
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, 4, 40, 30, 0, 0, TAU); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  ell(32, -26, 18, 17, 0, body);                            /* baş */
+  ctx.beginPath(); ctx.arc(50, -24, 3.4, 0, TAU); ctx.fillStyle = d.nose ? (o.body ? '#868e96' : K) : '#ffb3c1'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+  dot(ctx, 38, -31, 2.4, o.body ? '#ffffff' : INK);
+  line(ctx, 47, -21, 61, -18, INK, 1); line(ctx, 47, -19, 60, -13, INK, 1);
+  ell(28, 27, 10, 5, 0, d.paw ? K : W);                      /* ön pati */
+  if (o.patch === 2 && o.pa > 0.5) ice(ctx, -8, -32, 1);
+  ctx.restore();
+}
+/* tilki (yandan; baş sağda): x, y gövde merkezi. o.col kürk, o.ear 0..1 kulak boyu, o.snout 0..1 burun uzunluğu,
+   o.dead ölü (gri, çarpı), o.alpha */
+function fox(ctx, x, y, s, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  const col = o.dead ? '#dee2e6' : (o.col || '#e8590c'), E = o.ear == null ? 0.5 : o.ear, N = o.snout == null ? 0.5 : o.snout, eh = 10 + 22 * E;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const lw = Math.max(1.2, 2.2 * s);
+  ctx.beginPath(); ctx.moveTo(-30, 4); ctx.quadraticCurveTo(-52, 6, -56, -20); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.stroke();
+  dot(ctx, -56, -20, 7.5, o.dead ? '#f1f3f5' : '#ffffff'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.6 * s); ctx.beginPath(); ctx.arc(-56, -20, 7.5, 0, TAU); ctx.stroke();
+  [[-22, 0], [-10, 0], [12, 0], [24, 0]].forEach(p => line(ctx, p[0], 14, p[0] + 2, 32, INK, 5.5));
+  ctx.beginPath(); ctx.ellipse(0, 4, 34, 19, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  /* kulaklar (başın arkasında) */
+  const tri = (a, b, c, fill) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); };
+  tri([14, -27], [9 - 2 * E, -29 - eh], [23, -32], col); tri([28, -32], [35 + 2 * E, -31 - eh], [40, -25], col);
+  if (!o.dead) { tri([16.5, -29], [12.5 - E, -30 - eh * 0.72], [21, -31], '#ffd8a8'); tri([30.5, -32.5], [35 + E, -32 - eh * 0.72], [37.5, -28], '#ffd8a8'); }
+  dot(ctx, 26, -20, 14, col); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(26, -20, 14, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, -27); ctx.lineTo(38 + 16 * N, -20); ctx.lineTo(32, -12); ctx.closePath(); ctx.fillStyle = o.dead ? '#f1f3f5' : '#fff4e6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  dot(ctx, 38 + 16 * N, -20, 2.6, INK);
+  if (o.dead) mark(ctx, 28, -21, 'bad', COL.bad, 4); else dot(ctx, 29, -23, 2.2, INK);
+  ctx.restore();
+}
+/* küçük simgeler: kar tanesi, güneş, buz küpü, patlama (mutasyon vurgusu) */
+function snow(ctx, x, y, r, col = '#74c0fc') {
+  for (let i = 0; i < 3; i++) { const an = i * Math.PI / 3; line(ctx, x - Math.cos(an) * r, y - Math.sin(an) * r, x + Math.cos(an) * r, y + Math.sin(an) * r, col, 1.8); }
+}
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+function ice(ctx, x, y, s) {
+  box(ctx, x - 11 * s, y - 11 * s, 22 * s, 22 * s, { bg: '#e7f5ff', r: 5 * s, lw: 1.8 * s });
+  ctx.save(); ctx.beginPath(); rr(ctx, x - 10 * s, y - 10 * s, 20 * s, 20 * s, 4 * s); ctx.clip(); ctx.fillStyle = '#a5d8ff'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12 * s, y); ctx.lineTo(x + 12 * s, y + 12 * s); ctx.lineTo(x, y + 12 * s); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 3 * s, y); ctx.lineTo(x, y + 3 * s); ctx.strokeStyle = '#74c0fc'; ctx.lineWidth = 1.6 * s; ctx.stroke(); ctx.restore();
+  line(ctx, x - 6 * s, y - 6 * s, x - 1 * s, y - 6 * s, '#fff', 1.8 * s);
+}
+function spark(ctx, x, y, r, col, k = 1) {
+  if (k <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = k;
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8 + 0.3, r0 = r * 0.45, r1 = r * (0.8 + 0.2 * Math.sin(i * 2.1)); line(ctx, x + Math.cos(an) * r0, y + Math.sin(an) * r0, x + Math.cos(an) * r1, y + Math.sin(an) * r1, col, 2.2); }
+  ctx.restore();
+}
+/* göz (alel kartları): badem biçiminde göz, col irisin rengi */
+function eye(ctx, x, y, r, col, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(0, -r * 0.95, r, 0); ctx.quadraticCurveTo(0, r * 0.95, -r, 0); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save(); ctx.clip(); dot(ctx, 0, 0, r * 0.52, col); dot(ctx, 0, 0, r * 0.24, INK); dot(ctx, -r * 0.16, -r * 0.16, r * 0.1, '#fff'); ctx.restore();
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+/* çizgi boyunca ilerleyen mutajen "ışıması": n kısa çizgi, k kadarı görünür */
+function zaps(ctx, x1, y1, x2, y2, n, k, col) {
+  const dx = (x2 - x1) / n, dy = (y2 - y1) / n, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  for (let i = 0; i < Math.floor(n * k); i++) { const ax = x1 + dx * (i + 0.5), ay = y1 + dy * (i + 0.5), s = i % 2 ? 5 : -5; line(ctx, ax - dx * 0.3, ay - dy * 0.3, ax + nx * s, ay + ny * s, col, 1.8); line(ctx, ax + nx * s, ay + ny * s, ax + dx * 0.3 + nx * s * 0.6, ay + dy * 0.3 + ny * s * 0.6, col, 1.8); }
+}
+/* gen jetonu: küçük daire ve "gen" yazısı */
+function token(ctx, x, y, col, a = 1) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; dot(ctx, x, y, 12, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 12, 0, TAU); ctx.stroke();
+  label(ctx, 'gen', x, y + 0.5, { size: 9.5, w: 900, color: '#fff', align: 'center', base: 'middle' });
+  ctx.restore();
+}
+
+/* ---- açılış: anne ve babadan yeni bireyler ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 anne ve baba · 1 gametler birleşir · 2 yeni birey · 3 popülasyona katılır. Her turda başka bir yavru:
+     benekler iki ebeveynin beneklerinin karışımı, kimi turda bir benek mutasyonla eklenir */
+  const PA = { col: BUG1, spots: [0, 1, 2, 3, 4, 5] }, PB = { col: BUG2, spots: [6, 7, 10] };
+  const ROWS = ['anne ve baba', 'gametler birleşir', 'yeni birey', 'popülasyona katılır'];
+  const NOTE = ['desenleri birbirinden farklı', 'gametler farklı kombinasyon', 'benekler anne ve babadan', 'hiçbiri aynısı değil'];
+  let tg = 0, v = 0, turn = 0, t0 = 0, ga = [], gb = [], kid = { col: BUG1, spots: [], hot: -1 }, pop = [];
+  const newKid = () => {
+    let hot = -1, col;
+    if (turn === 0) { ga = [0, 3, 4]; gb = [6, 10]; col = PA.col; }
+    else if (turn === 1) { ga = [1, 2]; gb = [7]; hot = 9; col = PB.col; }
+    else {
+      const R = rng(11 + turn * 7);
+      ga = PA.spots.filter(() => R() < 0.6); gb = PB.spots.filter(() => R() < 0.6); col = R() < 0.5 ? PA.col : PB.col;
+      if (R() < 0.35) { const free = [8, 9, 11].filter(q => !ga.includes(q) && !gb.includes(q)); if (free.length) hot = free[Math.floor(R() * free.length)]; }
+    }
+    const spots = ga.concat(gb).sort((a, b) => a - b); if (hot >= 0) spots.push(hot);
+    kid = { col, spots, hot: hot >= 0 ? spots.length - 1 : -1 };
+  };
+  onClick(st, () => {
+    if (tg >= 3) { tg = 0; v = 0; turn = (turn + 1) % 8; t0 = st.t; }
+    else { if (tg === 0) newKid(); tg += 1; v = Math.max(v, tg - 1); if (tg === 3) { pop.push(kid); if (pop.length > 6) pop.shift(); } }
+  });
+  st.update = dt => { if (tg - v > 0.001) v = Math.min(tg, v + dt * 1.2); };
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = ease(clamp(v - (tg - 1), 0, 1)), pk = back(clamp((st.t - t0) / 0.6, 0, 1));
+    const X = sm ? [66, 204] : [176, 424], cy = sm ? 96 : 146, r = sm ? 21 : 32, cx = sm ? 135 : 300, rc = sm ? 20 : 28, n = pop.length;
+    box(ctx, sm ? 8 : 56, sm ? 44 : 76, sm ? 254 : 488, sm ? 148 : 208, { bg: '#f9fdeb', r: 12 });
+    bug(ctx, X[0], cy, r * (0.75 + 0.25 * pk), { col: PA.col, spots: PA.spots.map(i => SPOTS[i]), alpha: clamp(pk * 1.5, 0, 1) });
+    bug(ctx, X[1], cy, r * (0.75 + 0.25 * pk), { col: PB.col, spots: PB.spots.map(i => SPOTS[i]), alpha: clamp(pk * 1.5, 0, 1) });
+    const ly = cy + r * 1.45 + 2;
+    label(ctx, 'anne · 6 benek', X[0], ly, { size: sm ? 9 : 11, w: 800, color: COL.muted, align: 'center' });
+    label(ctx, 'baba · 3 benek', X[1], ly, { size: sm ? 9 : 11, w: 800, color: COL.muted, align: 'center' });
+    /* popülasyon şeridi: doğan yavrular */
+    if (!sm) label(ctx, 'aynı anne ve babadan doğan yavrular', 300, 218, { size: 11, w: 800, color: COL.muted, align: 'center' });
+    const sx = i => (sm ? 36 + i * 39.5 : 164 + i * 68), sy = sm ? 168 : 252, rs = sm ? 9.5 : 17;
+    pop.forEach((b, i) => {
+      const last = i === n - 1;
+      if (last && tg === 2) return;
+      if (last && tg === 3) { const f = ease(clamp(v - 2, 0, 1)); bug(ctx, lerp(cx, sx(i), f), lerp(cy + 6, sy, f), lerp(rc, rs, f), { col: b.col, spots: b.spots.map(q => SPOTS[q]), hot: b.hot }); return; }
+      bug(ctx, sx(i), sy, rs, { col: b.col, spots: b.spots.map(q => SPOTS[q]), hot: b.hot });
+    });
+    const rg = r * 0.62;
+    const gam = (x, y, list, col) => {
+      dot(ctx, x, y, rg, col); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rg, 0, TAU); ctx.stroke();
+      const m = Math.min(3, list.length);
+      for (let i = 0; i < m; i++) dot(ctx, x + (i - (m - 1) / 2) * rg * 0.5, y, rg * 0.17, INK);
+    };
+    if (tg === 1) {
+      if (e < 0.75) { gam(lerp(X[0], cx, anim(e, 0.6)), cy, ga, PA.col); gam(lerp(X[1], cx, anim(e - 0.15, 0.6)), cy, gb, PB.col); }
+      else {
+        gam(cx, cy, ga.concat(gb), mix(PA.col, PB.col, 0.5));
+        const q = (e - 0.75) / 0.25;
+        ctx.globalAlpha = 1 - q; ctx.strokeStyle = ACC; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rg + q * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+    if (tg === 2) bug(ctx, cx, cy + 6, rc * (0.6 + 0.4 * back(anim(e, 0.6))), { col: kid.col, spots: kid.spots.map(q => SPOTS[q]), hot: kid.hot, alpha: anim(e, 0.3) });
+    if (tg === 0 && pk >= 1) hint(ctx, 'tıkla!', cx, cy, t);
+    if (tg === 2) {
+      pillFit(ctx, sm ? `${kid.spots.length} benek` : `yeni birey · ${kid.spots.length} benek`, cx, sm ? 60 : 96, sm ? 84 : 164, { bg: ACC, size: sm ? 10 : 12.5 });
+      if (!sm && kid.hot >= 0) tag(ctx, 'mutasyon: +1 benek', cx, 198, 124, { size: 10, bg: '#fff3bf' });
+    }
+    if (!sm) {
+      label(ctx, 'tür içi çeşitlilik', 560, 24, { size: 11, w: 800, color: COL.muted });
+      if (tg >= 2) label(ctx, `son yavru: ${kid.spots.length} benek · ${kid.col === PA.col ? 'kırmızı' : 'turuncu'}${kid.hot >= 0 ? ' · bir benek mutasyonla geldi' : ''}`, 560, 54, { size: 11, w: 800, color: ACC_DK });
+      pillFit(ctx, tg ? `adım ${tg} / 3` : 'hazır', 761, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) {
+        const y = 96 + i * 50, on = v >= i + 0.9;
+        dot(ctx, 748, y - 5, 5.5, on ? ACC : '#ced4da');
+        label(ctx, ROWS[i], 764, y, { size: 15, w: 900, color: on ? INK : '#adb5bd' });
+        if (on) label(ctx, NOTE[i], 764, y + 21, { size: 12.5, w: 700, color: COL.muted });
+      }
+      pillFit(ctx, tg < 3 ? 'her tıklamada bir adım: anne ve babadan yeni bireylere' : 'aynı anne ve babadan hiçbir yavru birbirinin aynısı değil', 761, 294, 392, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      ['anne + baba', 'gametler', 'yeni birey'].forEach((s, i) => { const on = v >= i + 0.9; pillFit(ctx, s, 62 + i * 108, 24, 102, { bg: on ? ACC : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 10.5 }); });
+      if (tg === 3) pillFit(ctx, `${n} yavru: hepsi farklı`, 161, 218, 280, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir adım', 110, 218, 180, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && pk >= 1) hint(ctx, 'tıkla!', 290, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · varyasyon: tür içi çeşitlilik ---- */
+scene('sc-varyasyon', st => {
+  /* turici: bir türün bireyleri; her yeni nesilde desenler yeniden karışır.
+     kaynak: varyasyonu oluşturan dört kaynak düğmeyle seçilir, solda küçük bir çizimle gösterilir */
+  let mod = 'turici', seed = 1, pop = [], sP = 1, src = 0, sT = -9, mx = false, pick = 2;
+  const gen = () => {
+    const R = rng(seed++ * 97 + 5), out = [], seen = new Set();
+    for (let i = 0; i < 80 && out.length < 12; i++) {
+      const col = [BUG1, BUG2, BUG3][Math.floor(R() * 3)], m = Math.floor(R() * 6) + (R() < 0.35 ? 1 : 0), idx = [];
+      for (let j = 0; j < 12 && idx.length < m; j++) if (R() < (m - idx.length) / (12 - j)) idx.push(j);
+      const key = col + idx.join(',');
+      if (!seen.has(key)) { seen.add(key); out.push({ col, spots: idx }); }
+    }
+    pop = out; sP = 0;
+  };
+  gen();
+  const SRC = [
+    { n: 'Ayrılma', h: 'Homolog kromozomlar', full: 'Rastgele ayrılma · Mayoz I', d: 'Mayoz I’de homolog kromozomlar rastgele ayrılır: her gamete anneden ya da babadan gelen kromozomlardan oluşan başka bir takım düşer.', s: '2 çift kromozom → 2² = 4 farklı gamet', cap: '2 çift kromozomdan 2² = 4 farklı gamet çıkar',
+      fb: 'Mayoz I’de homolog kromozomlar rastgele ayrılır. Hangi gamete anneden, hangi babadan gelen kromozom düşer şanstır: her gamet başka bir kombinasyon taşır.' },
+    { n: 'Crossing over', h: 'Parça değişimi', full: 'Crossing over · Profaz I', d: 'Profaz I’de homolog kromozomların kardeş olmayan kromatitleri parça değiştirir: aynı kromozomda artık anneden ve babadan gelen bölgeler yan yana bulunur.', s: 'aynı kromozomda anne + baba genleri', cap: 'kardeş olmayan kromatitler parça değiştirdi',
+      fb: 'Crossing over’da homolog kromozomlar parça değiştirir. Aynı kromozomun üstünde anneden ve babadan gelen genler yan yana gelir: yeni bir gen kombinasyonu oluşur.' },
+    { n: 'Döllenme', h: 'Rastgele döllenme', full: 'Hangi gamet, hangi gametle?', d: 'Hangi spermin hangi yumurtayla birleşeceği rastgeledir: aynı ebeveynden doğan her çocuk başka bir birleşmenin ürünüdür.', s: 'zigot = yeni bir gen kombinasyonu', cap: 'zigot: iki gametin geni birleşti',
+      fb: 'Hangi spermin hangi yumurtayla birleşeceği rastgeledir. Aynı anne ve babadan doğan kardeşler bu yüzden başka başka gen kombinasyonları taşır.' },
+    { n: 'Mutasyon', h: 'DNA’da değişiklik', full: 'Mutasyon · her zaman', d: 'Mutasyon genlerin yapısını değiştirir ve yeni bir alel oluşturur: popülasyona hiç yokken yeni bir varyasyon katmış olur.', s: 'yeni alel → yeni varyasyon', cap: 'bir bazı değişti: yeni bir alel',
+      fb: 'Mutasyon DNA’daki dizilimi değiştirir ve yeni bir alel oluşturur. Alellerin kendisi de mutasyonların eseridir: göz renkleri böyle çeşitlenmiştir.' }];
+  const TFB = 'Aynı türün 12 bireyi: benek sayısı ve renk birbirinden farklı. Bir popülasyonun bireyleri arasında görülen bu çeşitliliğe varyasyon (tür içi çeşitlilik) denir.';
+  const NFB = 'Yeni nesil: yine aynı tür, yine hepsi farklı. Fark, gen kombinasyonlarının farklı olmasından gelir.';
+  const kb = sm => (sm ? [[12, 276, 148, 32], [166, 276, 144, 32], [12, 314, 148, 32], [166, 314, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]]);
+  const tb = sm => (sm ? [[12, 286, 296, 34]] : [[404, 54, 197, 38]]);
+  const pickSrc = b => { src = b; sT = st.t; mx = Math.random() < 0.5; pick = Math.floor(Math.random() * 5); setFb(st, SRC[src].fb, ''); };
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'turici') { if (!hitR(tb(p.small)[0], p.x, p.y) && p.small && p.y > 270) return; gen(); setFb(st, NFB, 'good'); }
+    else { const b = kb(p.small).findIndex(r => hitR(r, p.x, p.y)); pickSrc(b >= 0 ? b : (src + 1) % 4); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sP = 0; if (v === 'kaynak') { sT = st.t; setFb(st, SRC[src].fb, ''); } else setFb(st, TFB, ''); });
+  setFb(st, TFB, '');
+  st.update = dt => { sP = Math.min(1, sP + dt * 2.5); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'turici') {
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 254 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'uğur böcekleri: aynı türden bireyler', sm ? 16 : 26, sm ? 26 : 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      const gx = sm ? [60, 160, 260] : [60, 148, 236, 324], gy = sm ? [74, 140, 206] : [102, 198, 294], r = sm ? 26 : 30;
+      pop.forEach((b, i) => {
+        if (sm && i >= 9) return;
+        bug(ctx, gx[i % gx.length], gy[(i / gx.length) | 0], r * (0.7 + 0.3 * back(sP)), { col: b.col, spots: b.spots.map(q => SPOTS[q]), alpha: Math.min(1, sP * 2) });
+      });
+      if (!sm) pillFit(ctx, 'farklı desen: 12 / 12 · birbirinin aynısı: 0', 196, 376, 340, { bg: TINTC, color: ACC_DK, size: 12.5 });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'TÜR İÇİ ÇEŞİTLİLİK', 502, 32, 200, { bg: ACC, size: 12 });
+        cbtn(ctx, tb(false)[0], 'YENİ NESİL', false);
+        statBox(ctx, 404, 102, 93, 62, 'birey', 12); statBox(ctx, 508, 102, 93, 62, 'farklı desen', 12, { col: ACC_DK });
+        bullets(ctx, ['Varyasyon = tür içi çeşitlilik', 'Bireyler birbirinden farklıdır', 'Benek deseni kalıtsaldır', 'İnsanda: göz rengi, boy, saç rengi'], 410, 192, 180, { size: 11.5, lh: 15 });
+        pillFit(ctx, 'tuvale ya da düğmeye tıkla', 502, 378, 197, { bg: TINTC, color: ACC_DK, size: 11.5 });
+      } else {
+        box(ctx, 6, 268, 310, 154, { bg: '#fff', r: 16 });
+        cbtn(ctx, tb(true)[0], 'YENİ NESİL', false);
+        statBox(ctx, 12, 330, 144, 44, 'birey', 9, { small: true }); statBox(ctx, 166, 330, 144, 44, 'farklı desen', 9, { small: true, col: ACC_DK });
+        label(ctx, 'hepsi aynı tür: benekler ve renk farklı', 161, 408, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+      }
+    } else {
+      /* kaynak: seçili kaynağın küçük çizimi (u: ölçek, C: merkez); yazılar ölçeksiz çizilir */
+      const C = sm ? [161, 126] : [196, 196], u = sm ? 0.72 : 1, p = t - sT, k = anim(p, 1.1), O = BUG2, Bl = '#4263eb';
+      const cap = (s, a) => label(ctx, s, C[0], sm ? 226 : 356, { size: sm ? 10 : 11.5, w: 800, color: INK, align: 'center', alpha: a });
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 238 : 392, { bg: '#fff', r: 16 });
+      label(ctx, SRC[src].h, sm ? 16 : 26, sm ? 26 : 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      if (src === 0) {
+        const R = 92 * u, r2 = 72 * u, off = 104 * u, cr = lerp(R, r2, k), c1 = C[0] - off * k, c2 = C[0] + off * k;
+        cell(ctx, c1, C[1], cr, { bg: mix('#fff4e6', '#e7f5ff', k) }); if (k > 0.03) cell(ctx, c2, C[1], cr, { bg: '#fff4e6' });
+        const L = lerp(96, 86, k) * u, S = lerp(50, 46, k) * u, w = (sm ? 6 : 8) * u;
+        chromo(ctx, lerp(C[0] - 24 * u, c1 - 18 * u, k), C[1], L, [[1, O]], { w, cent: 0.5 });
+        chromo(ctx, lerp(C[0] + 24 * u, c2 + 18 * u, k), C[1], L, [[1, Bl]], { w, cent: 0.5 });
+        chromo(ctx, lerp(C[0] - 60 * u, mx ? c2 - 34 * u : c1 + 34 * u, k), C[1], S, [[1, O]], { w, cent: 0.5 });
+        chromo(ctx, lerp(C[0] + 60 * u, mx ? c1 + 34 * u : c2 - 34 * u, k), C[1], S, [[1, Bl]], { w, cent: 0.5 });
+        label(ctx, 'ana hücre (2n)', C[0], C[1] + R + (sm ? 13 : 15), { size: sm ? 9.5 : 11, w: 800, color: COL.muted, align: 'center', alpha: 1 - k });
+        if (k > 0.2) [c1, c2].forEach(c => label(ctx, 'gamet (n)', c, C[1] + r2 + (sm ? 13 : 15), { size: sm ? 9.5 : 11, w: 800, color: COL.muted, align: 'center', alpha: k }));
+        cap(SRC[0].cap, k);
+      } else if (src === 1) {
+        const k1 = anim(p, 0.6), k2 = anim(p - 0.7, 0.6), len = 190 * u, dx = lerp(60, 20, k1) * u;
+        chromo(ctx, C[0] - dx, C[1], len, [[0.56, O], [0.44, mix(O, Bl, k2)]], { w: 11 * u, cent: 0.56 });
+        chromo(ctx, C[0] + dx, C[1], len, [[0.56, Bl], [0.44, mix(Bl, O, k2)]], { w: 11 * u, cent: 0.56 });
+        label(ctx, 'anne', C[0] - dx - 16 * u, C[1] - 10 * u, { size: sm ? 9.5 : 11, w: 800, color: COL.muted, align: 'right' });
+        label(ctx, 'baba', C[0] + dx + 16 * u, C[1] - 10 * u, { size: sm ? 9.5 : 11, w: 800, color: COL.muted });
+        spark(ctx, C[0], C[1] + len * 0.06, 17 * u, ACC, k2 * (1 - k2) * 4);
+        cap(SRC[1].cap, k2);
+      } else if (src === 2) {
+        const RE = 38 * u, ks = anim(p - 0.5, 0.8), cols = [Bl, '#f08c00', '#2f9e44', '#e64980', '#7048e8'];
+        egg(ctx, C[0], C[1], RE);
+        if (ks > 0.9) { dot(ctx, C[0] + RE * 0.25, C[1] - RE * 0.2, RE * 0.16, cols[pick]); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(C[0] + RE * 0.25, C[1] - RE * 0.2, RE * 0.16, 0, TAU); ctx.stroke(); }
+        for (let i = 0; i < 5; i++) {
+          const an = -Math.PI * 0.5 + (i - 2) * 0.62 + Math.sin(t * 0.9 + i) * 0.08, d = (112 + 10 * Math.sin(t * 2 + i * 1.7)) * u;
+          let x = C[0] + Math.cos(an) * d, y = C[1] + Math.sin(an) * d, rot = an + Math.PI, a = i === pick ? 1 : 1 - 0.75 * ks;
+          if (i === pick && ks > 0) { x = lerp(x, C[0] - RE * 0.15, ks); y = lerp(y, C[1], ks); rot = lerp(rot, Math.PI, ks); }
+          sperm(ctx, x, y, 1.4 * u, cols[i], rot, Math.sin(t * 9 + i), a);
+        }
+        label(ctx, ks > 0.9 ? 'zigot' : 'yumurta', C[0], C[1] + RE + (sm ? 13 : 15), { size: sm ? 9.5 : 11, w: 800, color: COL.muted, align: 'center' });
+        cap(SRC[2].cap, ks);
+      } else {
+        const km = anim(p - 0.5, 0.5), W = 304 * u, hh = (sm ? 11 : 13) * u;
+        dna(ctx, C[0] - W / 2, C[1] - 18 * u, W, 'ATGCACTGA', { mut: km > 0 ? 4 : -1, to: 'T', k: km, letters: true, h: hh, ls: sm ? 9 : 10 });
+        spark(ctx, C[0] - W / 2 + W * 4.5 / 9, C[1] - 16 * u, 18 * u, COL.bad, km < 1 ? km : 0.6 + 0.4 * Math.sin(t * 4));
+        if (km > 0.9) { arrow(ctx, C[0], C[1] + 4 * u, C[0], C[1] + 26 * u, ACC, 2.4); pillFit(ctx, 'yeni alel', C[0], C[1] + 44 * u, sm ? 120 : 160, { bg: ACC, size: sm ? 10.5 : 12 }); }
+        cap(SRC[3].cap, km);
+      }
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'VARYASYONUN KAYNAKLARI', 502, 32, 200, { bg: ACC, size: 12 });
+        SRC.forEach((s, i) => cbtn(ctx, kb(false)[i], s.n, i === src));
+        box(ctx, 404, 154, 197, 226, { bg: TINTC, r: 12 });
+        label(ctx, SRC[src].h, 502, 176, { size: 12.5, w: 900, color: INK, align: 'center' });
+        label(ctx, SRC[src].full, 502, 194, { size: 10, w: 700, color: COL.muted, align: 'center' });
+        wrapText(ctx, SRC[src].d, 412, 214, 181, 14.5, { size: 11, w: 700, color: INK });
+        line(ctx, 416, 302, 588, 302, '#f9b8d9', 1.5);
+        wrapText(ctx, SRC[src].s, 412, 324, 181, 14.5, { size: 11, w: 900, color: ACC_DK });
+      } else {
+        box(ctx, 6, 254, 310, 168, { bg: '#fff', r: 16 });
+        SRC.forEach((s, i) => cbtn(ctx, kb(true)[i], s.n, i === src, { size: 12 }));
+        label(ctx, SRC[src].h, 161, 364, { size: 11.5, w: 900, color: INK, align: 'center' });
+        wrapText(ctx, SRC[src].s, 161, 384, 282, 14.5, { size: 10.5, w: 700, color: ACC_DK, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · kalıtsal mı, kalıtsal olmayan mı? ---- */
+scene('sc-kalitsal', st => {
+  /* yavruya geçen (kalıtsal) ve geçmeyen (kalıtsal olmayan) varyasyonlar: üçer örnek, düğmeyle seçilir.
+     gen jetonu geçen örneklerde anneye çocuğa ulaşır, geçmeyenlerde yolda durur */
+  let mod = 'gecen', tr = 0, sT = -9;
+  const EX = {
+    gecen: [
+      { n: 'Göz rengi', o: { eyes: '#1c7ed6' }, why: 'Göz rengini genler belirler.', fb: 'Mavi göz rengi genlerle taşınır: kalıtsal bir varyasyondur. Anne ve babadan gelen aleller çocuğa geçer; çocuk da mavi gözlü doğar.' },
+      { n: 'Saç rengi', o: { hair: '#b35c00' }, why: 'Saç rengini genler belirler.', fb: 'Kumral saç rengi genlerle taşınır: kalıtsaldır. Çocuk, ebeveynlerinden gelen genlere göre saç rengini alır.' },
+      { n: 'Ten rengi', o: { skin: '#d9a066' }, why: 'Doğal ten rengini genler belirler.', fb: 'Ten renginin doğal tonu genlerle belirlenir: kalıtsaldır. Güneşle sonradan kazanılan bronzluk ise kalıtsal değildir.' }],
+    gecmeyen: [
+      { n: 'Bronz ten', o: { skin: '#c98850' }, why: 'Bronzluğu güneş yaptı.', fb: 'Bronzluk güneşin ciltte yaptığı bir değişikliktir: genlerin yapısına dokunmaz. Kalıtsal olmayan bir varyasyondur (modifikasyon); çocuk bronz doğmaz.' },
+      { n: 'Sporcu kası', o: { muskle: true }, why: 'Kasları antrenman geliştirdi.', fb: 'Antrenmanla gelişen kaslar vücutta bir değişikliktir; genler değişmez. Çocuk, kas yapısını genlerden alır; antrenmanla kazanılmış kasları değil.' },
+      { n: 'Kilo almak', o: { wide: true }, why: 'Kilosunu beslenme değiştirdi.', fb: 'Beslenmeyle alınan kilo genleri değiştirmez: kalıtsal değildir. Çocuğun kilosunu kendi genleri ve kendi beslenmesi belirler.' }]
+  };
+  const btns = sm => (sm ? [[12, 274, 94, 32], [111, 274, 94, 32], [210, 274, 94, 32]] : [[404, 54, 197, 38], [404, 100, 197, 38], [404, 146, 197, 38]]);
+  const say = () => setFb(st, EX[mod][tr].fb, mod === 'gecen' ? 'good' : 'bad');
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y));
+    tr = b >= 0 ? b : (tr + 1) % 3; sT = st.t; say();
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sT = st.t; say(); });
+  say();
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, e = EX[mod][tr], ok = mod === 'gecen', p = st.t - sT, k = anim(p, 0.9);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    /* anne ve çocuk; aralarında gen jetonu */
+    const ax = sm ? 84 : 104, ay = sm ? 170 : 250, as = sm ? 1.5 : 2.1, kx = sm ? 238 : 298, ky = sm ? 208 : 306, ks = sm ? 1.05 : 1.45;
+    box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+    label(ctx, e.why, sm ? 161 : 196, sm ? 26 : 52, { size: sm ? 10 : 12, w: 800, color: INK, align: 'center' });
+    const x1 = ax + (sm ? 44 : 54), y1 = ay - (sm ? 4 : 4), x2 = kx - (sm ? 44 : 58), y2 = ky - (sm ? 14 : 18);
+    person(ctx, kx, ky, ks, {}); person(ctx, ax, ay, as, e.o);
+    const fx = lerp(x1, x2, ok ? k : Math.min(k, 0.45) * (k < 0.55 ? 1 : 1 - anim(k - 0.55, 0.45) * 0.5)), fy = lerp(y1, y2, ok ? k : Math.min(k, 0.45) * (k < 0.55 ? 1 : 1 - anim(k - 0.55, 0.45) * 0.5));
+    if (ok) { arrow(ctx, x1, y1, fx, fy, ACC, 2.6); token(ctx, fx, fy, ACC, k > 0.02 ? 1 : 0); }
+      else { line(ctx, x1, y1, fx, fy, COL.gry, 2.6); token(ctx, fx, fy, COL.gry, 1); if (k > 0.6) mark(ctx, fx + 17, fy - 14, 'bad', COL.bad, 5.5); }
+    label(ctx, 'anne', ax, ay - 36 * as, { size: sm ? 10 : 11.5, w: 800, color: COL.muted, align: 'center' });
+    label(ctx, 'çocuk', kx, ky - 36 * ks, { size: sm ? 10 : 11.5, w: 800, color: COL.muted, align: 'center' });
+    const vx = sm ? 228 : 298, vy = sm ? 130 : 216;
+    if (k > 0.5) pillFit(ctx, ok ? 'gen geçti' : 'gen değişmedi', vx, vy, sm ? 110 : 150, { bg: ok ? COL.ok : COL.gry, size: sm ? 10.5 : 12, alpha: anim(k - 0.5, 0.3) });
+    if (!sm) {
+      box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+      pillFit(ctx, ok ? 'YAVRUYA GEÇENLER' : 'YAVRUYA GEÇMEYENLER', 502, 32, 200, { bg: ACC, size: 12 });
+      EX[mod].forEach((q, i) => cbtn(ctx, btns(false)[i], q.n, i === tr));
+      box(ctx, 404, 196, 197, 96, { bg: TINTC, r: 12 });
+      label(ctx, ok ? 'özelliği genler belirler' : 'özelliği çevre değiştirdi', 502, 218, { size: 11.5, w: 900, color: INK, align: 'center' });
+      wrapText(ctx, ok ? 'Anne ve babadan gelen genler çocuğa geçer.' : 'Güneş, antrenman, beslenme: genlerin yapısı değişmez.', 502, 240, 181, 15, { size: 11, w: 700, color: INK, align: 'center' });
+      pillFit(ctx, ok ? 'KALITSAL' : 'KALITSAL DEĞİL', 502, 320, 190, { bg: ok ? COL.ok : COL.gry, size: 13 });
+      label(ctx, ok ? 'yavruya geçer' : 'modifikasyon: yavruya geçmez', 502, 348, { size: 11.5, w: 700, color: COL.muted, align: 'center' });
+      wrapText(ctx, 'Ten rengi kalıtsal, bronzluk kalıtsal değil.', 502, 376, 181, 14.5, { size: 10.5, w: 700, color: INK, align: 'center' });
+    } else {
+      box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+      EX[mod].forEach((q, i) => cbtn(ctx, btns(true)[i], q.n, i === tr, { size: 12 }));
+      pillFit(ctx, ok ? 'KALITSAL' : 'KALITSAL DEĞİL', 161, 334, 290, { bg: ok ? COL.ok : COL.gry, size: 12.5 });
+      label(ctx, ok ? 'yavruya geçer' : 'modifikasyon: yavruya geçmez', 161, 360, { size: 11, w: 700, color: COL.muted, align: 'center' });
+      wrapText(ctx, 'Ten rengi kalıtsal, bronzluk kalıtsal değil.', 161, 384, 282, 14.5, { size: 10.5, w: 700, color: INK, align: 'center' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · mutasyon: DNA’da değişiklik ---- */
+scene('sc-mutasyon', st => {
+  /* mutajen: dört etkenden biri seçilir; etken hücreye çarpar, DNA’da bir bazı değişir.
+     hcre: mutasyonun olduğu hücre seçilir; üreme hücresinde ise döllenmeye katılıp katılmadığı sorulur */
+  let mod = 'mutajen', mk = -1, sT = -9, hc = 0, fe = -1;
+  const SEQ = 'ATGCACTGA', MUT = [3, 7, 1, 5], TO = ['T', 'A', 'C', 'G'], KIND = ['x', 'uv', 'virus', 'ilac'];
+  const M = [
+    { n: 'X ışını', fb: 'X ışını hücreye çarptı ve DNA’daki bir bazı değiştirdi: mutasyon. X ışını bir mutajen ajandır.' },
+    { n: 'Ultraviyole', fb: 'Ultraviyole ışınları DNA’ya hasar verip bazı dizilimini değiştirebilir: mutasyon. Morötesi ışınlar mutajen ajandır.' },
+    { n: 'Virüs', fb: 'Bazı virüsler genetik materyale yerleşip DNA’yı değiştirebilir: mutasyon. Virüsler de mutajen ajan olabilir.' },
+    { n: 'İlaç', fb: 'Bazı ilaçlar DNA’da hasar oluşturur: mutasyon. Kimyasal maddeler (ilaçlar) mutajen ajan olabilir.' }];
+  const STATES = [[0, -1], [1, -1], [1, 1], [1, 0]];
+  const hfb = () => {
+    if (hc === 0) return ['Mutasyon vücut hücresinde (deri, karaciğer, böbrek) oluştu: yalnız o kişiyi ilgilendirir. Bu hücre yavru oluşturmaz: yavruya geçmez, kalıtsal değildir.', 'bad'];
+    if (fe < 0) return ['Mutasyon üreme hücresinde oluştu. Ama kesin konuşmayın: bu hücre döllenmeye katılacak mı? Seçin ve görün.', ''];
+    return fe ? ['Mutasyonlu üreme hücresi döllenmeye katıldı: mutasyon yavruya geçti. Bu mutasyon kalıtsal oldu.', 'good'] : ['Mutasyonlu üreme hücresi döllenmeye katılmadı: mutasyon yavruya geçmedi.', 'bad'];
+  };
+  const mb = sm => (sm ? [[12, 286, 148, 32], [166, 286, 144, 32], [12, 324, 148, 32], [166, 324, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]]);
+  const hb = sm => (sm ? [[12, 272, 148, 32], [166, 272, 144, 32]] : [[404, 54, 197, 38], [404, 102, 197, 38]]);
+  const fb2 = sm => (sm ? [[22, 142, 130, 28], [170, 142, 130, 28]] : [[36, 198, 150, 32], [200, 198, 150, 32]]);
+  const say = () => { const f = hfb(); setFb(st, f[0], f[1]); };
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'mutajen') {
+      const b = mb(p.small).findIndex(r => hitR(r, p.x, p.y));
+      mk = b >= 0 ? b : (mk + 1) % 4; sT = st.t; setFb(st, M[mk].fb, '');
+    } else {
+      const f = fb2(p.small).findIndex(r => hitR(r, p.x, p.y)), b = hb(p.small).findIndex(r => hitR(r, p.x, p.y));
+      if (f >= 0 && hc === 1) fe = f;
+      else if (b >= 0) { hc = b; fe = -1; }
+      else { const q = STATES.findIndex(s => s[0] === hc && s[1] === fe), n = STATES[(q + 1) % STATES.length]; hc = n[0]; fe = n[1]; }
+      sT = st.t; say();
+    }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sT = st.t; if (v === 'hcre') say(); else setFb(st, mk >= 0 ? M[mk].fb : 'Bir mutajen ajan seçin: hücreye çarptığında DNA’da ne değişiyor, görün.', ''); });
+  setFb(st, 'Bir mutajen ajan seçin: hücreye çarptığında DNA’da ne değişiyor, görün.', '');
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t, p = t - sT;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'mutajen') {
+      const on = mk >= 0, k = on ? anim(p - 0.45, 0.4) : 0, kr = on ? anim(p, 0.45) : 0;
+      const cx = sm ? 64 : 110, cy = sm ? 92 : 170, R = sm ? 42 : 58, cu = sm ? 0.74 : 1, ix = sm ? 232 : 288, iy = sm ? 82 : 104, is = sm ? 1.25 : 1.6;
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 254 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'hücrenin çekirdeğinde DNA', sm ? 16 : 26, sm ? 26 : 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      cell(ctx, cx, cy, R, { bg: '#fff4e6' });
+      chromo(ctx, cx - 11 * cu, cy, 26 * cu, [[1, BUG2]], { w: 5 * cu }); chromo(ctx, cx + 11 * cu, cy, 26 * cu, [[1, '#4263eb']], { w: 5 * cu }); chromo(ctx, cx, cy + 5 * cu, 16 * cu, [[1, BUG2]], { w: 5 * cu });
+      if (on) {
+        mutagen(ctx, ix, iy, is, KIND[mk]);
+        zaps(ctx, ix - (sm ? 32 : 42), iy + (sm ? 16 : 24), cx + R * 0.6, cy - R * 0.5, 7, kr, MC[KIND[mk]]);
+        spark(ctx, cx, cy, R * 0.55, COL.bad, k > 0 ? (p < 2.2 ? k : 0.5 + 0.5 * Math.sin(t * 4)) : 0);
+      } else if (!sm) hint(ctx, 'bir mutajen seç', 288, 116, t);
+      box(ctx, sm ? 16 : 24, sm ? 160 : 250, sm ? 290 : 344, sm ? 92 : 124, { bg: TINTC, r: 12 });
+      label(ctx, 'büyütülmüş DNA parçası', sm ? 28 : 36, sm ? 180 : 272, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      dna(ctx, sm ? 30 : 44, sm ? 212 : 312, sm ? 262 : 304, SEQ, { mut: on && k > 0 ? MUT[mk] : -1, to: on ? TO[mk] : null, k, letters: true, h: sm ? 9 : 10, ls: 9 });
+      label(ctx, on ? `${M[mk].n}: bir bazı değişti (${SEQ[MUT[mk]]} → ${TO[mk]})` : 'etken çarpınca bir bazı değişir', sm ? 161 : 196, sm ? 242 : 360, { size: sm ? 10 : 11.5, w: 900, color: on ? COL.bad : COL.muted, align: 'center' });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'MUTAJEN AJANLAR', 502, 32, 200, { bg: ACC, size: 12 });
+        M.forEach((m, i) => cbtn(ctx, mb(false)[i], m.n, i === mk));
+        box(ctx, 404, 154, 197, 96, { bg: TINTC, r: 12 });
+        label(ctx, 'MUTASYON', 502, 174, { size: 11, w: 900, color: COL.muted, align: 'center' });
+        wrapText(ctx, 'Canlının genetik yapısında meydana gelen yapısal ya da sayısal değişiklik.', 502, 194, 181, 15, { size: 11.5, w: 800, color: INK, align: 'center' });
+        bullets(ctx, ['Yapısal: gen ya da kromozomun yapısı', 'Sayısal: kromozom sayısı', 'Mutasyona yol açan etken: mutajen ajan'], 410, 272, 180, { size: 11.5, lh: 15 });
+        pillFit(ctx, 'düğmeye ya da tuvale tıkla', 502, 378, 197, { bg: TINTC, color: ACC_DK, size: 11.5 });
+      } else {
+        box(ctx, 6, 270, 310, 152, { bg: '#fff', r: 16 });
+        M.forEach((m, i) => cbtn(ctx, mb(true)[i], m.n, i === mk, { size: 12 }));
+        pillFit(ctx, on ? `${M[mk].n}: DNA’da değişiklik` : 'bir mutajen ajan seç', 161, 382, 290, { bg: on ? COL.bad : TINTC, color: on ? '#fff' : ACC_DK, size: 11.5 });
+        label(ctx, 'mutajen ajan: mutasyona neden olan etken', 161, 408, { size: 10, w: 700, color: COL.muted, align: 'center' });
+      }
+    } else {
+      /* hangi hücrede: vücut hücresi mi üreme hücresi mi; üremedeyse döllenme var mı */
+      const k = anim(p, 0.7), ask = hc === 1 && fe < 0, pass = hc === 1 && fe === 1, pulse = 0.6 + 0.4 * Math.sin(t * 4);
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 242 : 392, { bg: '#fff', r: 16 });
+      /* iki kart */
+      [[0, 'VÜCUT HÜCRESİ'], [1, 'ÜREME HÜCRESİ']].forEach(c => {
+        const x = sm ? (c[0] ? 170 : 14) : (c[0] ? 204 : 24), y = sm ? 24 : 40, w = sm ? 138 : 164, h = sm ? 78 : 96;
+        box(ctx, x, y, w, h, { bg: hc === c[0] ? '#fff5fb' : '#fff', col: hc === c[0] ? ACC : INK, lw: hc === c[0] ? 2.8 : 2, r: 12 });
+        label(ctx, c[1], x + w / 2, y + (sm ? 15 : 19), { size: sm ? 8.5 : 10, w: 900, color: hc === c[0] ? ACC_DK : COL.muted, align: 'center' });
+        const mx = x + w / 2, my = y + (sm ? 46 : 60);
+        if (!c[0]) {
+          cell(ctx, sm ? x + 30 : mx - 40, my, sm ? 16 : 22, { bg: '#fff4e6' });
+          if (sm) label(ctx, 'deri · karaciğer · böbrek', mx, y + h - 9, { size: 8.5, w: 700, color: INK, align: 'center' });
+          else ['deri', 'karaciğer', 'böbrek'].forEach((s, i) => label(ctx, s, mx + 4, my - 16 + i * 16, { size: 10.5, w: 700, color: INK }));
+        } else { egg(ctx, sm ? x + 44 : mx - 44, my, sm ? 11 : 15); sperm(ctx, sm ? x + 96 : mx + 14, my, sm ? 1.2 : 1.5, '#4263eb'); }
+        if (hc === c[0]) spark(ctx, sm ? (c[0] ? x + 70 : x + 30) : (c[0] ? mx - 14 : mx - 40), my, sm ? 20 : 28, COL.bad, pulse * k);
+      });
+      /* soru kutusu */
+      const qy = sm ? 112 : 150, qh = sm ? 66 : 112;
+      box(ctx, sm ? 14 : 24, qy, sm ? 294 : 344, qh, { bg: TINTC, r: 12 });
+      if (hc === 0) label(ctx, 'Bu hücre döllenmeye katılamaz: üreme hücresi değil.', sm ? 161 : 196, qy + (sm ? 38 : 44), { size: sm ? 10.5 : 12.5, w: 800, color: INK, align: 'center' });
+      else {
+        label(ctx, ask ? 'Bu hücre döllenmeye katıldı mı?' : fe ? 'Döllenmeye katıldı.' : 'Döllenmeye katılmadı.', sm ? 161 : 196, qy + (sm ? 19 : 24), { size: sm ? 10.5 : 12.5, w: 800, color: INK, align: 'center' });
+        cbtn(ctx, fb2(sm)[0], 'Katıldı', fe === 1, { on: COL.ok, size: sm ? 11.5 : 12.5 }); cbtn(ctx, fb2(sm)[1], 'Katılmadı', fe === 0, { on: COL.gry, size: sm ? 11.5 : 12.5 });
+      }
+      /* sonuç: mutasyonlu gen zigota ulaşabiliyor mu */
+      const ry = sm ? 188 : 274, rh = sm ? 56 : 110, ym = ry + (sm ? 40 : 62);
+      box(ctx, sm ? 14 : 24, ry, sm ? 294 : 344, rh, { bg: '#fff', col: INK, r: 12 });
+      const zx = sm ? 262 : 304, zr = sm ? 12 : 20, x0 = sm ? 38 : 50, x1 = zx - zr - 8;
+      pillFit(ctx, pass ? 'KALITSAL OLDU' : hc === 1 && fe < 0 ? 'SONUÇ?' : 'KALITSAL DEĞİL', sm ? 161 : 196, ry + (sm ? 16 : 20), sm ? 180 : 170, { bg: pass ? COL.ok : hc === 1 && fe < 0 ? COL.org : COL.gry, size: sm ? 10 : 11.5 });
+      egg(ctx, zx, ym, zr, { bg: pass ? '#fff0f6' : '#f1f3f5' });
+      if (pass) { arrow(ctx, x0, ym, x1, ym, COL.ok, 2.8); if (k > 0.9) dot(ctx, zx + 3, ym - 3, zr * 0.3, COL.bad); }
+      else { const xe = sm ? (hc === 1 ? 150 : 96) : (hc === 1 ? 196 : 130); line(ctx, x0, ym, lerp(x0, xe, k), ym, COL.gry, 2.8); if (k > 0.9) { if (ask) label(ctx, '?', xe + 6, ym, { size: sm ? 15 : 19, w: 900, color: COL.org, align: 'center', base: 'middle' }); else mark(ctx, xe + 6, ym, 'bad', COL.bad, 5); } }
+      label(ctx, 'zigot', zx, ry + rh - (sm ? 6 : 10), { size: sm ? 8.5 : 10, w: 700, color: COL.muted, align: 'center' });
+      if (!sm) label(ctx, hc === 1 ? (fe < 0 ? 'cevap bekleniyor' : fe ? 'katıldı: mutasyon yavruya geçti' : 'katılmadı: yol kapandı') : 'vücut hücresi yavru oluşturmaz', 60, ry + rh - 12, { size: 10.5, w: 700, color: COL.muted });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'MUTASYON NEREDE?', 502, 32, 200, { bg: ACC, size: 12 });
+        cbtn(ctx, hb(false)[0], 'Vücut hücresi', hc === 0); cbtn(ctx, hb(false)[1], 'Üreme hücresi', hc === 1);
+        box(ctx, 404, 154, 197, 110, { bg: TINTC, r: 12 });
+        label(ctx, 'KURAL', 502, 174, { size: 11, w: 900, color: COL.muted, align: 'center' });
+        wrapText(ctx, 'Vücut hücresi: yalnız o bireyi etkiler. Üreme hücresi: döllenmeye katılırsa yavruya geçebilir.', 502, 194, 181, 15, { size: 11, w: 700, color: INK, align: 'center' });
+        bullets(ctx, ['Vücut: deri, karaciğer, böbrek', 'Üreme: kesin değil, döllenme şart'], 410, 288, 180, { size: 11.5, lh: 15 });
+      } else {
+        box(ctx, 6, 258, 310, 164, { bg: '#fff', r: 16 });
+        cbtn(ctx, hb(true)[0], 'Vücut hücresi', hc === 0, { size: 12 }); cbtn(ctx, hb(true)[1], 'Üreme hücresi', hc === 1, { size: 12 });
+        label(ctx, 'KURAL', 161, 326, { size: 10.5, w: 900, color: COL.muted, align: 'center' });
+        wrapText(ctx, 'Vücut hücresi: yalnız o bireyi etkiler. Üreme hücresi: döllenmeye katılırsa yavruya geçebilir.', 161, 346, 282, 14.5, { size: 10.5, w: 700, color: INK, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · mutasyon her zaman kötü mü? ---- */
+scene('sc-etki', st => {
+  /* etki: ölümcül, zararlı ve yararlı mutasyonlar; seçili etki solda vurgulanır.
+     alel: her "yeni mutasyon" göz rengi geninin bir alelini daha ortaya çıkarır */
+  let mod = 'etki', ef = 2, al = 1, sT = -9;
+  const EF = [
+    { n: 'Letal (ölümcül)', h: 'Ölümcül', s: 'letal', d: 'Mutasyon o hücrenin ya da bireyin yaşamasını engeller: birey gelişemez.', fb: 'Ölümcül (letal) mutasyon: canlının yaşamasını engeller. Mutasyonların bir bölümü böyle sonuçlanır.' },
+    { n: 'Zararlı', h: 'Zararlı', s: 'hastalık', d: 'Hücre denetimsiz çoğalır ya da organ düzgün çalışmaz: hastalık (kanser) ve kalıtsal bozukluklar.', fb: 'Zararlı mutasyon: hücrenin denetimi bozulur; hastalıklara (kanser) ya da kalıtsal bozukluklara yol açabilir.' },
+    { n: 'Yararlı', h: 'Yararlı', s: 'avantaj', d: 'Bireyi o ortamda daha başarılı kılar: hayatta kalma şansını artırır ve yavrulara geçer.', fb: 'Yararlı mutasyon: bireyin o ortamdaki hayatta kalma şansını artırır. Nadir olsalar da vardır: alelleri ve varyasyonu oluştururlar.' }];
+  const AL = [['ela', '#8a5a2b'], ['mavi', '#1c7ed6'], ['yeşil', '#2f9e44'], ['gri', '#868e96']], SUP = ['¹', '²', '³', '⁴'];
+  const eb = sm => (sm ? [[12, 290, 94, 32], [111, 290, 94, 32], [210, 290, 94, 32]] : [[404, 54, 197, 38], [404, 100, 197, 38], [404, 146, 197, 38]]);
+  const ab = sm => (sm ? [[12, 274, 296, 34]] : [[404, 54, 197, 38]]);
+  const sayA = () => setFb(st, al === 1 ? 'Göz rengi geni, aldığı alele göre farklı renk göz yapar. Şimdilik tek alel (G¹) var: herkes ela gözlü olurdu.' : `Yeni mutasyon: genin bir başka biçimi (alel) ortaya çıktı: ${AL[al - 1][0]} göz rengi. Aleller mutasyonlarla oluşur.`, al > 1 ? 'good' : '');
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'etki') { const b = eb(p.small).findIndex(r => hitR(r, p.x, p.y)); ef = b >= 0 ? b : (ef + 1) % 3; sT = st.t; setFb(st, EF[ef].fb, ef === 2 ? 'good' : ''); }
+    else { al = al >= 4 ? 1 : al + 1; sT = st.t; sayA(); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sT = st.t; if (v === 'alel') sayA(); else setFb(st, EF[ef].fb, ''); });
+  setFb(st, EF[ef].fb, '');
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t, p = t - sT;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'etki') {
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 262 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'mutasyonların etkisi', sm ? 16 : 26, sm ? 26 : 30, { size: sm ? 10 : 11, w: 800, color: COL.muted });
+      /* oran çubuğu: büyük kısım zararlı / ölümcül, küçük kısım yararlı */
+      const bx = sm ? 20 : 40, bw = sm ? 290 : 312, by = sm ? 42 : 48, bh = sm ? 16 : 20;
+      box(ctx, bx, by, bw, bh, { bg: COL.gry, r: 8 });
+      ctx.save(); ctx.beginPath(); rr(ctx, bx, by, bw, bh, 8); ctx.clip(); ctx.fillStyle = COL.bad; ctx.fillRect(bx, by, bw * 0.86, bh); ctx.fillStyle = COL.ok; ctx.fillRect(bx + bw * 0.86, by, bw * 0.14, bh); ctx.restore();
+      box(ctx, bx, by, bw, bh, { bg: 'rgba(0,0,0,0)', r: 8, lw: 1.8 });
+      const ly = by + bh + (sm ? 16 : 21);
+      label(ctx, 'çoğunlukla zararlı / ölümcül', bx + bw * (sm ? 0.42 : 0.41), ly, { size: sm ? 9.5 : 10.5, w: 800, color: COL.muted, align: 'center' });
+      label(ctx, 'nadir: yararlı', bx + bw, ly, { size: sm ? 9.5 : 10.5, w: 800, color: COL.ok, align: 'right' });
+      /* üç kart */
+      const cb = i => (sm ? [12 + i * 99, 92, 94, 104] : [24 + i * 120, 112, 110, 150]), iy = sm ? 142 : 176;
+      EF.forEach((e, i) => {
+        const r = cb(i), cx = r[0] + r[2] / 2, on = i === ef;
+        box(ctx, r[0], r[1], r[2], r[3], { bg: on ? '#fff5fb' : '#fff', col: on ? ACC : INK, lw: on ? 2.8 : 2, r: 12 });
+        if (i === 0) { cell(ctx, cx, iy, sm ? 19 : 26, { bg: '#f1f3f5', core: '#e9ecef' }); mark(ctx, cx, iy, 'bad', COL.bad, sm ? 6 : 8); }
+        else if (i === 1) [[0, -22], [-20, -8], [20, -8], [-20, 14], [20, 14], [0, 26], [0, 0]].forEach(q => { const rr2 = sm ? 8 : 10; dot(ctx, cx + q[0] * (sm ? 0.75 : 1), iy + q[1] * (sm ? 0.75 : 1), rr2, on ? '#ff8787' : '#ffa8a8'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx + q[0] * (sm ? 0.75 : 1), iy + q[1] * (sm ? 0.75 : 1), rr2, 0, TAU); ctx.stroke(); });
+        else { arrow(ctx, cx, iy + (sm ? 20 : 34), cx, iy - (sm ? 20 : 34), COL.ok, sm ? 6 : 8); spark(ctx, cx, iy - (sm ? 25 : 40), sm ? 12 : 16, COL.ok, 0.5 + 0.5 * Math.sin(t * 3)); }
+        label(ctx, e.h, cx, r[1] + r[3] - (sm ? 20 : 30), { size: sm ? 11 : 12.5, w: 900, color: on ? ACC_DK : INK, align: 'center' });
+        label(ctx, e.s, cx, r[1] + r[3] - (sm ? 5 : 10), { size: sm ? 9 : 10.5, w: 700, color: COL.muted, align: 'center' });
+      });
+      wrapText(ctx, EF[ef].d, sm ? 161 : 196, sm ? 214 : 302, sm ? 282 : 320, sm ? 14 : 15, { size: sm ? 10.5 : 11.5, w: 700, color: INK, align: 'center' });
+      if (!sm) pillFit(ctx, 'çoğu zararlı · ama hepsi değil', 196, 376, 300, { bg: TINTC, color: ACC_DK, size: 12 });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ZARAR MI, YARAR MI?', 502, 32, 200, { bg: ACC, size: 12 });
+        EF.forEach((e, i) => cbtn(ctx, eb(false)[i], e.n, i === ef));
+        label(ctx, 'yararlı mutasyon örnekleri', 502, 200, { size: 11, w: 900, color: COL.muted, align: 'center' });
+        bullets(ctx, ['FOXP2 geni: konuşma', 'Çene kasları körelip kafatası genişledi → beyin hacmi arttı', 'Bizi hayatta tutan mutasyonlar', 'Alelleri oluşturur'], 410, 222, 180, { size: 11.5, lh: 15 });
+      } else {
+        box(ctx, 6, 276, 310, 146, { bg: '#fff', r: 16 });
+        EF.forEach((e, i) => cbtn(ctx, eb(true)[i], i === 0 ? 'Letal' : e.n, i === ef, { size: 12 }));
+        label(ctx, 'yararlı mutasyon örnekleri', 161, 344, { size: 10, w: 900, color: COL.muted, align: 'center' });
+        wrapText(ctx, 'FOXP2 geni (konuşma) · çene kaslarının körelip kafatasının genişlemesiyle beyin hacminin artması', 161, 364, 282, 14.5, { size: 10.5, w: 700, color: INK, align: 'center' });
+      }
+    } else {
+      /* alel: göz rengi geninin mutasyonla oluşan farklı biçimleri */
+      const k = anim(p, 0.7), cw = sm ? 74 : 84, cx0 = sm ? 46 : 62, cy = sm ? 8 : 8;
+      box(ctx, sm ? 6 : 8, cy, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+      label(ctx, 'göz rengi geni', sm ? 161 : 196, cy + (sm ? 18 : 26), { size: sm ? 10 : 11.5, w: 800, color: COL.muted, align: 'center' });
+      const dx = sm ? 40 : 60, dw = sm ? 242 : 272, dy = cy + (sm ? 46 : 56), stw = dw / 9;
+      dna(ctx, dx, dy, dw, 'TCAGGTACG', { mut: p < 1.4 && al > 1 ? 2 : -1, to: 'A', k: p < 1.4 ? Math.max(k, 0.55 + 0.45 * Math.sin(t * 5)) : 0, letters: true, h: 9, ls: 9 });
+      if (p < 1.4 && al > 1) { spark(ctx, dx + stw * 2.5, dy, 18, COL.bad, 0.6 + 0.4 * Math.sin(t * 5)); arrow(ctx, dx + stw * 2.5, dy + 18, cx0 + cw * (al - 1), cy + (sm ? 84 : 118), ACC, 2.2); }
+      AL.forEach((a, i) => {
+        const x = (sm ? 12 : 24) + i * cw, w = sm ? 68 : 76, y = cy + (sm ? 84 : 118), h = sm ? 136 : 170, mx = x + w / 2, on = i < al;
+        box(ctx, x, y, w, h, { bg: on ? '#fff5fb' : '#fff', col: on ? ACC : '#adb5bd', lw: on ? 2 : 1.6, r: 12 });
+        if (on) { eye(ctx, mx, y + (sm ? 62 : 84), sm ? 21 : 27, a[1], { alpha: i === al - 1 ? k : 1 }); label(ctx, 'G' + SUP[i], mx, y + h - (sm ? 42 : 52), { size: sm ? 13 : 15, w: 900, color: ACC_DK, align: 'center' }); label(ctx, a[0], mx, y + h - (sm ? 22 : 28), { size: sm ? 10.5 : 12, w: 800, color: INK, align: 'center' }); }
+        else { label(ctx, '?', mx, y + (sm ? 62 : 84), { size: sm ? 26 : 32, w: 900, color: '#adb5bd', align: 'center', base: 'middle' }); label(ctx, 'G' + SUP[i], mx, y + h - (sm ? 22 : 28), { size: sm ? 10.5 : 12, w: 800, color: '#adb5bd', align: 'center' }); }
+      });
+      if (!sm) pillFit(ctx, 'her mutasyon: yeni bir alel', 196, 374, 320, { bg: TINTC, color: ACC_DK, size: 12 });
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'ALELLER NASIL OLUŞUR?', 502, 32, 200, { bg: ACC, size: 12 });
+        cbtn(ctx, ab(false)[0], 'YENİ MUTASYON', al > 1);
+        box(ctx, 404, 102, 197, 96, { bg: TINTC, r: 12 });
+        label(ctx, 'ALEL', 502, 122, { size: 11, w: 900, color: COL.muted, align: 'center' });
+        wrapText(ctx, 'Bir genin farklı biçimlerine alel denir.', 502, 142, 181, 15, { size: 11.5, w: 800, color: INK, align: 'center' });
+        statBox(ctx, 404, 208, 93, 62, 'alel sayısı', al, { k: 0.75 + 0.25 * back(anim(p, 0.4)) }); statBox(ctx, 508, 208, 93, 62, 'farklı göz', al, { col: ACC_DK, k: 0.75 + 0.25 * back(anim(p, 0.4)) });
+        bullets(ctx, ['Aleller mutasyonla oluşur', 'Her alel başka bir özellik yapar', 'Varyasyonun kaynağı'], 410, 286, 180, { size: 11.5, lh: 15 });
+      } else {
+        box(ctx, 6, 266, 310, 156, { bg: '#fff', r: 16 });
+        cbtn(ctx, ab(true)[0], 'YENİ MUTASYON', al > 1);
+        statBox(ctx, 12, 318, 144, 44, 'alel sayısı', al, { small: true, k: 0.8 + 0.2 * back(anim(p, 0.4)) }); statBox(ctx, 166, 318, 144, 44, 'farklı göz rengi', al, { small: true, col: ACC_DK, k: 0.8 + 0.2 * back(anim(p, 0.4)) });
+        label(ctx, 'alel: bir genin farklı biçimi · mutasyonla oluşur', 161, 400, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · modifikasyon: genin ifadesi değişir ---- */
+scene('sc-modifikasyon', st => {
+  /* tavsan: Himalaya tavşanında buz deneyi (kazı → buz → siyah tüy); tuval ya da düğmelerle ilerler.
+     sicaklik: aynı tavşan soğuk, ılık ve sıcak ortamda; genin ifadesi sıcaklığa göre değişir (derste yalnız buz deneyi var) */
+  let mod = 'tavsan', step = 0, sT = -9, tp = 1, tT = -9, lv = 0.5;
+  const TFB = [
+    'Himalaya tavşanı: gövdesi beyaz, uçları (kulak, burun, pati, kuyruk) siyah. Bütün tüyler aynı genlerle yapılır.',
+    'Sırttaki kürk kazındı: altındaki deri görünüyor. Tıkla: üzerine buz konar.',
+    'Kazınan yere buz kondu: bölge soğudu. Tıkla: yeni tüyler çıkınca ne renk olacak?',
+    'Soğuyan bölgede siyah tüyler çıktı: soğukta gen ifade edildi. Genlerin yapısı değişmedi, ifadesi değişti: modifikasyon (kalıtsal değil).'];
+  const SFB = [
+    'Soğuk ortam: gen vücudun her yerinde ifade ediliyor; uçlarla birlikte gövdedeki tüyler de siyah çıkıyor. (Ek bilgi: ders notunda yok; derste yalnız buz deneyi anlatıldı.)',
+    'Ilık ortam: gen yalnız soğuk olan uçlarda (kulak, burun, pati, kuyruk) ifade ediliyor: uçlar siyah, gövde beyaz. Bu, bildiğimiz Himalaya tavşanı.',
+    'Sıcak ortam: genin ifadesi iyice azalıyor; uçlardaki tüyler de beyaza dönüyor. (Ek bilgi: ders notunda yok; derste yalnız buz deneyi anlatıldı.)'];
+  const tb = sm => (sm ? [[12, 276, 94, 32], [111, 276, 94, 32], [210, 276, 94, 32]] : [[404, 54, 197, 38], [404, 100, 197, 38], [404, 146, 197, 38]]);
+  const pb = sm => (sm ? [[12, 276, 94, 32], [111, 276, 94, 32], [210, 276, 94, 32]] : [[404, 54, 197, 38], [404, 100, 197, 38], [404, 146, 197, 38]]);
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'tavsan') { const b = tb(p.small).findIndex(r => hitR(r, p.x, p.y)); step = b >= 0 ? b + 1 : (step + 1) % 4; sT = st.t; setFb(st, TFB[step], step === 3 ? 'good' : ''); }
+    else { const b = pb(p.small).findIndex(r => hitR(r, p.x, p.y)); tp = b >= 0 ? b : (tp + 1) % 3; tT = st.t; setFb(st, SFB[tp], tp === 1 ? 'good' : ''); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); if (v === 'tavsan') { step = 0; sT = st.t; setFb(st, TFB[0], ''); } else { tp = 1; tT = st.t; setFb(st, SFB[1], 'good'); } });
+  setFb(st, TFB[0], '');
+  st.update = dt => { lv += ((tp === 0 ? 0.15 : tp === 2 ? 0.9 : 0.5) - lv) * Math.min(1, dt * 5); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (mod === 'tavsan') {
+      const p = t - sT, k = anim(p, 0.6);
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+      if (!sm) label(ctx, 'Himalaya tavşanı', 26, 30, { size: 11, w: 800, color: COL.muted });
+      rabbit(ctx, sm ? 161 : 196, sm ? 134 : 218, sm ? 1.4 : 2, { patch: step ? step : 0, pa: step ? k : 0 });
+      const tx = sm ? 70 : 110, ty = sm ? 44 : 72;
+      if (step === 0) {
+        tag(ctx, 'uçlar siyah', tx, ty, sm ? 100 : 130, { size: sm ? 10 : 11.5 });
+        arrow(ctx, tx + (sm ? 34 : 42), ty - 12, sm ? 208 : 236, sm ? 26 : 54, COL.muted, 1.8);
+        label(ctx, 'kulak · burun · pati · kuyruk', sm ? 88 : tx, ty + 20, { size: sm ? 9.5 : 10.5, w: 700, color: COL.muted, align: 'center' });
+      } else {
+        tag(ctx, ['kürk kazındı', 'üzerine buz', 'siyah tüy çıktı'][step - 1], tx, ty, sm ? 104 : 150, { size: sm ? 10 : 11.5, bg: step === 3 ? '#fff3bf' : '#fff' });
+        arrow(ctx, tx + (sm ? 26 : 40), ty + 12, sm ? 146 : 174, sm ? 102 : 170, step === 3 ? INK : COL.muted, 1.8);
+      }
+      stepStrip(ctx, ['kürkü kazı', 'buz koy', 'tüyler çık'], step - 1, sm ? 230 : 372, sm ? 14 : 24, sm ? 308 : 368);
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'BUZ DENEYİ', 502, 32, 200, { bg: ACC, size: 12 });
+        ['1 · Kürkü kazı', '2 · Üzerine buz', '3 · Tüyler çıkınca'].forEach((s, i) => cbtn(ctx, tb(false)[i], s, step === i + 1));
+        box(ctx, 404, 196, 197, 84, { bg: TINTC, r: 12 });
+        label(ctx, 'gövde', 412, 214, { size: 9.5, w: 800, color: COL.muted }); dna(ctx, 462, 210, 132, 'ATGCAT', { letters: true, h: 7, ls: 8 });
+        label(ctx, 'uçlar', 412, 246, { size: 9.5, w: 800, color: COL.muted }); dna(ctx, 462, 242, 132, 'ATGCAT', { letters: true, h: 7, ls: 8 });
+        label(ctx, 'ikisinde de DNA aynı', 502, 270, { size: 10, w: 900, color: ACC_DK, align: 'center' });
+        bullets(ctx, ['Değişen: genlerin ifadesi', 'Değişmeyen: genlerin yapısı', 'Kalıtsal değil: yavruya geçmez'], 410, 302, 180, { size: 11.5, lh: 15 });
+      } else {
+        box(ctx, 6, 262, 310, 160, { bg: '#fff', r: 16 });
+        ['Kürkü kazı', 'Üzerine buz', 'Tüyler çıktı'].forEach((s, i) => cbtn(ctx, tb(true)[i], s, step === i + 1, { size: 12 }));
+        label(ctx, 'gövde', 16, 334, { size: 9.5, w: 800, color: COL.muted }); dna(ctx, 64, 330, 234, 'ATGCAT', { letters: true, h: 8, ls: 8.5 });
+        label(ctx, 'uçlar', 16, 362, { size: 9.5, w: 800, color: COL.muted }); dna(ctx, 64, 358, 234, 'ATGCAT', { letters: true, h: 8, ls: 8.5 });
+        label(ctx, 'ikisinde de DNA aynı: değişen genlerin ifadesi', 161, 398, { size: 10, w: 900, color: ACC_DK, align: 'center' });
+      }
+    } else {
+      const p = t - tT, k = anim(p, 0.8), cold = tp === 0, hot = tp === 2;
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 242 : 392, { bg: '#fff', r: 16 });
+      box(ctx, sm ? 14 : 24, sm ? 20 : 44, sm ? 294 : 344, sm ? 196 : 252, { bg: cold ? '#e7f5ff' : hot ? '#ffe3e3' : '#fff4e6', col: INK, lw: 2, r: 12 });
+      /* termometre */
+      const tx = sm ? 32 : 44, ty = sm ? 52 : 84, th = sm ? 136 : 170;
+      box(ctx, tx - 6, ty, 12, th, { bg: '#fff', r: 6, lw: 1.6 });
+      ctx.save(); ctx.beginPath(); rr(ctx, tx - 4, ty + 2, 8, th - 4, 4); ctx.clip(); ctx.fillStyle = cold ? '#74c0fc' : hot ? '#fa5252' : '#fab005'; ctx.fillRect(tx - 5, ty + th - th * lv, 10, th * lv); ctx.restore();
+      dot(ctx, tx, ty + th + 2, 10, cold ? '#74c0fc' : hot ? '#fa5252' : '#fab005'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(tx, ty + th + 2, 10, 0, TAU); ctx.stroke();
+      if (cold) (sm ? [[268, 46], [252, 112], [284, 172], [70, 60]] : [[330, 84], [60, 84], [330, 196], [60, 200], [100, 128], [300, 140]]).forEach(q => snow(ctx, q[0], q[1] + Math.sin(t * 1.5 + q[0]) * 3, sm ? 5 : 7));
+      if (hot) sun(ctx, sm ? 272 : 334, sm ? 54 : 86, sm ? 11 : 15);
+      rabbit(ctx, sm ? 170 : 196, sm ? 150 : 222, sm ? 1.4 : 2, { body: cold, dark: hot ? { ear: 0, nose: 0, paw: 0, tail: 0 } : { ear: 1, nose: 1, paw: 1, tail: 1 } });
+      pillFit(ctx, ['soğuk ortam', 'ılık ortam', 'sıcak ortam'][tp], sm ? 161 : 196, sm ? 234 : 324, sm ? 160 : 190, { bg: cold ? '#4dabf7' : hot ? '#fa5252' : '#fab005', size: sm ? 11.5 : 13 });
+      if (!sm) label(ctx, cold ? 'gen her yerde ifade ediliyor: gövde de siyah' : hot ? 'genin ifadesi azalıyor: uçlar da beyaza dönüyor' : 'gen yalnız soğuk uçlarda ifade ediliyor', 196, 354, { size: 11.5, w: 800, color: INK, align: 'center' });
+      const lvl = cold ? 1 : hot ? 0.08 : 0.5, bx = sm ? 26 : 416, bw = sm ? 270 : 176, by = sm ? 346 : 240;
+      const meter = () => { box(ctx, bx, by, bw, sm ? 12 : 14, { bg: '#f1f3f5', r: 6, lw: 1.6 }); ctx.save(); ctx.beginPath(); rr(ctx, bx, by, bw, sm ? 12 : 14, 6); ctx.clip(); ctx.fillStyle = ACC; ctx.fillRect(bx, by, bw * lvl * (0.4 + 0.6 * k), sm ? 12 : 14); ctx.restore(); };
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'SICAKLIK NE YAPAR?', 502, 32, 200, { bg: ACC, size: 12 });
+        ['Soğuk ortam', 'Ilık ortam', 'Sıcak ortam'].forEach((s, i) => cbtn(ctx, pb(false)[i], s, tp === i));
+        box(ctx, 404, 196, 197, 84, { bg: TINTC, r: 12 });
+        label(ctx, 'genin ifadesi', 502, 216, { size: 11, w: 800, color: COL.muted, align: 'center' });
+        meter();
+        label(ctx, 'az', bx, by + 34, { size: 10, w: 700, color: COL.muted }); label(ctx, 'çok', bx + bw, by + 34, { size: 10, w: 700, color: COL.muted, align: 'right' });
+        bullets(ctx, ['Gen aynı', 'Soğuk → gen çok ifade edilir → siyah pigment', 'Sıcak → ifade azalır → pigment az'], 410, 304, 180, { size: 11, lh: 14, gap: 6 });
+        label(ctx, 'ek bilgi: ders notunda yok', 502, 390, { size: 10, w: 700, color: COL.muted, align: 'center' });
+      } else {
+        box(ctx, 6, 258, 310, 164, { bg: '#fff', r: 16 });
+        ['Soğuk', 'Ilık', 'Sıcak'].forEach((s, i) => cbtn(ctx, pb(true)[i], s, tp === i, { size: 12 }));
+        label(ctx, 'genin ifadesi', 161, 330, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        meter();
+        label(ctx, cold ? 'soğukta gen her yerde ifade edilir' : hot ? 'ifade azalır: uçlar da beyaz' : 'yalnız soğuk uçlarda ifade edilir', 161, 392, { size: 10.5, w: 800, color: INK, align: 'center' });
+        label(ctx, 'ek bilgi: ders notunda yok', 161, 410, { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+      }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · adaptasyon: seçilimin sonucu ---- */
+scene('sc-adaptasyon', st => {
+  /* tilki: kutup ve ekvator tilkisi yan yana; seçili olanın özellikleri vurgulanır.
+     secilim: 12 tilkilik popülasyonda kulak boyu çeşitlidir; soğuk ya da sıcak dönem seçilince uyumsuzlar ölür,
+     kalanlar ürer ve yeni kuşağın ortalaması kayar */
+  let mod = 'tilki', tk = 0, gen = 1, env = null, ph = 0, sT = -9, pack = [];
+  const TFB = [
+    'Kutup tilkisi: beyaz kürk karın üzerinde fark edilmesini engeller. Kulak ve burun kısa, küçüktür: soğuğa maruz kalan yüzey alanı azaltılır, ısı kaybı az olur. Bu özellikler kalıtsaldır.',
+    'Ekvator tilkisi: kulaklar uzun, burun iridir. Isı kaybedilen yüzey artar ve tilki serinler. Ortam zaten sıcak olduğu için yüzey alanının artması sorun değildir. Bu özellikler de kalıtsaldır.'];
+  const ROW = [
+    [['KÜRK', 'beyaz'], ['KULAK · BURUN', 'kısa · küçük'], ['ISI KAYBI', 'az → ısınır']],
+    [['KÜRK', 'kızıl'], ['KULAK · BURUN', 'uzun · iri'], ['ISI KAYBI', 'çok → serinler']]];
+  const init = () => { const R = rng(5); pack = Array.from({ length: 12 }, (_, i) => ({ e: (i + 0.5) / 12, alive: true })).sort(() => R() - 0.5); };
+  init();
+  const mean = () => pack.reduce((s, f) => s + f.e, 0) / pack.length;
+  const alive = () => pack.filter(f => f.alive).length;
+  const xl = sm => (sm ? [[12, 274, 148, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]]);
+  const xb = sm => (sm ? [[12, 274, 148, 32], [166, 274, 144, 32]] : [[404, 54, 197, 38], [404, 102, 197, 38]]);
+  const reproduce = () => {
+    const R = rng(gen * 13 + 3), par = pack.filter(f => f.alive), up = env === 'hot';
+    gen++;
+    pack = Array.from({ length: 12 }, () => { const q = par[Math.floor(R() * par.length)]; return { e: clamp(q.e + (R() - 0.5) * 0.2, 0.04, 0.96), alive: true }; }).sort(() => R() - 0.5);
+    ph = 2; sT = st.t;
+    setFb(st, `Hayatta kalanlar üredi. Yeni kuşak (${gen}) ${up ? 'iri' : 'küçük'} kulaklı ebeveynlere benziyor: ortalama kulak boyu ${up ? 'büyüdü' : 'küçüldü'}. Değişim kalıtsaldır: adaptasyon.` + (gen >= 4 ? ' Seçilim sürerse zamanla yeni türler oluşur.' : ''), 'good');
+  };
+  const go = k => {
+    env = k; ph = 1; sT = st.t;
+    pack.slice().sort((a, b) => a.e - b.e).forEach((f, i) => { f.alive = k === 'cold' ? i < 6 : i >= 6; });
+    setFb(st, k === 'cold' ? 'Soğuk dönem (buzul çağı): iri kulaklı tilkiler çok ısı kaybedip öldü; küçük kulaklılar hayatta kaldı. Doğa en uyumlu bireyleri seçti.' : 'Sıcak dönem: küçük kulaklı tilkiler vücut ısısını atamadı; iri kulaklılar hayatta kaldı. Doğa en uyumlu bireyleri seçti.', 'bad');
+  };
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y);
+    if (mod === 'tilki') { const b = xl(p.small).findIndex(r => hitR(r, p.x, p.y)); tk = b >= 0 ? b : 1 - tk; sT = st.t; setFb(st, TFB[tk], 'good'); }
+    else { const b = xb(p.small).findIndex(r => hitR(r, p.x, p.y)); if (ph === 1) return; go(b >= 0 ? (b ? 'hot' : 'cold') : (env === 'hot' ? 'hot' : 'cold')); }
+  });
+  const setSeg = seg(st, 'konu', v => { mod = v; setSeg(v); sT = st.t; if (v === 'tilki') setFb(st, TFB[tk], 'good'); else { init(); gen = 1; env = null; ph = 0; setFb(st, 'Popülasyonda 12 tilki var: kulak boyu küçükten iriye çeşitlidir (varyasyon). Bir dönem seç: doğa hangilerini ayakta bırakır?', ''); } });
+  setFb(st, TFB[0], 'good');
+  st.update = dt => { if (mod === 'secilim' && ph === 1 && st.t - sT > 1.8) reproduce(); };
+  st.draw = g => {
+    const B = start(st, g), { ctx } = B, sm = B.small, t = st.t, p = t - sT, k = anim(p, 0.7);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const band = (y, h, bg, on) => { box(ctx, sm ? 14 : 24, y, sm ? 294 : 344, h, { bg, col: on ? ACC : INK, lw: on ? 2.8 : 2, r: 12 }); };
+    if (mod === 'tilki') {
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+      const y1 = sm ? 20 : 24, h1 = sm ? 106 : 168, y2 = sm ? 134 : 208, fs = sm ? 1.1 : 1.7, fx = sm ? 96 : 140;
+      band(y1, h1, '#eef6ff', tk === 0); band(y2, h1, '#e9fac8', tk === 1);
+      (sm ? [[40, 40], [280, 52], [36, 104], [284, 112]] : [[70, 50], [330, 60], [50, 150], [340, 166], [110, 92], [290, 120]]).forEach(q => dot(ctx, q[0], q[1] + Math.sin(t * 1.4 + q[0]) * 2, 2.4, '#74c0fc'));
+      (sm ? [[36, 222], [72, 230], [250, 222], [284, 230]] : [[60, 352], [96, 364], [290, 352], [336, 364], [180, 358]]).forEach(q => { line(ctx, q[0], q[1], q[0] - 3, q[1] - 9, '#74b816', 2); line(ctx, q[0], q[1], q[0] + 3, q[1] - 10, '#66a80f', 2); });
+      label(ctx, 'kutup', sm ? 28 : 40, sm ? 34 : 42, { size: sm ? 10 : 11, w: 900, color: tk === 0 ? ACC_DK : COL.muted });
+      label(ctx, 'ekvator', sm ? 28 : 40, y2 + (sm ? 14 : 18), { size: sm ? 10 : 11, w: 900, color: tk === 1 ? ACC_DK : COL.muted });
+      fox(ctx, fx, sm ? 86 : 128, fs, { col: '#f1f3f5', ear: 0.1, snout: 0.15 });
+      fox(ctx, fx, sm ? 204 : 318, sm ? 1.0 : 1.7, { col: '#e8590c', ear: 1, snout: 0.9 });
+      /* özellikler: kutup üstte, ekvator altta; seçili olan koyu */
+      ROW.forEach((rows, b) => rows.filter((r, i) => i < (sm ? 2 : 3)).forEach((r, i) => {
+        const y = (b ? y2 : y1) + (sm ? 34 + i * 30 : 52 + i * 44), x = sm ? 250 : 302, on = tk === b;
+        label(ctx, r[0], x, y, { size: sm ? 8 : 10, w: 800, color: COL.muted, align: 'center', alpha: on ? 1 : 0.45 });
+        label(ctx, r[1], x, y + (sm ? 14 : 18), { size: sm ? 10.5 : 12.5, w: 900, color: on ? ACC_DK : INK, align: 'center', alpha: on ? 1 : 0.45 });
+      }));
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'KUTUP MU, EKVATOR MU?', 502, 32, 200, { bg: ACC, size: 12 });
+        cbtn(ctx, xl(false)[0], 'Kutup', tk === 0); cbtn(ctx, xl(false)[1], 'Ekvator', tk === 1);
+        box(ctx, 404, 108, 197, 232, { bg: TINTC, r: 12 });
+        ['kutup', 'ekvator'].forEach((s, i) => label(ctx, s, i ? 550 : 478, 130, { size: 10.5, w: 900, color: tk === i ? ACC_DK : COL.muted, align: 'center' }));
+        [['kürk', 'beyaz', 'kızıl'], ['kulak', 'kısa', 'uzun'], ['ısı kaybı', 'az', 'çok'], ['ortam', 'soğuk', 'sıcak']].forEach((r, i) => {
+          const y = 160 + i * 44;
+          if (i) line(ctx, 414, y - 26, 590, y - 26, '#f9b8d9', 1.4);
+          label(ctx, r[0], 412, y, { size: 10.5, w: 700, color: COL.muted });
+          label(ctx, r[1], 478, y, { size: 12, w: 900, color: tk === 0 ? ACC_DK : INK, align: 'center' }); label(ctx, r[2], 550, y, { size: 12, w: 900, color: tk === 1 ? ACC_DK : INK, align: 'center' });
+        });
+        pillFit(ctx, 'adaptasyon: kalıtsaldır', 502, 366, 190, { bg: COL.ok, size: 12.5 });
+      } else {
+        box(ctx, 6, 260, 310, 162, { bg: '#fff', r: 16 });
+        cbtn(ctx, xl(true)[0], 'Kutup tilkisi', tk === 0, { size: 12 }); cbtn(ctx, xl(true)[1], 'Ekvator tilkisi', tk === 1, { size: 12 });
+        [['kürk', tk ? 'kızıl: kuru otta gizlenir' : 'beyaz: karda fark edilmez'], ['kulak · burun', tk ? 'uzun, iri: yüzey fazla' : 'kısa, küçük: yüzey az'], ['ısı kaybı', tk ? 'çok: tilki serinler' : 'az: tilki ısınır']].forEach((r, i) => {
+          const y = 336 + i * 26;
+          label(ctx, r[0], 20, y, { size: 10.5, w: 700, color: COL.muted }); label(ctx, r[1], 92, y, { size: 10.5, w: 800, color: INK });
+        });
+        label(ctx, 'ikisi de kalıtsal: yavruya geçer', 161, 412, { size: 10, w: 800, color: ACC_DK, align: 'center' });
+      }
+    } else {
+      const m = mean(), cold = env === 'cold', hot = env === 'hot', gx = sm ? [62, 161, 260] : [60, 148, 236, 324], gy = sm ? [72, 116, 160, 204] : [104, 190, 276], fs = sm ? 0.5 : 0.7;
+      box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : 392, { bg: '#fff', r: 16 });
+      label(ctx, `kuşak ${gen}`, sm ? 16 : 26, sm ? 26 : 30, { size: sm ? 11 : 12.5, w: 900, color: INK });
+      pillFit(ctx, ph && cold ? 'soğuk dönem (buzul çağı)' : ph && hot ? 'sıcak dönem' : 'ılıman ortam', sm ? 196 : 290, sm ? 25 : 29, sm ? 180 : 170, { bg: ph && cold ? '#4dabf7' : ph && hot ? '#ff922b' : TINTC, color: ph ? '#fff' : ACC_DK, size: sm ? 10 : 11 });
+      pack.forEach((f, i) => {
+        const x = gx[i % gx.length], y = gy[(i / gx.length) | 0], dead = ph === 1 && !f.alive;
+        if (!sm && dead) pillFit(ctx, 'ölü', x, y - 50, 56, { bg: '#fff', color: COL.muted, size: 10, alpha: k });
+        fox(ctx, x, y, fs, { ear: f.e, snout: f.e, col: dead ? '#dee2e6' : '#e8590c', dead, alpha: dead ? 1 - 0.35 * k : 1 });
+        if (dead && sm) mark(ctx, x + 4, y - 4, 'bad', COL.bad, 5);
+      });
+      if (!sm) {
+        label(ctx, 'ort. kulak boyu', 26, 336, { size: 10.5, w: 700, color: COL.muted });
+        box(ctx, 130, 328, 230, 10, { bg: '#f1f3f5', r: 5, lw: 1.4 }); ctx.save(); ctx.beginPath(); rr(ctx, 130, 328, 230, 10, 5); ctx.clip(); ctx.fillStyle = ACC; ctx.fillRect(130, 328, 230 * m, 10); ctx.restore();
+        label(ctx, 'küçük', 130, 356, { size: 9.5, w: 700, color: COL.muted }); label(ctx, 'iri', 360, 356, { size: 9.5, w: 700, color: COL.muted, align: 'right' });
+        pillFit(ctx, ph === 1 ? `${alive()} tilki hayatta kaldı` : ph === 2 ? 'hayatta kalanlar üredi → yeni kuşak' : 'bir dönem seç', 196, 380, 320, { bg: ph === 1 ? COL.bad : ph === 2 ? COL.ok : TINTC, color: ph ? '#fff' : ACC_DK, size: 11.5 });
+      } else {
+        label(ctx, ph === 1 ? `${alive()} tilki hayatta kaldı` : ph === 2 ? 'hayatta kalanlar üredi' : 'ortam ılıman', 161, 244, { size: 10.5, w: 800, color: ph === 1 ? COL.bad : ph === 2 ? COL.ok : COL.muted, align: 'center' });
+      }
+      const bar = (x, y, w, h) => { box(ctx, x, y, w, h, { bg: '#f1f3f5', r: h / 2, lw: 1.4 }); ctx.save(); ctx.beginPath(); rr(ctx, x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = ACC; ctx.fillRect(x, y, w * m, h); ctx.restore(); };
+      if (!sm) {
+        box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+        pillFit(ctx, 'DOĞAL SEÇİLİM', 502, 32, 200, { bg: ACC, size: 12 });
+        cbtn(ctx, xb(false)[0], 'Soğuk dönem (buzul çağı)', cold, { on: '#4dabf7' }); cbtn(ctx, xb(false)[1], 'Sıcak dönem', hot, { on: '#ff922b' });
+        statBox(ctx, 404, 154, 93, 62, 'kuşak', gen); statBox(ctx, 508, 154, 93, 62, ph === 1 ? 'hayatta kalan' : 'birey', ph === 1 ? alive() : 12, { col: ph === 1 ? COL.bad : INK });
+        box(ctx, 404, 226, 197, 74, { bg: TINTC, r: 12 });
+        label(ctx, 'ort. kulak boyu', 502, 246, { size: 10.5, w: 800, color: COL.muted, align: 'center' });
+        bar(416, 258, 176, 12);
+        label(ctx, 'küçük', 416, 288, { size: 9.5, w: 700, color: COL.muted }); label(ctx, 'iri', 592, 288, { size: 9.5, w: 700, color: COL.muted, align: 'right' });
+        bullets(ctx, ['Doğa en uyumlu bireyleri ayakta bırakır', 'Kalanlar ürer; özellik yavrulara geçer'], 410, 312, 180, { size: 11.5, lh: 14, gap: 5 });
+      } else {
+        box(ctx, 6, 258, 310, 164, { bg: '#fff', r: 16 });
+        cbtn(ctx, xb(true)[0], 'Soğuk dönem', cold, { size: 12, on: '#4dabf7' }); cbtn(ctx, xb(true)[1], 'Sıcak dönem', hot, { size: 12, on: '#ff922b' });
+        statBox(ctx, 12, 316, 144, 44, 'kuşak', gen, { small: true }); statBox(ctx, 166, 316, 144, 44, ph === 1 ? 'hayatta kalan' : 'birey', ph === 1 ? alive() : 12, { small: true, col: ph === 1 ? COL.bad : INK });
+        label(ctx, 'ortalama kulak boyu', 161, 384, { size: 10, w: 800, color: COL.muted, align: 'center' });
+        bar(26, 394, 270, 10);
+      }
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Varyasyon",
+      "Bir popülasyonun bireyleri arasında görülen, gen kombinasyonlarının farklı olmasından kaynaklanan çeşitlilik."
+    ],
+    [
+      "Modifikasyon",
+      "Genlerin yapısı değişmeden, yalnız genlerin ifadesinin çevrenin etkisiyle değişmesi; kalıtsal değildir."
+    ],
+    [
+      "Mutasyon",
+      "Canlının genetik yapısında meydana gelen yapısal ya da sayısal değişiklik."
+    ],
+    [
+      "Adaptasyon",
+      "Doğal seçilim sonucu oluşan, canlının hayatta kalmasını sağlayan ve yavruya geçen özellik."
+    ],
+    [
+      "Mutajen ajan",
+      "Mutasyona neden olan etken: X ışını, ultraviyole ışın, virüs, ilaç."
+    ],
+    [
+      "Alel",
+      "Bir genin mutasyon sonucu oluşan farklı biçimi."
+    ],
+    [
+      "Doğal seçilim",
+      "Doğanın, o ortama en uyumlu bireylerin hayatta kalmasını sağlaması; adaptasyonun ve yeni türlerin kaynağı."
+    ],
+    [
+      "Himalaya tavşanı",
+      "Soğuk kalan uçlarındaki tüylerin siyah olduğu; tüy rengini çevre sıcaklığın belirlediği canlı."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-varyasyon", "sc-kalitsal", "sc-mutasyon", "sc-etki", "sc-modifikasyon", "sc-adaptasyon"];
+  const SCENE_AD = ["1 · Varyasyon: tür içi çeşitlilik", "2 · Kalıtsal mı, kalıtsal olmayan mı?", "3 · Mutasyon: DNA’da değişiklik", "4 · Mutasyon her zaman kötü mü?", "5 · Modifikasyon: genin ifadesi değişir", "6 · Adaptasyon: seçilimin sonucu"];
+  const QS = [
+    [
+      "Varyasyon, bir türün bireyleri arasında görülen çeşitliliktir ve gen kombinasyonlarının farklı olmasından kaynaklanır.",
+      1,
+      "İfade doğru. Mayoz, döllenme ve mutasyonlar her bireye farklı gen kombinasyonları verir.",
+      0
+    ],
+    [
+      "Aynı anne ve babadan doğan çocukların birbirinden farklı olması çevre koşullarının farklı olmasına bağlıdır.",
+      0,
+      "İfade yanlış. Temel neden gen kombinasyonlarının farklı olmasıdır; çevre kalıtsal olmayan farklılıklar yapar.",
+      0
+    ],
+    [
+      "Mayozda homolog kromozomların rastgele ayrılması, crossing over ve döllenmenin rastgele olması varyasyonu artırır.",
+      1,
+      "İfade doğru. Dört kaynak: homologların rastgele ayrılması, crossing over, rastgele döllenme, mutasyon.",
+      0
+    ],
+    [
+      "Güneş altında bronzlaşan birinin çocuğu bronz doğar; çünkü ten rengi kalıtsal bir özelliktir.",
+      0,
+      "İfade yanlış. Bronzluk genlerin yapısını değiştirmez (modifikasyon); yavruya geçmez.",
+      1
+    ],
+    [
+      "Mutasyon, canlının genetik yapısında meydana gelen yapısal ya da sayısal değişikliktir.",
+      1,
+      "İfade doğru. Mutasyona yol açan etkenlere mutajen ajan denir.",
+      2
+    ],
+    [
+      "Vücut hücrelerindeki bir mutasyon, mutasyonlu hücre döllenmeye katılırsa yavruya geçer.",
+      0,
+      "İfade yanlış. Yavruya geçebilecek mutasyon üreme hücrelerindekidir; üstelik o hücrenin döllenmeye katılması gerekir.",
+      2
+    ],
+    [
+      "Üreme hücresindeki bir mutasyon her durumda yavruya geçer.",
+      0,
+      "İfade yanlış. Mutasyonlu üreme hücresi döllenmeye katılmazsa geçmez.",
+      2
+    ],
+    [
+      "Mutasyonların çoğu zarar verici ya da ölümcüldür; ama yararlı mutasyonlar da vardır.",
+      1,
+      "İfade doğru. FOXP2 (konuşma) ve çene kaslarının körelmesiyle beynin büyümesi örneklerindeki gibi.",
+      3
+    ],
+    [
+      "Aleller mutasyonlar sonucunda oluşur.",
+      1,
+      "İfade doğru. Bir genin farklı biçimleri (aleller) mutasyonla ortaya çıkar: renkli gözler.",
+      3
+    ],
+    [
+      "Modifikasyonlar genlerin yapısındaki değişim nedeniyle oluşur ve kalıtsaldır.",
+      0,
+      "İfade yanlış. Genlerin yapısı değişmez, ifadesi değişir; kalıtsal değildir.",
+      4
+    ],
+    [
+      "Himalaya tavşanında kürkü kazınıp soğutulan bölgede siyah tüyler çıkması, genin ifadesinin çevrenin etkisiyle değiştiğini gösterir.",
+      1,
+      "İfade doğru. Genler aynıdır; soğukta genin ifadesi değişir.",
+      4
+    ],
+    [
+      "Adaptasyon, doğal seçilimin bir sonucudur ve kalıtsaldır.",
+      1,
+      "İfade doğru. Hayatta kalmayı sağlayan özellikler yavruya geçer.",
+      5
+    ],
+    [
+      "Kutup tilkisi kulaklarını soğuğa karşı korumak için sonradan küçültmüştür; bu değişiklik yavrularına geçer.",
+      0,
+      "İfade yanlış. Birey isteyerek değişmez; küçük kulaklı bireyler doğal seçilimle ayakta kalır ve özellik kalıtsal olarak geçer.",
+      5
+    ],
+    [
+      "Doğa, geçmişte ortaya çıkan şartlar tekrar geldiğinde bireyin hayatta kalmasını sağlayacak özellikleri seçer; seçilim sonucunda yeni türler oluşabilir.",
+      1,
+      "İfade doğru. Seçilim, ortama uyumlu bireyleri ayakta bırakır; zamanla yeni türler meydana gelir.",
+      5
+    ],
+    [
+      "Ekvator tilkisinin kulaklarının iri olması, soğuğa maruz kalan yüzey alanını azaltmak içindir.",
+      0,
+      "İfade yanlış. İri kulaklar ısı kaybını artırır: sıcak ortamda serinlemeyi sağlar. Yüzeyi azaltma kutup tilkisinde görülür.",
+      5
+    ],
+    [
+      "Modifikasyonlar yavruya aktarılabilir; adaptasyonlar aktarılamaz.",
+      0,
+      "İfade yanlış. Tersi doğrudur: modifikasyon kalıtsal değildir, adaptasyon kalıtsaldır.",
+      4
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Genetik çeşitlilik konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
