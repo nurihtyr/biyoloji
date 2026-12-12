@@ -27,6 +27,7 @@ Her ders tek bir HTML dosyası: tarayıcıda aç, düğmelere bas, izle. CSS ve 
 - **24 · [Eşeyin Belirlenmesi](24_Eseyin_Belirlenmesi_Animasyon.html)**
 - **25 · [Kan Grupları](25_Kan_Gruplari_Animasyon.html)**
 - **26 · [Genetik Çeşitlilik](26_Genetik_Cesitlilik_Animasyon.html)**
+- **27 · [Ekoloji Giriş](27_Ekoloji_Girisi_Animasyon.html)**
 
 Dosya adları `NN_Konu_Animasyon.html` biçiminde; baştaki sayı dersin numarası. 01–05 numaralı dersler bu repoda yer almıyor.
 
@@ -38,8 +39,8 @@ Bir dosyayı çift tıkla ya da tarayıcı penceresine sürükle. GitHub’da do
 
 - **Açılış tuvali** — sayfanın en üstündeki çizim. Tıkladıkça değişir: karakterler sıçrar, hücreler bölünür, çaprazlamadan yeni bireyler oluşur.
 - **Bölümler** — her bölümde bir benzetim var. Düğmelerle seç, değiştir, tetikle; altındaki satır sonucu açıklar.
-- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–18 ile 20–26’da **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
-- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–18 ile 20–26’da özet tabloları.
+- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–18 ile 20–27’de **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
+- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–18 ile 20–27’de özet tabloları.
 - **Kendini dene** — tanımı kavramla eşleştirme ve doğru mu / yanlış mı oyunları.
 
 En üstteki çubuk sayfada nerede olduğunu gösterir ve bölümlere atlama bağlantıları sunar; son bağlantı kapanışa gider.
