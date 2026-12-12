@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0ca678">
+<title>Ekoloji Giriş — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#f6fffb; --card:#fff; --accent:#0ca678; --accent-dk:#087f5b; --tint:#c3fae8; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#96f2d7 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(246,255,251,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #63e6be; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #63e6be;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#63e6be; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#e6fcf5; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#e6fcf5; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#e6fcf5; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#e6fcf5; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #c3fae8; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+@media (max-width:400px) { th, td { padding:7px 5px; } table { font-size:13px; } }
+@media (max-width:351px) { .tbl { overflow-x:auto; } }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #c3fae8; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#c3fae8; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · EKOLOJİ 1 · EKOLOJİ GİRİŞ</span>
+  <h1>EKOLOJİ<em>GİRİŞ</em></h1>
+  <p class="lead">Canlılar nerede, neyle birlikte yaşar? <b>Ekosistem</b>, <b>habitat</b>, <b>niş</b>, <b>ekoton</b> ve <b>biyosfer</b>.</p>
+  <canvas class="sim" aria-label="Göldeki bir balıktan başlayarak her tıklamada bir kademe gösterilir: önce tek birey, sonra aynı türden balıklar (popülasyon), sonra başka türler (komünite), en son su, ışık ve taşla birlikte ekosistem"></canvas>
+  <p class="hint">Tuvale tıkla: birey → popülasyon → komünite → ekosistem</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-ekosistem">
+  <div class="head"><span class="num">1</span><h2>Ekoloji: ekosistemleri inceleyen bilim</h2>
+    <p class="sub">Ekosistemler karasal ve sucul olmak üzere ikiye ayrılır; her birinde canlı ve cansız faktörler vardır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Yan yana bir kara parçası ve bir göl. Ekosistem tipleri görünümünde karasal ya da sucul ekosistem vurgulanır; faktörler görünümünde cansız ögeler (güneş, sıcaklık, su, pH, mineral) ya da canlı ögeler vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="tip" class="on">Ekosistem tipleri</button><button data-v="faktor">Abiyotik mi, biyotik mi?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Evinde kedi de var, akvaryumda balık da. İkisi de canlı; ama balığı suyun dışına, kediyi akvaryuma bıraksan ikisi de ölür. Aradaki fark nedir?</b>
+        Fark yaşadıkları ekosistemde: balık <b>sucul</b> ekosistemde (göl, akarsu, deniz), kedi <b>karasal</b> ekosistemde (orman, çayır, bahçe) yaşar.
+        Ekoloji, ekosistemleri inceleyen; canlılarla cansızlar arasındaki etkileşimi inceleyen bilim dalıdır. Her ekosistemde iki tür faktör vardır:
+        <b>abiyotik</b> (cansız: ışık, sıcaklık, iklim, toprak yapısı, mineral, su, pH) ve <b>biyotik</b> (canlı: bitki, hayvan, mantar, mikroorganizma).
+        Başındaki "a" olumsuzluk ekidir: abiyotik = cansız.
+        <b class="bag">Ekosistem = biyotik (canlı) + abiyotik (cansız) faktörler; temelde iki tip ekosistem vardır: karasal ve sucul.</b></p></div>
+    <div class="check" data-yes="Doğru. Su, pH, ışık ve sıcaklık cansızdır: abiyotik faktör." data-no="Su, pH, ışık ve sıcaklık cansızdır; cansız faktörlere abiyotik denir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir göldeki su, suyun pH'ı, düşen ışık ve su sıcaklığı hangi adla anılır?</p>
+      <div class="opts">
+        <button data-l="A">Biyotik faktör</button>
+        <button data-l="B" data-ok>Abiyotik faktör</button>
+        <button data-l="C">Üretici</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ekoloji:</b> ekosistemleri inceleyen, canlılarla cansızlar arasındaki etkileşimi inceleyen bilim dalı · <b>İki tip ekosistem:</b> karasal, sucul ·
+        <b>Abiyotik</b> (cansız): ışık, sıcaklık, iklim, toprak yapısı, mineral, su, pH · <b>Biyotik</b> (canlı): bitki, hayvan, mantar, mikroorganizma ·
+        "a" olumsuzluk eki: abiyotik = cansız.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-faktor">
+  <div class="head"><span class="num">2</span><h2>Abiyotik faktörler ve iklim</h2>
+    <p class="sub">Faktörler optimal düzeyde olmalıdır; iklim uzun yıllar gözlenen hava koşullarının ortalamasıdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Optimal düzey görünümünde saksıdaki bir bitki, seçili faktörün simgesi ve az, optimal, fazla bölmeli bir ölçek bulunur; iklim görünümünde hava durumu, iklim, mikroklima ve makroklima çizimleri gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="optimal" class="on">Optimal düzey</button><button data-v="iklim">Hava mı, iklim mi?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Tatilden dönünce penceredeki sardunyan sararmış: kimse sulamamış. Peki her gün sulanan bir bitki neden çürür?</b>
+        Canlıların yaşayabilmesi için abiyotik faktörlerin <b>optimal</b> (en uygun) düzeyde olması gerekir. Işık, su, sıcaklık, pH ve minerallerin
+        azı da fazlası da zarar verir: enzimler belli sıcaklık ve pH'da çalışır, bitki yeterli ışık ve su olmadıkça fotosentez yapamaz.
+        <b>İklim</b> ise <b>uzun yıllar gözlenen hava koşullarının ortalamasıdır</b>: bugün tek bir gün kar yağması iklimi değiştirmez.
+        Dar bir bölgenin iklimine <b>mikroklima</b> (bir semtin binaları arasındaki hava farkı), geniş bir bölgeninkine <b>makroklima</b> denir.
+        <b class="bag">Abiyotik faktörler optimal düzeyde olmalı. İklim = uzun yılların ortalaması; hava durumu ise günbegün değişir.</b></p></div>
+    <div class="check" data-yes="Doğru. pH bir abiyotik faktördür; optimal düzeyden çıkınca canlı zorlanır." data-no="pH cansız bir faktördür (abiyotik) ve optimal düzeyde olmalıdır. Doğru cevap C.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir gölde pH bozulunca balıklar öldü; yem ve oksijen yerindeydi. Balıkların ölümünü en iyi hangisi açıklar?</p>
+      <div class="opts">
+        <button data-l="A">Biyotik faktörün etkisi</button>
+        <button data-l="B">Ekotonda yaşamaları</button>
+        <button data-l="C" data-ok>Abiyotik faktörün optimal düzeyde olmaması</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Abiyotik faktörler</b> canlının yaşayabilmesi için <b>optimal düzeyde</b> olmalı (ışık, sıcaklık, su, pH, mineral) ·
+        <b>İklim:</b> uzun yıllar gözlenen hava koşullarının ortalaması · <b>Mikroklima:</b> dar bölgenin iklimi · <b>Makroklima:</b> geniş bölgenin iklimi ·
+        Tek bir günün soğuk ya da sıcak olması iklimi değiştirmez.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-habitat">
+  <div class="head"><span class="num">3</span><h2>Habitat ve niş</h2>
+    <p class="sub">Habitat yaşadığı en uygun alandır; niş ekosistemdeki işleridir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Habitat görünümünde seçili canlının yaşadığı yer çizilir: okyanusta balina, bağırsakta bakteriler, ormanda tilki. Niş görünümünde arının çiçekler arasında uçuşması, solucanın toprakta işlemesi ve mantarların artıkları parçalaması gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="habitat" class="on">Adres: habitat</button><button data-v="nis">İşler: niş</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Birine "nerede oturuyorsun?" diye sormak başka, "ne iş yapıyorsun?" diye sormak başka. Balinanın adresi okyanus; bağırsaklarındaki bir bakterinin adresi ise karnının içinde.</b>
+        <b>Habitat</b>, bir türün yaşamını sürdürdüğü ve <b>çoğalabildiği</b> en uygun alandır: balinanınki okyanus, bir mikroorganizmanınki bağırsak.
+        <b>Niş</b> ise organizmanın ekosistemdeki <b>temel işlevleridir</b>: bir canlının yaptığı bütün işler. Arının nişi nektar toplamak ve polen taşımaktır;
+        solucanınki toprağı havalandırmaktır. Bir canlının başka bir canlıyı yemesi de onun nişidir ve ekosistemde denge için önemlidir.
+        <b class="bag">Habitat = nerede yaşar (adres). Niş = ne iş yapar (ekosistemdeki görevleri).</b></p></div>
+    <div class="check" data-yes="Doğru. Niş, canlının ekosistemde yaptığı işlerdir." data-no="Polen taşımak arının yaptığı bir iştir: niş. Habitat ise yaşadığı yerdir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir arının çiçekten çiçeğe uçup polen taşıması, arının hangisini gösterir?</p>
+      <div class="opts">
+        <button data-l="A">Habitatını</button>
+        <button data-l="B" data-ok>Nişini</button>
+        <button data-l="C">Ekotonunu</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Habitat:</b> yaşamayı sürdürdüğü ve çoğalabildiği en uygun alan (balina → okyanus, mikroorganizma → bağırsak) ·
+        <b>Niş:</b> ekosistemdeki temel işlevler, yaptığı bütün işler · Adres = habitat, iş = niş.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-ekoton">
+  <div class="head"><span class="num">4</span><h2>Ekoton: geçiş bölgesi</h2>
+    <p class="sub">Komünitelerin arasındaki geçiş bölgesi: çeşitlilik fazla, birey sayısı genellikle azdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Yan yana orman, geçiş bölgesi ve çayır çizilir. Bölgeler görünümünde seçili bölge vurgulanır; duyarlık ve tolerans görünümünde geçiş bölgesine gelen duyarlı canlı ölür ve mantarlar çıkar, toleranslı canlı ise yaşar"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="bolge" class="on">Bölgeler</button><button data-v="tolerans">Duyarlık ve tolerans</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kamp kurduğun göl kıyısı: bir yanda orman, öte yanda çayır. Gece hem sincabın hem çekirgenin sesini duyuyorsun; ama ortam kalabalık değil.</b>
+        İki komünitenin arasındaki geçiş bölgesine <b>ekoton</b> denir: mağara ağızları, bataklık kıyıları, ormanla çayırın birleştiği yer.
+        Ekotonda iki bölgenin de canlıları bulunur; bu yüzden <b>çeşitlilik fazladır</b>. Ama <b>birey sayısı genellikle azdır</b>: buradaki canlıların
+        <b>toleransı</b> (dayanıklılığı) yüksek olmak zorundadır; ayak uyduramayan ölür. Bu yüzden <b>ölüm-kalım oranı yüksektir</b> ve
+        ölen canlılar nedeniyle <b>saprotrof</b> (ayrıştırıcı) <b>aktivite yüksektir</b>.
+        <b class="bag">Ekotonda tolerans yüksek, çeşitlilik fazla, birey sayısı az, ölüm-kalım oranı yüksek, saprotrof aktivite yüksektir.</b></p></div>
+    <div class="check" data-yes="Doğru. İki bölgenin canlıları bir aradadır; toleransı düşükler ayak uyduramaz." data-no="Ekoton iki bölgenin canlılarını bir arada barındırır; dayanamayanlar ölür. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Ekotonda tür çeşitliliğinin fazla, birey sayısının az olmasının nedeni nedir?</p>
+      <div class="opts">
+        <button data-l="A">Yalnız tek bir bölgenin canlıları yaşar</button>
+        <button data-l="B" data-ok>İki bölgenin canlıları da bulunur; ayak uydurabilenler azdır</button>
+        <button data-l="C">Hiçbir canlı burada yaşayamaz</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ekoton:</b> komünitelerin geçiş bölgesi (mağara ağzı, bataklık) · ★★ <b>tolerans gücü</b> simgesi · <b>Çeşitlilik</b> fazla ·
+        <b>Birey sayısı</b> genellikle az · <b>Ölüm-kalım oranı</b> yüksek · <b>Saprotrof aktivite</b> yüksek ·
+        <b>Duyarlık</b> ile tolerans ters anlamlıdır: birini öğren, öbürü tersi.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-kademeler">
+  <div class="head"><span class="num">5</span><h2>Türden biyosfere</h2>
+    <p class="sub">Popülasyon tek bir türün topluluğudur; komünite birden fazla türü, ekosistem cansız çevreyi de kapsar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Kademeler görünümünde tek balıktan başlayarak popülasyon, komünite, ekosistem, biyom ve biyosfer adım adım gösterilir; tuzak görünümünde balık popülasyonu, sazan popülasyonu ve bitki popülasyonu ifadeleri tek tür ya da çok tür çizimleriyle değerlendirilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="kademeler" class="on">Kademeler</button><button data-v="tuzak">Tuzak: popülasyon mu?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Evindeki akvaryuma bak: beş sazan, birkaç salyangoz, bitkiler, su, taş, lamba. Hangisi popülasyon, hangisi ekosistem?</b>
+        Beş sazan tek bir türün bireyleridir: <b>popülasyon</b>. Sazanların yanına salyangozlar ve bitkiler (başka türler) eklenince <b>komünite</b> oluşur.
+        Su, taş ve ışık da (cansız çevre) hesaba katılınca bu bir <b>ekosistem</b>dir. Benzer iklim, bitki örtüsü ve hayvan topluluğuna sahip ekosistemler
+        <b>biyomu</b>; ekosistemlerin tamamı <b>biyosferi</b> oluşturur. Küçükten büyüğe: tür, popülasyon, komünite, ekosistem, biyom, biyosfer.
+        <b class="bag">"Balık popülasyonu" denmez: balık birçok türü birden anlatır. Popülasyon tek bir türün topluluğudur.</b></p></div>
+    <div class="check" data-yes="Doğru. Sazan tek bir türdür; bireylerinin topluluğu popülasyondur." data-no="Tek bir türün bireylerinin oluşturduğu topluluk popülasyondur; komünite birden fazla türü kapsar. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bir göldeki sazanların oluşturduğu topluluk için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Komünitedir; göldeki başka canlılar da içindedir</button>
+        <button data-l="B" data-ok>Popülasyondur; tek bir türün bireyleridir</button>
+        <button data-l="C">Biyomdur; göllerin tamamını kapsar</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Popülasyon:</b> tek bir türün oluşturduğu topluluk ("balık popülasyonu" denmez) · <b>Komünite:</b> birden fazla tür; yalnız canlılar ·
+        <b>Ekosistem:</b> komünite + cansız çevre · <b>Biyom:</b> ekosistemden büyük, biyosferden küçük · <b>Biyosfer:</b> ekosistemlerin tamamı ·
+        Büyüklük sırası: tür, popülasyon, komünite, ekosistem, biyom, biyosfer.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-roller">
+  <div class="head"><span class="num">6</span><h2>Roller ve endemik türler</h2>
+    <p class="sub">Ekosistemdeki canlılar üretici, tüketici ve ayrıştırıcı olarak incelenir; endemik türler sınırlı yayılış gösterir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Roller görünümünde güneş, bitki, tavşan ve mantarlar birbirine oklarla bağlanır; seçili grup vurgulanır. Endemik görünümünde bir harita üzerinde türün yayılış noktaları ve tükenme tehlikesi ölçeği gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="rol" class="on">Üretici, tüketici, ayrıştırıcı</button><button data-v="endemik">Endemik tür</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Salatadaki marulu sen yiyorsun, kalanını çöpe atıyorsun. Bir hafta sonra poşette marul küflenmiş. Bu üç aşamada kim ne yapıyor?</b>
+        Marul <b>üretici</b>: kendi besinini kendisi üretir (bitkiler, algler). Sen <b>tüketici</b>: besini hazır alırsın (hayvanlar).
+        Küflenen marulu <b>ayrıştırıcılar</b> (mantarlar, bakteriler) parçalar. Ekosistemdeki canlılar bu üç grupla ifade edilir; ayrıntısı iki video sonra.
+        <b>Endemik tür</b> ise belirli bir bölgede yaşayan, <b>sınırlı yayılış</b> gösteren türdür. Türkiye hayvan ve bitki yönünden endemik tür cennetidir;
+        ama bu türler belli alanlara özgü olduğu için nesli her an tükenme tehlikesi altındadır.
+        <b class="bag">Endemik tür sınırlı yayılış gösterir; belli bir bölgeye özgü olduğu için tükenme tehlikesi altındadır.</b></p></div>
+    <div class="check" data-yes="Doğru. Sınırlı yayılış gösteren tür endemiktir ve tükenme tehlikesi altındadır." data-no="Bir bölgeye özgü yaşayan tür endemiktir; o bölge bozulursa tür tükenir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Yalnız Anadolu'nun bir dağında yetişen bir bitki için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Geniş yayılış gösterir</button>
+        <button data-l="B" data-ok>Endemiktir; dağ bozulursa tür dünyadan silinebilir</button>
+        <button data-l="C">Her bölgede yetişebilir</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Üretici:</b> kendi besinini üretir (bitki, alg) · <b>Tüketici:</b> besini hazır alır (hayvan) · <b>Ayrıştırıcı:</b> artıkları parçalar (mantar, bakteri) ·
+        <b>Endemik tür:</b> belirli bir bölgede yaşayan, sınırlı yayılış gösteren tür · Türkiye endemik tür cennetidir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Ekolojinin temel kavramları, büyüklük sırası ve ekoton: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Temel kavramlar</h3>
+      <table>
+        <tr><th>Kavram</th><th>Tanım</th><th>Örnek</th></tr>
+        <tr><td><b>Ekoloji</b></td><td>Ekosistemleri inceleyen; canlılarla cansızlar arasındaki etkileşimi inceleyen bilim dalı</td><td>—</td></tr>
+        <tr><td><b>Habitat</b></td><td>Yaşamayı sürdürdüğü ve çoğalabildiği en uygun alan</td><td>Balina → okyanus, bakteri → bağırsak</td></tr>
+        <tr><td><b>Niş</b></td><td>Ekosistemdeki temel işlevler; yaptığı bütün işler</td><td>Arının polen taşıması</td></tr>
+        <tr><td><b>Ekoton</b></td><td>Komünitelerin arasındaki geçiş bölgesi</td><td>Mağara ağzı, bataklık</td></tr>
+        <tr><td><b>İklim</b></td><td>Uzun yıllar gözlenen hava koşullarının ortalaması</td><td>—</td></tr>
+        <tr><td><b>Mikroklima</b> / <b>makroklima</b></td><td>Dar bölgenin / geniş bölgenin iklimi</td><td>Bir semt / bir bölge</td></tr>
+        <tr><td><b>Endemik tür</b></td><td>Belirli bir bölgede yaşayan, sınırlı yayılış gösteren tür</td><td>Türkiye'deki endemik bitkiler</td></tr>
+      </table>
+      <p>Abiyotik = cansız, biyotik = canlı; ekosistem ikisini de içerir.</p></div>
+    <div class="tbl"><h3>Türden biyosfere</h3>
+      <table>
+        <tr><th>Kademe</th><th>Ne içerir</th><th>Akvaryumda</th></tr>
+        <tr><td><b>Tür</b></td><td>Aynı türden bireyler</td><td>Bir sazan</td></tr>
+        <tr><td><b>Popülasyon</b></td><td>Tek bir türün topluluğu</td><td>Bütün sazanlar</td></tr>
+        <tr><td><b>Komünite</b></td><td>Birden fazla tür; yalnız canlılar</td><td>Sazanlar, salyangozlar, bitkiler</td></tr>
+        <tr><td><b>Ekosistem</b></td><td>Komünite + cansız çevre</td><td>Balıklar, bitkiler, su, taş, ışık</td></tr>
+        <tr><td><b>Biyom</b></td><td>Benzer iklim, bitki örtüsü ve hayvan topluluğuna sahip ekosistemler</td><td>—</td></tr>
+        <tr><td><b>Biyosfer</b></td><td>Bütün ekosistemler</td><td>—</td></tr>
+      </table>
+      <p>Küçükten büyüğe: tür, popülasyon, komünite, ekosistem, biyom, biyosfer.</p></div>
+    <div class="tbl"><h3>Ekotonda ne olur?</h3>
+      <table>
+        <tr><th>Ölçüt</th><th>Ekotonda</th><th>Nedeni</th></tr>
+        <tr><td><b>Tolerans</b></td><td>★★ Yüksek</td><td>İki ortama da uymak zorundadır</td></tr>
+        <tr><td><b>Çeşitlilik</b></td><td>Fazla</td><td>İki bölgenin canlıları da bulunur</td></tr>
+        <tr><td><b>Birey sayısı</b></td><td>Genellikle az</td><td>Ayak uyduramayan ölür</td></tr>
+        <tr><td><b>Ölüm-kalım oranı</b></td><td>Yüksek</td><td>Koşullar değişkendir</td></tr>
+        <tr><td><b>Saprotrof aktivite</b></td><td>Yüksek</td><td>Ölen canlılar ayrıştırılır</td></tr>
+      </table>
+      <p>Duyarlık ile tolerans ters anlamlıdır: birini öğren, öbürü tersi.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Ekoloji Giriş · TYT Biyoloji · Dr. Biyoloji Ekoloji Giriş videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Ekoloji Giriş — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#0ca678', ACC_DK = '#087f5b';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: ekoloji giriş — ağaç, balık, balina, kurbağa, arı, solucan, mantar, bakteri, tavşan, tilki, dünya
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#e6fcf5';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* ağaç: gövde + üç daireli tep. s ölçek, o.col yaprak, o.trunk gövde */
+function tree(ctx, x, y, s, o = {}) {
+  const c = o.col || '#37b24d';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 4.5 * s, y); ctx.lineTo(x - 3 * s, y - 30 * s); ctx.lineTo(x + 3 * s, y - 30 * s); ctx.lineTo(x + 4.5 * s, y); ctx.closePath(); ctx.fillStyle = o.trunk || '#a9825f'; ctx.fill(); ctx.stroke();
+  dot(ctx, x - 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x + 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x, y - 44 * s, 13 * s, c);
+  ctx.beginPath(); ctx.arc(x - 10 * s, y - 33 * s, 12 * s, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10 * s, y - 33 * s, 12 * s, Math.PI * 1.65, Math.PI * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 44 * s, 13 * s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+}
+/* çim tutamı */
+function grass(ctx, x, y, s, col = '#51cf66') {
+  for (let i = -1; i <= 1; i++) line(ctx, x + i * 3 * s, y, x + i * 5 * s, y - (8 - Math.abs(i) * 2) * s, col, 1.8 * s);
+}
+/* çiçek: sap + beş taç yaprağı */
+function flower(ctx, x, y, s, col = '#f783ac') {
+  line(ctx, x, y, x, y - 8 * s, '#51cf66', 1.8 * s);
+  for (let i = 0; i < 5; i++) dot(ctx, x + Math.cos(i * TAU / 5 - 0.3) * 3.6 * s, y - 11 * s + Math.sin(i * TAU / 5 - 0.3) * 3.6 * s, 2.7 * s, col);
+  dot(ctx, x, y - 11 * s, 2.1 * s, '#ffe066');
+}
+/* balık (baş sağda): t ile kuyruk sallanır, o.flip sola bakar, o.col renk */
+function fish(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff922b', w = Math.sin((o.t || 0) * 6 + x) * 0.25;
+  ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-13 * s, 0); ctx.lineTo(-24 * s, -8 * s * (1 + w)); ctx.lineTo(-24 * s, 8 * s * (1 - w)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 15 * s, 9 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  line(ctx, -2 * s, -8 * s, 3 * s, -15 * s, INK, 1.4 * s); line(ctx, 3 * s, -15 * s, 7 * s, -7 * s, INK, 1.4 * s);
+  dot(ctx, 8 * s, -2.5 * s, 1.8 * s, '#fff'); dot(ctx, 8.6 * s, -2.5 * s, 0.9 * s, INK);
+  ctx.restore();
+}
+/* balina (baş sağda) */
+function whale(ctx, x, y, s, o = {}) {
+  const c = o.col || '#74c0fc';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.fillStyle = c;
+  ctx.beginPath(); ctx.moveTo(-56, 0); ctx.quadraticCurveTo(-72, -8, -80, -20); ctx.quadraticCurveTo(-71, 0, -64, 3); ctx.quadraticCurveTo(-76, 16, -80, 24); ctx.quadraticCurveTo(-70, 13, -57, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-60, 0); ctx.quadraticCurveTo(-40, -34, 10, -28); ctx.quadraticCurveTo(50, -22, 57, 2); ctx.quadraticCurveTo(30, 20, -20, 16); ctx.quadraticCurveTo(-50, 12, -60, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, 11); ctx.quadraticCurveTo(-6, 25, -19, 23); ctx.quadraticCurveTo(-10, 12, -4, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  dot(ctx, 43, -6, 2.3, INK); line(ctx, 56, 7, 20, 10, INK, 1.4);
+  ctx.beginPath(); ctx.ellipse(28, -14, 14, 4, 0.05, 0, Math.PI); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+}
+/* uçan kuş: iki yay */
+function bird(ctx, x, y, s, col = '#495057') {
+  ctx.strokeStyle = col; ctx.lineWidth = 1.9 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 8 * s, y); ctx.quadraticCurveTo(x - 4 * s, y - 6 * s, x, y); ctx.quadraticCurveTo(x + 4 * s, y - 6 * s, x + 8 * s, y); ctx.stroke();
+}
+/* kurbağa */
+function frog(ctx, x, y, s, o = {}) {
+  const c = o.col || '#69db7c';
+  ctx.beginPath(); ctx.ellipse(x, y, 11 * s, 7.5 * s, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+  [-5, 5].forEach(dx => { dot(ctx, x + dx * s, y - 8 * s, 4.2 * s, c); ctx.beginPath(); ctx.arc(x + dx * s, y - 8 * s, 4.2 * s, 0, TAU); ctx.stroke(); dot(ctx, x + dx * s, y - 9 * s, 1.4 * s, INK); });
+  line(ctx, x - 8 * s, y + 6 * s, x - 13 * s, y + 10 * s, INK, 1.8 * s); line(ctx, x + 8 * s, y + 6 * s, x + 13 * s, y + 10 * s, INK, 1.8 * s);
+}
+/* arı: t ile hafif sallanır */
+function bee(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 9) * 0.12); ctx.scale(s, s); ctx.lineJoin = 'round';
+  ctx.globalAlpha *= 0.75; dot(ctx, -2, -7, 5, '#a5d8ff'); dot(ctx, 3, -7, 5, '#a5d8ff'); ctx.globalAlpha /= 0.75;
+  ctx.beginPath(); ctx.ellipse(0, 0, 7, 5, 0, 0, TAU); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  line(ctx, -1.5, -4.8, -1.5, 4.8, INK, 1.2); line(ctx, 2.2, -4.2, 2.2, 4.2, INK, 1.2); dot(ctx, 6.2, -1, 0.9, INK);
+  ctx.restore();
+}
+/* solucan: kıvrılarak ilerleyen kalın çizgi */
+function worm(ctx, x, y, s, t = 0, col = '#e8a79a') {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 12; i++) { const u = i / 12, px = x + (u - 0.5) * 30 * s, py = y + Math.sin(u * 8 + t * 4) * 3.5 * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 6.5 * s; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 4 * s; ctx.stroke();
+}
+/* mantar */
+function mushroom(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff8787';
+  box(ctx, x - 3.5 * s, y - 8 * s, 7 * s, 9 * s, { bg: '#fff4e6', r: 2 * s, lw: 1.3 * s });
+  ctx.beginPath(); ctx.moveTo(x - 11 * s, y - 8 * s); ctx.quadraticCurveTo(x, y - 27 * s, x + 11 * s, y - 8 * s); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.stroke();
+  dot(ctx, x - 4 * s, y - 13 * s, 1.7 * s, '#fff'); dot(ctx, x + 3.5 * s, y - 15 * s, 1.3 * s, '#fff');
+}
+/* taş, su damlası, bulut */
+function rock(ctx, x, y, s, col = '#adb5bd') {
+  ctx.beginPath(); ctx.moveTo(x - 12 * s, y); ctx.lineTo(x - 9 * s, y - 8 * s); ctx.lineTo(x - 2 * s, y - 11 * s); ctx.lineTo(x + 7 * s, y - 9 * s); ctx.lineTo(x + 12 * s, y); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+}
+function drop(ctx, x, y, s, col = '#4dabf7') {
+  ctx.beginPath(); ctx.moveTo(x, y - 10 * s); ctx.quadraticCurveTo(x + 7.5 * s, y - 1 * s, x, y + 5 * s); ctx.quadraticCurveTo(x - 7.5 * s, y - 1 * s, x, y - 10 * s); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.stroke();
+}
+function cloud(ctx, x, y, s, col = '#f1f3f5') {
+  const cs = [[-11, 3, 8], [11, 3, 9], [0, -3, 10]];
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, c[2] * s, INK));
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, (c[2] - 1.6) * s, col));
+}
+/* su yosunu: dalgalanan sap */
+function weed(ctx, x, y, h, t = 0, col = '#40c057') {
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 10; i++) { const u = i / 10; i ? ctx.lineTo(x + Math.sin(u * 4 + t * 2 + x) * 4 * u, y - h * u) : ctx.moveTo(x, y); }
+  ctx.stroke();
+}
+/* salyangoz */
+function snail(ctx, x, y, s, col = '#d9a79a') {
+  ctx.beginPath(); ctx.moveTo(x - 11 * s, y); ctx.lineTo(x + 11 * s, y); ctx.lineTo(x + 8 * s, y - 7 * s); ctx.quadraticCurveTo(x - 6 * s, y - 9 * s, x - 11 * s, y); ctx.closePath(); ctx.fillStyle = '#ffe8cc'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  dot(ctx, x - 1 * s, y - 8 * s, 7.5 * s, col); ctx.beginPath(); ctx.arc(x - 1 * s, y - 8 * s, 7.5 * s, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - 1 * s, y - 8 * s, 3.6 * s, 0, TAU * 0.8); ctx.stroke();
+  line(ctx, x + 9 * s, y - 6 * s, x + 12 * s, y - 13 * s, INK, 1.3 * s); line(ctx, x + 5 * s, y - 7 * s, x + 7 * s, y - 14 * s, INK, 1.3 * s);
+}
+/* bakteri: kapsül + kirpikler */
+function germ(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) { line(ctx, i * 4, -6, i * 5 - 3, -11, INK, 1); line(ctx, i * 4, 6, i * 5 + 3, 11, INK, 1); }
+  box(ctx, -12, -6, 24, 12, { bg: o.col || '#b197fc', r: 6, lw: 1.3 });
+  dot(ctx, -4, 0, 2.2, 'rgba(255,255,255,.75)'); dot(ctx, 4, 1, 1.5, 'rgba(255,255,255,.75)');
+  ctx.restore();
+}
+/* yıldız (tolerans gücü) */
+function star(ctx, x, y, r, col = '#fab005') {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.46 : r; i ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+}
+/* dünya: yaşam katmanı halkası içinde */
+function earth(ctx, x, y, r) {
+  dot(ctx, x, y, r + 6, 'rgba(12,166,120,.16)');
+  dot(ctx, x, y, r, '#74c0fc'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#69db7c';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.3, r * 0.3, r * 0.22, -0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + r * 0.35, y + r * 0.25, r * 0.26, r * 0.34, 0.4, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + r * 0.1, y - r * 0.62, r * 0.2, r * 0.12, 0.2, 0, TAU); ctx.fill();
+}
+/* saksı bitkisi: o.wilt 0 (düz) → 1 (solmuş) */
+function potplant(ctx, x, y, s, o = {}) {
+  const w = o.wilt || 0, c = w > 0.5 ? '#c0b283' : w > 0.1 ? '#b3e08a' : '#51cf66';
+  line(ctx, x, y - 14 * s, x, y - 36 * s, '#2b8a3e', 2.4 * s);
+  [[-1, -24], [1, -27], [-1, -34], [1, -37]].forEach(p => {
+    ctx.save(); ctx.translate(x, y + p[1] * s); ctx.rotate(p[0] * (0.3 + w * 1.15));
+    ctx.beginPath(); ctx.ellipse(p[0] * 7 * s, 0, 7.5 * s, 3.8 * s, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * s; ctx.stroke(); ctx.restore();
+  });
+  ctx.beginPath(); ctx.moveTo(x - 12 * s, y - 14 * s); ctx.lineTo(x + 12 * s, y - 14 * s); ctx.lineTo(x + 8.5 * s, y); ctx.lineTo(x - 8.5 * s, y); ctx.closePath(); ctx.fillStyle = '#e8590c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * s; ctx.lineJoin = 'round'; ctx.stroke();
+}
+/* bina (pencereli kutu) */
+function building(ctx, x, y, w, h, col = '#ced4da') {
+  box(ctx, x, y - h, w, h, { bg: col, r: 2, lw: 1.4 });
+  for (let yy = y - h + 6; yy < y - 10; yy += 10) for (let xx = x + 4; xx < x + w - 7; xx += 9) box(ctx, xx, yy, 5, 6, { bg: '#ffec99', r: 0.5, lw: 0.8 });
+}
+/* dağ */
+function mount(ctx, x, y, s, col = '#94d82d') {
+  ctx.beginPath(); ctx.moveTo(x - 24 * s, y); ctx.lineTo(x, y - 28 * s); ctx.lineTo(x + 24 * s, y); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 6 * s, y - 21 * s); ctx.lineTo(x, y - 28 * s); ctx.lineTo(x + 6 * s, y - 21 * s); ctx.lineTo(x + 3 * s, y - 18 * s); ctx.lineTo(x - 3 * s, y - 18 * s); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+}
+/* termometre: lv 0 (soğuk) → 1 (sıcak); x, y alt uç */
+function thermo(ctx, x, y, h, lv) {
+  ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+  ctx.strokeStyle = '#f1f3f5'; ctx.lineWidth = 6; ctx.stroke();
+  dot(ctx, x, y + 4, 8, INK); dot(ctx, x, y + 4, 5.5, '#f1f3f5');
+  const lvv = clamp(lv, 0, 1), col = lvv > 0.66 ? '#fa5252' : lvv > 0.33 ? '#fab005' : '#4dabf7', top = y - 6 - (h - 10) * lvv;
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y - 1); ctx.lineTo(x, top); ctx.stroke(); dot(ctx, x, y + 4, 4, col);
+}
+/* bağırsak: kıvrımlı boru (x, y merkez; w genişlik, h dalga yüksekliği) */
+function gut(ctx, x, y, w, h) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, px = x - w / 2 + w * u, py = y + Math.sin(u * Math.PI * 5) * h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } };
+  path(); ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.stroke(); path(); ctx.strokeStyle = '#e8a79a'; ctx.lineWidth = 12; ctx.stroke();
+}
+/* tavşan (yandan, oturur; baş sağda): x, y gövde merkezi. o.dark koyu bölgeler {ear, nose, paw, tail}; o.body gövde koyu mu */
+function rabbit(ctx, x, y, s, o = {}) {
+  const d = Object.assign({ ear: 1, nose: 1, paw: 1, tail: 1 }, o.dark || {}), K = '#343a40', W = '#ffffff';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const lw = Math.max(1.2, 2.2 * s), body = o.body ? K : W;
+  const ell = (cx, cy, rx, ry, rot, col, stroke) => {
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot || 0, 0, TAU); ctx.fillStyle = col; ctx.fill();
+    if (stroke !== false) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); }
+  };
+  ell(-44, -2, 10, 10, 0, d.tail ? K : W);                 /* kuyruk */
+  ell(-16, 26, 17, 7, 0, body);                            /* arka ayak */
+  [[18, -58, -0.2], [34, -56, 0.18]].forEach(e => {        /* kulaklar: alt beyaz, uç koyu */
+    ell(e[0], e[1], 7.5, 24, e[2], body);
+    if (d.ear && !o.body) ell(e[0] + Math.sin(e[2]) * -13, e[1] - Math.cos(e[2]) * 13, 6.2, 11, e[2], K, false);
+  });
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 4, 40 - lw / 2, 30 - lw / 2, 0, 0, TAU); ctx.clip();   /* gövde ve sırttaki bölge aynı kırpım içinde */
+  ctx.fillStyle = body; ctx.fillRect(-42, -27, 84, 63);
+  if (o.patch && o.pa > 0.01) {
+    const px = -8, py = -19, q = Math.min(1, o.pa * 1.6 + 0.2), rx = 16 * q, ry = 8 * q;
+    ctx.globalAlpha = Math.min(1, o.pa * 2);
+    ctx.beginPath(); ctx.ellipse(px, py, rx, ry, -0.12, 0, TAU); ctx.fillStyle = o.patch === 3 ? K : '#ffc9c9'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    if (o.patch === 1) [-9, -3, 3, 9, -6, 6].forEach((dx, i) => dot(ctx, px + dx, py - 2 + (i >> 1) * 4, 0.9, '#c9184a'));
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, 4, 40, 30, 0, 0, TAU); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  ell(32, -26, 18, 17, 0, body);                            /* baş */
+  ctx.beginPath(); ctx.arc(50, -24, 3.4, 0, TAU); ctx.fillStyle = d.nose ? (o.body ? '#868e96' : K) : '#ffb3c1'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+  dot(ctx, 38, -31, 2.4, o.body ? '#ffffff' : INK);
+  line(ctx, 47, -21, 61, -18, INK, 1); line(ctx, 47, -19, 60, -13, INK, 1);
+  ell(28, 27, 10, 5, 0, d.paw ? K : W);                      /* ön pati */
+  if (o.patch === 2 && o.pa > 0.5) ice(ctx, -8, -32, 1);
+  ctx.restore();
+}
+/* tilki (yandan; baş sağda): x, y gövde merkezi. o.col kürk, o.ear 0..1 kulak boyu, o.snout 0..1 burun uzunluğu,
+   o.dead ölü (gri, çarpı), o.alpha */
+function fox(ctx, x, y, s, o = {}) {
+  const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+  const col = o.dead ? '#dee2e6' : (o.col || '#e8590c'), E = o.ear == null ? 0.5 : o.ear, N = o.snout == null ? 0.5 : o.snout, eh = 10 + 22 * E;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const lw = Math.max(1.2, 2.2 * s);
+  ctx.beginPath(); ctx.moveTo(-30, 4); ctx.quadraticCurveTo(-52, 6, -56, -20); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.stroke();
+  dot(ctx, -56, -20, 7.5, o.dead ? '#f1f3f5' : '#ffffff'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.6 * s); ctx.beginPath(); ctx.arc(-56, -20, 7.5, 0, TAU); ctx.stroke();
+  [[-22, 0], [-10, 0], [12, 0], [24, 0]].forEach(p => line(ctx, p[0], 14, p[0] + 2, 32, INK, 5.5));
+  ctx.beginPath(); ctx.ellipse(0, 4, 34, 19, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  /* kulaklar (başın arkasında) */
+  const tri = (a, b, c, fill) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); };
+  tri([14, -27], [9 - 2 * E, -29 - eh], [23, -32], col); tri([28, -32], [35 + 2 * E, -31 - eh], [40, -25], col);
+  if (!o.dead) { tri([16.5, -29], [12.5 - E, -30 - eh * 0.72], [21, -31], '#ffd8a8'); tri([30.5, -32.5], [35 + E, -32 - eh * 0.72], [37.5, -28], '#ffd8a8'); }
+  dot(ctx, 26, -20, 14, col); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(26, -20, 14, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, -27); ctx.lineTo(38 + 16 * N, -20); ctx.lineTo(32, -12); ctx.closePath(); ctx.fillStyle = o.dead ? '#f1f3f5' : '#fff4e6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  dot(ctx, 38 + 16 * N, -20, 2.6, INK);
+  if (o.dead) mark(ctx, 28, -21, 'bad', COL.bad, 4); else dot(ctx, 29, -23, 2.2, INK);
+  ctx.restore();
+}
+/* küçük simgeler: kar tanesi, güneş, buz küpü, patlama (mutasyon vurgusu) */
+function snow(ctx, x, y, r, col = '#74c0fc') {
+  for (let i = 0; i < 3; i++) { const an = i * Math.PI / 3; line(ctx, x - Math.cos(an) * r, y - Math.sin(an) * r, x + Math.cos(an) * r, y + Math.sin(an) * r, col, 1.8); }
+}
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+function ice(ctx, x, y, s) {
+  box(ctx, x - 11 * s, y - 11 * s, 22 * s, 22 * s, { bg: '#e7f5ff', r: 5 * s, lw: 1.8 * s });
+  ctx.save(); ctx.beginPath(); rr(ctx, x - 10 * s, y - 10 * s, 20 * s, 20 * s, 4 * s); ctx.clip(); ctx.fillStyle = '#a5d8ff'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12 * s, y); ctx.lineTo(x + 12 * s, y + 12 * s); ctx.lineTo(x, y + 12 * s); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 3 * s, y); ctx.lineTo(x, y + 3 * s); ctx.strokeStyle = '#74c0fc'; ctx.lineWidth = 1.6 * s; ctx.stroke(); ctx.restore();
+  line(ctx, x - 6 * s, y - 6 * s, x - 1 * s, y - 6 * s, '#fff', 1.8 * s);
+}
+/* kıvılcım: k 0→1'de açılan parıltı */
+function spark(ctx, x, y, r, col, k = 1) {
+  for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.3, q = clamp(k * 1.6 - 0.3, 0, 1); if (q <= 0.01) continue; line(ctx, x + Math.cos(an) * r * 0.4 * q, y + Math.sin(an) * r * 0.4 * q, x + Math.cos(an) * r * q, y + Math.sin(an) * r * q, col, 2); }
+  if (k > 0.2) dot(ctx, x, y, r * 0.22, col);
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+
+/* ---- 27'ye özgü yerleşim yardımcıları ----
+   çizim alanı (stage): masaüstünde sol kutunun üstü 376x332 birim, mobilde üst kutu 310x250. Aynı resim ölçeklenir;
+   d(ctx) şekilleri 0..376 x 0..332 koordinatında çizer, yazılar dönüşümün dışına M(x, y) ile konur.
+   o.h: sol kutunun yüksekliği (varsayılan 392; altta kalan yer masaüstünde örnek ve istatistik için) */
+const SK = sm => (sm ? Math.min(310 / 376, 250 / 332) : 1), SOX = sm => (sm ? 6 + (310 - 376 * SK(sm)) / 2 : 8);
+function stage(st, g, d, o = {}) {
+  const B = start(st, g), { ctx } = B, sm = B.small, k = SK(sm), ox = SOX(sm);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : (o.h || 392), { bg: '#fff', r: 16 });
+  ctx.save(); ctx.translate(ox, 8); ctx.scale(k, k); d(ctx, k); ctx.restore();
+  return { ctx, sm, k, M: (x, y) => [ox + x * k, 8 + y * k] };
+}
+/* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
+const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı */
+function side(B, o) {
+  const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
+  if (!sm) {
+    box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
+    btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
+    let y = o.y0;
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 5;
+    if (o.box) { box(ctx, 404, y, 197, o.boxH || 96, { bg: TINTC, r: 12 }); y = wrapText(ctx, o.box, 502, y + 22, 181, 15.5, { size: 11, w: 700, color: INK, align: 'center' }) + 9; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 36; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+    if (o.lines) bullets(ctx, o.lines, 404, y + 7, 197, { size: 10.5, lh: 13.5 });
+    return;
+  }
+  box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+  btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
+  let y = o.my0;
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 19; }
+  if (o.pill) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 23; }
+  if (o.note) y = wrapText(ctx, o.note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
+}
+/* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2 */
+const vbtns = (n, sm) => Array.from({ length: n }, (_, i) => sm ? [12 + i * (294 / n), 274, 294 / n - 5, 32] : [404, 54 + i * 46, 197, 38]);
+const hbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]];
+const gbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32], [12, 312, 144, 32], [166, 312, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]];
+
+/* ---- açılış: bireyden ekosisteme ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 tek birey (bir tür) · 1 popülasyon (tek tür) · 2 komünite (birden fazla tür) · 3 ekosistem (canlılar + cansızlar);
+     her tıklamada bir kademe, sonunda başa döner */
+  const ROWS = ['tek birey: bir tür', 'popülasyon: tek tür', 'komünite: çok sayıda tür', 'ekosistem: canlı, cansız'];
+  const NOTE = ['göldeki bir balık', 'aynı türden balıklar', 'balıklar, yosun, salyangoz', 'su, ışık, taş da dahil'];
+  const CAP = ['1 birey', 'aynı türden 6 balık', '3 tür bir arada', 'canlılar + cansızlar'], SMP = ['tek birey', 'popülasyon', 'komünite', 'ekosistem'];
+  let tg = 0, t0 = -9;
+  onClick(st, () => { tg = (tg + 1) % 4; t0 = st.t; });
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = anim(t - t0, 0.5), X = sm ? 8 : 56, Y = sm ? 44 : 76, W = sm ? 254 : 488, H = sm ? 148 : 208, cx = X + W / 2, cy = Y + H * 0.52, u = sm ? 0.72 : 1;
+    box(ctx, X, Y, W, H, { bg: tg >= 3 ? '#d0ebff' : '#e7f5ff', r: 12 });
+    ctx.save(); ctx.beginPath(); rr(ctx, X, Y, W, H, 12); ctx.clip(); ctx.translate(cx, cy); ctx.scale(u, u);
+    if (tg >= 3) for (let i = 0; i < 3; i++) line(ctx, -150 + i * 30, -120, -176 + i * 30, -46, 'rgba(255,212,59,.75)', 5);
+    if (tg >= 2) { weed(ctx, -150, 104, 70, t); weed(ctx, 138, 104, 62, t + 1); snail(ctx, 104, 100, 1.1); }
+    if (tg >= 3) { rock(ctx, -60, sm ? 96 : 104, 1.2); rock(ctx, 40, sm ? 98 : 106, 0.9); for (let i = 0; i < 4; i++) dot(ctx, 124 - i * 16, -60 + ((t * 16 + i * 34) % 84), 3 - i * 0.4, 'rgba(255,255,255,.85)'); }
+    [[-96, -30], [88, -36], [-70, 46], [66, 52], [-6, sm ? 50 : 62]].forEach((p, i) => { const q = tg >= 1 ? back(clamp(e * 1.5 - i * 0.1, 0, 1)) : 0; if (q > 0.01) fish(ctx, p[0], p[1] + Math.sin(t * 2 + i) * 3, 1.05 * q, { col: '#ff922b', t: t + i }); });
+    fish(ctx, 0, Math.sin(t * 2) * 3, 1.5, { col: '#ff922b', t });
+    if (tg >= 2) fish(ctx, 36, -64, 0.85 * back(clamp(e * 1.5 - 0.5, 0, 1)), { col: '#e599f7', t: t + 2 });
+    ctx.restore();
+    label(ctx, CAP[tg], cx, sm ? Y + 12 : Y + H - 13, { size: sm ? 10 : 12, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+    if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', cx + (sm ? 50 : 74), cy - (sm ? 30 : 40), t);
+    if (!sm) {
+      label(ctx, 'bireyden ekosisteme', 560, 24, { size: 11, w: 800, color: COL.muted });
+      pillFit(ctx, tg ? `adım ${tg} / 3` : 'hazır', 761, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 740, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 756, y, { size: 15, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 764, y + 21, { size: 12.5, w: 700, color: COL.muted }); }
+      pillFit(ctx, 'her tıklamada bir kademe: bireyden ekosisteme', 761, 294, 392, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
+      if (tg === 3) pillFit(ctx, 'hepsi bir arada: ekosistem', 161, 218, 280, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir kademe', 138, 218, 190, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', 292, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · ekoloji: ekosistemleri inceleyen bilim ---- */
+scene('sc-ekosistem', st => {
+  /* tip: karasal / sucul ekosistem · faktor: abiyotik (cansız) / biyotik (canlı) faktörler */
+  let mod = 'tip', k = 0, sT = -9;
+  const MODS = ['tip', 'faktor'];  const T = ['Karasal ekosistem: yaşam karada sürer: orman, çayır, mağara, step. Resimdeki karasal canlılar: ağaç, tilki, kuş.',
+             'Sucul ekosistem: yaşam suda sürer: göl, akarsu, deniz. Resimdeki sucul canlılar: balık, kurbağa, su yosunu.'];
+  const F = ['Abiyotik faktörler cansızdır: ışık, sıcaklık, iklim, toprak yapısı, mineral, su, pH. Başındaki "a" olumsuzluk ekidir: abiyotik = cansız.',
+             'Biyotik faktörler canlıdır: bitkiler, hayvanlar, mantarlar, mikroorganizmalar. Resimde: ağaç, yosun, tilki, kuş, balık, kurbağa.'];
+  const say = () => setFb(st, (mod === 'tip' ? T : F)[k], '');
+  const btns = sm => vbtns(2, sm), names = () => (mod === 'tip' ? ['Karasal', 'Sucul'] : ['Abiyotik (cansız)', 'Biyotik (canlı)']);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : 1 - k; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.draw = g => {
+    const t = st.t, e = anim(t - sT, 0.4), tip = mod === 'tip';
+    const S = stage(st, g, ctx => {
+      const fade = 1 - 0.8 * e, liv = tip ? 1 : (k === 1 ? 1 : fade), non = tip ? 1 : (k === 1 ? fade : 1), land = tip ? (k === 0 ? 1 : fade) : liv, water = tip ? (k === 1 ? 1 : fade) : liv;
+      ctx.globalAlpha = non; sun(ctx, 318, 44, 14); thermo(ctx, 30, 62, 34, 0.55); box(ctx, 206, 236, 160, 92, { bg: '#a5d8ff', r: 28 });
+      ctx.globalAlpha = land; box(ctx, 14, 244, 180, 84, { bg: '#b2f2bb', r: 26 });
+      tree(ctx, 42, 296, 1.3); tree(ctx, 80, 300, 1.0); grass(ctx, 26, 318, 1.2); grass(ctx, 178, 314, 1.1); fox(ctx, 150, 290, 0.8, { ear: 0.6, snout: 0.6 });
+      bird(ctx, 120, 70, 1.2); bird(ctx, 190, 48, 1);
+      ctx.globalAlpha = water; weed(ctx, 222, 322, 42, t); weed(ctx, 292, 322, 28, t + 2); weed(ctx, 356, 322, 36, t + 1);
+      fish(ctx, 258, 290, 1, { col: '#ff922b', t }); fish(ctx, 322, 306, 0.85, { col: '#fab005', t: t + 1, flip: true }); frog(ctx, 240, 242, 1);
+      ctx.globalAlpha = non; rock(ctx, 200, 304, 1.1);
+      ctx.globalAlpha = 1;
+    });
+    const { ctx, M } = S, tg2 = (s, x, y, col) => { ctx.globalAlpha = e; tag(ctx, s, M(x, y)[0], M(x, y)[1], 96, col ? { bg: col, color: '#fff' } : {}); ctx.globalAlpha = 1; };
+    if (tip) { if (k === 0) tg2('karasal', 104, 230, '#2f9e44'); else tg2('sucul', 306, 222, '#1971c2'); }
+    else if (k === 0) { tg2('ışık', 318, 80); tg2('sıcaklık', 44, 84); tg2('su · pH', 312, 262); tg2('mineral', 62, 316); }
+    else { tg2('bitki', 42, 208); tg2('hayvan', 152, 226); }
+    side(S, {
+      title: tip ? 'EKOSİSTEM TİPLERİ' : 'ABİYOTİK Mİ, BİYOTİK Mİ?', btns, names, on: k, y0: 162, my0: 322,
+      sub: tip ? 'Ekoloji: ekosistemleri inceleyen bilim dalı.' : 'Ekosistemdeki faktörler',
+      box: tip ? (k ? 'Yaşam suda sürer: göl, akarsu, deniz.' : 'Yaşam karada sürer: orman, çayır, mağra, step.') : (k ? 'Ağaç, yosun, tilki, kuş, balık, kurbağa: hepsi canlı.' : 'Güneş, sıcaklık, göl suyu, pH, mineral, taş: hepsi cansız.'),
+      pill: tip ? ['KARASAL', 'SUCUL'][k] : ['CANSIZ', 'CANLI'][k], pillCol: tip ? ['#2f9e44', '#1971c2'][k] : [COL.gry, COL.ok][k],
+      note: tip ? 'Temelde iki tip ekosistem vardır. Her ekosistemde hem canlı hem cansız faktörler bulunur.' : '"a" olumsuzluk eki: abiyotik = cansız. Ekosistem = biyotik + abiyotik faktörler.'
+    });
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · abiyotik faktörler ve iklim ---- */
+scene('sc-faktor', st => {
+  /* optimal: beş faktör ve az / optimal / fazla düzeyleri · iklim: hava durumu, iklim, mikroklima, makroklima */
+  let mod = 'optimal', f = 0, lv = 1, ik = 0, sT = -9;
+  const MODS = ['optimal', 'iklim'];  const FAC = [
+    { n: 'Işık', lo: 'Işık az: bitki fotosentez için yeterli ışık alamaz, sararır.', ok: 'Işık optimal düzeyde: fotosentez için en uygun.', hi: 'Işık fazla: fotosentez yine artmaz.' },
+    { n: 'Sıcaklık', lo: 'Sıcaklık düşük: enzimler yavaş çalışır.', ok: 'Sıcaklık optimal: enzimler en iyi çalışır.', hi: 'Sıcaklık yüksek: enzimlerin yapısı bozulur.' },
+    { n: 'Su', lo: 'Su az: yaşamı sürdürmek zorlaşır.', ok: 'Su optimal: hücreler rahatça çalışır.', hi: 'Su fazla: kökler hava alamaz.' },
+    { n: 'pH', lo: 'pH asidik: enzimler iyi çalışmaz.', ok: 'pH optimal: her enzimin en iyi çalıştığı pH vardır.', hi: 'pH bazik: enzimler iyi çalışmaz.' },
+    { n: 'Mineral', lo: 'Mineral az: bitki zayıf kalır, büyüyemez.', ok: 'Mineral optimal: büyüme ve gelişme sağlanır.', hi: 'Mineral fazla: kök hücreleri osmozla su kaybeder.' }];
+  const IK = ['Hava durumu: kısa sürede değişir. Bugün kar yağdı, yarın güneş açabilir; tek bir soğuk gün iklimi değiştirmez.',
+              'İklim: uzun yıllar gözlenen hava koşullarının ortalamasıdır. İklimden söz etmek için uzun bir süre gerekir.',
+              'Mikroklima: dar bir bölgenin iklimi. Örnek: İstanbul’da bir semtin binaları arasındaki hava değişiklikleri.',
+              'Makroklima: geniş bir bölgenin iklimi.'];
+  const LVL = ['az', 'optimal', 'fazla'], text = () => FAC[f][LVL[lv]] + (lv === 1 ? ' Canlılar için en uygun düzey: optimal.' : ' Optimal düzeyden uzaklaştıkça canlı zorlanır.');
+  const say = () => setFb(st, mod === 'optimal' ? text() : IK[ik], mod === 'optimal' ? (lv === 1 ? 'good' : 'bad') : '');
+  const fbtns = sm => vbtns(5, sm), zones = sm => [0, 1, 2].map(i => mapR([24 + i * (328 / 3 + 2), 250, 328 / 3 - 4, 46], sm));
+  const btns = sm => (mod === 'optimal' ? fbtns(sm) : gbtns(sm)), names = () => (mod === 'optimal' ? FAC.map(q => q.n) : ['Hava durumu', 'İklim', 'Mikroklima', 'Makroklima']);
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y));
+    if (mod === 'optimal') { const z = zones(p.small).findIndex(r => hitR(r, p.x, p.y)); if (b >= 0) f = b; else if (z >= 0) lv = z; else lv = (lv + 1) % 3; }
+    else ik = b >= 0 ? b : (ik + 1) % 4;
+    sT = st.t; say();
+  });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.draw = g => {
+    const t = st.t, opt = mod === 'optimal';
+    const S = stage(st, g, ctx => {
+      if (opt) {
+        potplant(ctx, 96, 238, 3.2, { wilt: lv === 1 ? 0 : 0.55 });
+        if (f === 0) sun(ctx, 262, 96, 24);
+        if (f === 1) thermo(ctx, 262, 146, 84, [0.12, 0.55, 0.95][lv]);
+        if (f === 2) drop(ctx, 262, 118, 3.2);
+        if (f === 3) box(ctx, 226, 70, 72, 56, { bg: '#e7f5ff', r: 12 });
+        if (f === 4) { rock(ctx, 240, 116, 1.0, '#b197fc'); rock(ctx, 268, 122, 1.3, '#9775fa'); rock(ctx, 292, 114, 0.8, '#b197fc'); }
+        [0, 1, 2].forEach(i => { const x = 24 + i * (328 / 3 + 2), on = i === lv; rr(ctx, x, 268, 328 / 3 - 4, 22, 11); ctx.fillStyle = i === 1 ? '#b2f2bb' : '#f1f3f5'; ctx.fill(); ctx.strokeStyle = on ? ACC : INK; ctx.lineWidth = on ? 2.8 : 1.4; ctx.stroke(); });
+        const xm = 24 + (lv + 0.5) * (328 / 3 + 2) - 1;
+        ctx.beginPath(); ctx.moveTo(xm, 262); ctx.lineTo(xm - 9, 248); ctx.lineTo(xm + 9, 248); ctx.closePath(); ctx.fillStyle = lv === 1 ? COL.ok : COL.bad; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+      } else if (ik === 0) {
+        box(ctx, 24, 62, 328, 92, { bg: '#e7f5ff', r: 14 });
+        [0, 1, 2, 3, 4].forEach(i => { const x = 58 + i * 67, y = 108; if (i === 0 || i === 4) sun(ctx, x, y, 13); else if (i === 1) { cloud(ctx, x, y - 6, 1.1); drop(ctx, x - 9, y + 15, 0.8); drop(ctx, x + 9, y + 17, 0.8); } else if (i === 2) snow(ctx, x, y, 11); else cloud(ctx, x, y, 1.2); });
+        const b = Math.floor(t / 1.6) % 2;
+        if (b) sun(ctx, 188, 224, 36); else { snow(ctx, 188, 224, 34); [0, 1, 2, 3, 4].forEach(i => snow(ctx, 96 + i * 46, 178 + ((t * 22 + i * 37) % 96), 6)); }
+      } else if (ik === 1) {
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = 44 + c * 36, y = 64 + r * 30, q = (r * 7 + c * 3) % 4; if (q === 0) sun(ctx, x, y, 7); else if (q === 1) cloud(ctx, x, y, 0.5); else if (q === 2) { cloud(ctx, x, y - 3, 0.5); drop(ctx, x, y + 10, 0.5); } else snow(ctx, x, y, 6); }
+        arrow(ctx, 188, 192, 188, 214, INK, 2.4);
+        box(ctx, 84, 222, 208, 62, { bg: '#fff', r: 14 }); cloud(ctx, 202, 256, 1.5); sun(ctx, 166, 250, 14);
+      } else if (ik === 2) {
+        box(ctx, 14, 262, 348, 40, { bg: '#d8f5a2', r: 10 });
+        building(ctx, 28, 262, 54, 150); building(ctx, 92, 262, 46, 112); building(ctx, 202, 262, 50, 170); building(ctx, 260, 262, 48, 124); building(ctx, 316, 262, 38, 96);
+        tree(ctx, 172, 264, 0.85); grass(ctx, 150, 270, 1.1); grass(ctx, 194, 272, 1.0); thermo(ctx, 146, 234, 30, 0.7); sun(ctx, 332, 52, 15);
+      } else {
+        box(ctx, 14, 236, 348, 66, { bg: '#d8f5a2', r: 12 }); mount(ctx, 84, 236, 1.5); mount(ctx, 150, 236, 1.0); box(ctx, 208, 252, 110, 36, { bg: '#a5d8ff', r: 16 });
+        tree(ctx, 332, 240, 0.9); tree(ctx, 56, 244, 0.9); sun(ctx, 324, 56, 15); cloud(ctx, 76, 76, 1.6); cloud(ctx, 190, 60, 1.2); cloud(ctx, 260, 96, 1.0);
+      }
+    });
+    const { ctx, M } = S, L = (s, x, y, o) => { const p = M(x, y); label(ctx, s, p[0], p[1], Object.assign({ size: 11.5, w: 900, color: INK, align: 'center' }, o)); };
+    if (opt) {
+      [0, 1, 2].forEach(i => L(LVL[i], 78 + i * 110.7, 316, { size: 11, w: 800, color: i === 1 ? COL.ok : COL.muted }));
+      if (f === 3) L('pH', 262, 104, { size: 17, w: 900, color: '#1971c2' });
+    } else if (ik === 0) { L('bu hafta: her gün başka', 188, 50); L(Math.floor(t / 1.6) % 2 ? 'yarın: güneş' : 'bugün: kar', 188, 300); }
+    else if (ik === 1) { L('yıllar boyunca ölçülür', 188, 42); L('uzun yılların ortalaması', 188, 310); }
+    else L(ik === 2 ? 'bir semt: dar bölge' : 'geniş bölge', 188, 322);
+    side(S, opt
+      ? { title: 'OPTİMAL DÜZEY', btns: fbtns, names: FAC.map(q => q.n), on: f, y0: 300, my0: 322, msub: FAC[f].n,
+          pill: ['AZ: OPTİMAL DEĞİL', 'OPTİMAL', 'FAZLA: OPTİMAL DEĞİL'][lv], pillCol: [COL.bad, COL.ok, COL.bad][lv], note: FAC[f][LVL[lv]] }
+      : { title: 'HAVA MI, İKLİM Mİ?', btns: gbtns, names: ['Hava durumu', 'İklim', 'Mikroklima', 'Makroklima'], on: ik, y0: 142, my0: 352,
+          sub: ['Kısa süre: günbegün değişir.', 'Uzun yılların ortalaması.', 'Dar bölgenin iklimi.', 'Geniş bölgenin iklimi.'][ik],
+          box: ['Bugün soğuk, yarın sıcak: tek bir gün iklimi anlatmaz.', 'İklim = uzun yıllar gözlenen hava koşullarının ortalaması.', 'Örnek: İstanbul’da bir semtin binaları arasındaki hava farkı.', 'Bir bölgenin, geniş bir alanın iklimi.'][ik],
+          pill: ['KISA SÜRE', 'UZUN YILLAR', 'DAR BÖLGE', 'GENİŞ BÖLGE'][ik], pillCol: [COL.org, ACC, ACC_DK, '#1971c2'][ik], note: ik < 2 ? 'İklim için uzun bir süre gerekir; hava durumu ise günbegün değişir.' : 'Mikroklima dar, makroklima geniş bölgelerin iklimidir.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · habitat ve niş ---- */
+scene('sc-habitat', st => {
+  /* habitat: balina / bağırsak bakterisi / tilki için en uygun adres · nis: arı, solucan, mantarın ekosistemdeki işleri */
+  let mod = 'habitat', k = 0, sT = -9;
+  const MODS = ['habitat', 'nis'];  const HB = ['Balina için habitat: yaşadığı okyanus. Habitat, bir türün yaşamını sürdürdüğü ve çoğalabildiği en uygun alandır.',
+              'Bir mikroorganizma için habitat: yaşadığı bağırsak. "En uygun adres" koca bir okyanus da olabilir, bir bağırsak da.',
+              'Tilki için habitat: yaşadığı orman. Yaşamını sürdürdüğü ve çoğalabildiğu en uygun alan.'];
+  const NS = ['Arının nişi: ekosistemde yaptığı işler: nektar toplar, polen taşır (tozlaşmayı sağlar), bal yapar.',
+              'Solucanın nişi: toprağı kazarak havalandırır, organik artıklarla toprağı zenginleştirir.',
+              'Mantarın nişi: ölü artıkları parçalar, besinini bu artıklardan sağlar. Niş, ekosistemdeki temel işlevlerdir.'];
+  const JOBS = [['nektar toplar', 'polen taşır: tozlaşmayı sağlar', 'bal yapar'], ['toprağı kazarak havalandırır', 'toprağı organik artıkla zenginleştirir'], ['ölü artıkları parçalar', 'besinini bu artıklardan sağlar']];
+  const say = () => setFb(st, (mod === 'habitat' ? HB : NS)[k], 'good');
+  const btns = sm => vbtns(3, sm), names = sm => (mod === 'habitat' ? ['Balina', sm ? 'Bakteri' : 'Bağırsak bakterisi', 'Tilki'] : ['Arı', 'Solucan', 'Mantar']);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % 3; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.draw = g => {
+    const t = st.t, e = anim(t - sT, 0.45), a = i => (k === i ? 1 : 0);
+    const S = stage(st, g, ctx => {
+      ctx.globalAlpha = a(0);
+      if (k === 0) {
+        sun(ctx, 330, 52, 15); cloud(ctx, 70, 70, 1.5);
+        box(ctx, 16, 150, 344, 130, { bg: '#a5d8ff', r: 24 });
+        for (let i = 0; i < 6; i++) { const y = 268 - i * 16; line(ctx, 30 + (i % 2) * 14, y, 90 + (i % 2) * 14, y, 'rgba(255,255,255,.55)', 2); line(ctx, 280 - (i % 2) * 12, y, 344 - (i % 2) * 12, y, 'rgba(255,255,255,.55)', 2); }
+        whale(ctx, 184, 214, 1.35);
+        for (let i = 0; i < 4; i++) dot(ctx, 262 + (i % 2 ? 7 : -7), 168 - i * 11 - ((t * 10) % 11), 3.2 - i * 0.5, '#74c0fc');
+        weed(ctx, 50, 276, 40, t); weed(ctx, 330, 276, 34, t + 1);
+      } else if (k === 1) {
+        box(ctx, 118, 62, 140, 230, { bg: '#ffe8cc', r: 62 });
+        gut(ctx, 188, 176, 84, 52);
+        [0.14, 0.38, 0.62, 0.88].forEach(u => germ(ctx, 188 - 42 + 84 * u, 176 + Math.sin(u * Math.PI * 5) * 52, 1.25, { rot: u * 3 }));
+      } else {
+        sun(ctx, 330, 52, 15);
+        box(ctx, 14, 244, 348, 84, { bg: '#b2f2bb', r: 20 });
+        tree(ctx, 60, 296, 1.3); tree(ctx, 130, 300, 1.1); tree(ctx, 300, 298, 1.2); grass(ctx, 170, 318, 1.2); grass(ctx, 256, 316, 1.1);
+        fox(ctx, 210, 292, 1.0, { ear: 0.6, snout: 0.6 });
+      }
+      ctx.globalAlpha = a(1);
+      if (k === 0) {
+        sun(ctx, 330, 52, 15);
+        box(ctx, 14, 250, 348, 78, { bg: '#d8f5a2', r: 20 });
+        [[80, 288, 2.1, '#f783ac'], [188, 298, 2.5, '#845ef7'], [296, 290, 2.1, '#ff922b']].forEach(q => flower(ctx, q[0], q[1], q[2], q[3]));
+        grass(ctx, 130, 314, 1.2); grass(ctx, 240, 318, 1.1);
+        bee(ctx, 188 + 108 * Math.sin(t * 0.9), 222 - 30 * Math.cos(t * 0.9), 1.7, t);
+      } else if (k === 1) {
+        tree(ctx, 90, 202, 0.9);
+        box(ctx, 14, 202, 348, 126, { bg: '#c9a27e', r: 12 }); box(ctx, 14, 202, 348, 24, { bg: '#846358', r: 10 });
+        grass(ctx, 150, 204, 1.1, '#69db7c'); grass(ctx, 250, 204, 1.1, '#69db7c'); grass(ctx, 320, 204, 1.0, '#69db7c');
+        for (let i = 0; i < 7; i++) dot(ctx, 60 + (i * 53) % 290, 250 + (i * 37) % 60, 2.6, '#5c4a3d');
+        worm(ctx, 200, 266, 1.5, t);
+        for (let i = 0; i < 4; i++) line(ctx, 78 + i * 8, 204, 70 + i * 10, 240 - i * 6, '#f08c00', 2);
+      } else {
+        box(ctx, 14, 244, 348, 84, { bg: '#b2f2bb', r: 20 });
+        tree(ctx, 50, 292, 1.2); tree(ctx, 330, 296, 1.0);
+        for (let i = 0; i < 9; i++) dot(ctx, 110 + (i * 61) % 180, 280 + (i * 29) % 40, 3.4, '#b08968');
+        mushroom(ctx, 130, 306, 1.4); mushroom(ctx, 196, 318, 1.8, { col: '#ffa94d' }); mushroom(ctx, 256, 310, 1.2);
+      }
+      ctx.globalAlpha = 1;
+    });
+    const { ctx, M } = S, p0 = M(188, k === 2 && mod === 'habitat' ? 150 : 40);
+    tag(ctx, mod === 'habitat' ? ['okyanus', 'bağırsak', 'orman'][k] : ['arı: tozlaşmacı', 'solucan: toprakçı', 'mantar: ayrıştırıcı'][k], p0[0], p0[1], 150, { bg: ACC, color: '#fff', size: 12 });
+    if (mod === 'habitat') side(S, { title: 'HABİTAT: EN UYGUN ADRES', btns, names, on: k, y0: 208, my0: 322,
+      box: ['Balina denizde yaşar ve çoğalır.', 'Bakteri için en uygun adres: bağırsak.', 'Tilki ormanda yaşar ve çoğalır.'][k],
+      pill: ['OKYANUS', 'BAĞIRSAK', 'ORMAN'][k], note: 'Habitat: bir türün yaşamını sürdürdüğü ve çoğalabildiği en uygun alan.' });
+    else side(S, { title: 'NİŞ: YAPTIĞI İŞLER', btns, names, on: k, y0: 208, my0: 318, msub: 'ekosistemdeki işleri', box: 'Bir canlının yaptığı bütün işler onun nişidir.', boxH: 56, lines: JOBS[k] });
+    ctx.restore();
+  };
+});
+
+
+/* ---- 4 · ekoton: geçiş bölgesi ---- */
+scene('sc-ekoton', st => {
+  /* bolge: A (orman) · ekoton · B (çayır): hangi canlılar yaşar, çeşitlilik ve birey sayısı · tolerans: duyarlı / toleranslı canlı */
+  let mod = 'bolge', k = 1, sT = -9;
+  const MODS = ['bolge', 'tolerans'];  const BZ = ['A bölgesi (orman): yalnız ormanın canlıları yaşar. Tür sayısı az, birey sayısı fazla.',
+              'Ekoton: iki komünitenin geçiş bölgesi. İki bölgenin de canlıları bulunur: çeşitlilik fazla, birey sayısı genellikle azdır.',
+              'B bölgesi (çayır): yalnız çayırın canlıları yaşar. Tür sayısı az, birey sayısı fazla.'];
+  const TL = ['Duyarlı canlı: değişen koşullardan kolayca etkilenir. Ekotonda ayak uyduramazsa ölür. Bu yüzden ekotonda ölüm-kalım oranı yüksektir; ölen canlılar ayrıştırıcıların (saprotrofların) işini artırır.',
+              'Toleranslı canlı: değişen koşullara dayanır. Ekoton canlılarının toleransı yüksektir: iki ortama da ayak uydurur.'];
+  const say = () => setFb(st, (mod === 'bolge' ? BZ : TL)[k], mod === 'tolerans' ? (k ? 'good' : 'bad') : '');
+  const btns = sm => (mod === 'bolge' ? vbtns(3, sm) : hbtns(sm)), names = () => (mod === 'bolge' ? ['A: orman', 'Ekoton', 'B: çayır'] : ['Duyarlık', 'Tolerans']);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'bolge' ? 3 : 2); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = v === 'bolge' ? 1 : 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  /* üç bölge: orman (14–126), ekoton (130–246), çayır (250–362) */
+  const ZON = [[14, 244, 112, 84], [130, 240, 116, 88], [250, 244, 112, 84]], ZNAME = ['A · orman', 'ekoton', 'B · çayır'];
+  const land = (ctx, t) => {
+    box(ctx, 14, 244, 112, 84, { bg: '#8ce99a', r: 16 }); box(ctx, 130, 240, 116, 88, { bg: '#c0eb75', r: 16 }); box(ctx, 250, 244, 112, 84, { bg: '#d8f5a2', r: 16 });
+    tree(ctx, 34, 296, 1.05); fox(ctx, 84, 292, 0.7, { ear: 0.6, snout: 0.6 }); grass(ctx, 112, 318, 1.0); bird(ctx, 70, 128, 1.1);
+    tree(ctx, 178, 292, 0.75); grass(ctx, 144, 316, 1.0); flower(ctx, 232, 316, 1.2); mushroom(ctx, 152, 312, 1.1); bird(ctx, 210, 150, 1.0);
+    grass(ctx, 266, 316, 1.1); flower(ctx, 344, 312, 1.3); grass(ctx, 322, 302, 1.0); bee(ctx, 296, 236 + Math.sin(t * 2) * 7, 1.3, t);
+  };
+  st.draw = g => {
+    const t = st.t, bolge = mod === 'bolge';
+    const S = stage(st, g, ctx => {
+      land(ctx, t);
+      rabbit(ctx, 300, 296, 0.72);
+      if (bolge) {
+        rabbit(ctx, 222, 292, 0.5);
+        const z = ZON[k]; ctx.fillStyle = 'rgba(12,166,120,.14)'; rr(ctx, z[0], z[1], z[2], z[3], 16); ctx.fill(); ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.stroke();
+      } else if (k === 0) {
+        const q = back(anim(t - sT - 0.5, 0.6));
+        ctx.globalAlpha = 0.45; rabbit(ctx, 218, 292, 0.6); ctx.globalAlpha = 1; mark(ctx, 218, 250, 'bad', COL.bad, 8);
+        mushroom(ctx, 150, 314, 1.1 + 0.5 * q); mushroom(ctx, 244, 318, 0.01 + 1.5 * q, { col: '#ffa94d' });
+      } else {
+        rabbit(ctx, 218, 292, 0.62);
+        star(ctx, 198, 236, 9); star(ctx, 219, 228, 12); star(ctx, 240, 236, 9); spark(ctx, 252, 272, 6, '#ffe066', (t * 1.6) % 1);
+      }
+    });
+    const { ctx, M } = S;
+    ZON.forEach((z, i) => { const p = M(z[0] + z[2] / 2, z[1] - 14), on = bolge ? k === i : i === 1; tag(ctx, ZNAME[i], p[0], p[1], 100, on ? { bg: ACC, color: '#fff' } : { color: COL.muted }); });
+    if (bolge) {
+      if (!S.sm) { statBox(ctx, 24, 346, 160, 44, 'çeşitlilik (tür sayısı)', ['az', 'fazla', 'az'][k], { small: true, col: k === 1 ? ACC_DK : INK }); statBox(ctx, 196, 346, 160, 44, 'birey sayısı', ['fazla', 'az', 'fazla'][k], { small: true, col: k === 1 ? COL.bad : INK }); }
+      side(S, { title: 'EKOTON: GEÇİŞ BÖLGESİ', btns, names, on: k, y0: 208, my0: 322,
+        box: ['Ormanın canlıları: tilki, kuş.', 'İki bölgenin canlıları da var; ama az sayıda.', 'Çayırın canlıları: tavşan, arı.'][k],
+        pill: ['A BÖLGESİ', 'GEÇİŞ BÖLGESİ', 'B BÖLGESİ'][k], pillCol: k === 1 ? ACC : COL.gry,
+        note: k === 1 ? 'Komünitelerin arasındaki geçiş bölgesi: mağara ağızları, bataklıklar.' : 'Tek bir komünitin olduğu yer: birey sayısı fazla.' });
+    } else {
+      side(S, { title: 'DUYARLIK MI, TOLERANS MI?', btns, names, on: k, y0: 118, my0: 318,
+        box: k ? 'Tolerans: "Ben güçlüyüm, her şeye uyar."' : 'Duyarlık: "Ben çok hassasım."', boxH: 56,
+        pill: ['DUYARLI', 'TOLERANSLI'][k], pillCol: k ? COL.ok : COL.bad,
+        lines: k ? ['İki ortama da ayak uydurur', '★★ tolerans gücü simgesi', 'Duyarlık ile tolerans ters anlamlıdır'] : ['Ayak uyduramazsa ölür', 'Ölüm-kalım oranı yüksek', 'Ayrıştırıcı (saprotrof) aktivite artar'] });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · türden biyosfere ---- */
+scene('sc-kademeler', st => {
+  /* kademeler: tür → popülasyon → komünite → ekosistem → biyom → biyosfer · tuzak: "balık popülasyonu" denir mi? */
+  let mod = 'kademeler', L = 0, k = 0, sT = -9;
+  const MODS = ['kademeler', 'tuzak'];  const DF = ['Tür: aralarında çiftleşip verimli döl verebilen bireyler. En alt kademe tek bir türdür.',
+              'Popülasyon: tek bir türün oluşturduğu topluluk. "Balık popülasyonu" denmez: balık birçok türü birden anlatır.',
+              'Komünite: popülasyonların bir araya gelmesiyle oluşur; birden fazla tür barındırır. Yalnız canlılar.',
+              'Ekosistem: komüniteyle birlikte cansız çevre de ele alınır. Canlı ve cansız içerir: su, ışık, toprak.',
+              'Biyom: ekosistemden büyük, biyosferden küçük. Benzer iklim koşullarına, bitki örtüsüne ve hayvan topluluğuna sahip ekosistemlerden oluşur.',
+              'Biyosfer: ekosistemlerin tamamı. Toprağın belli bir seviyesinden atmosferin belli bir seviyesine kadar canlıların yaşayabildiği tüm çevre.'];
+  const EX = ['akvaryumdaki bir sazan', 'akvaryumdaki bütün sazanlar', 'sazanlar, salyangozlar, bitkiler', 'balıklar, bitkiler, su, taş, ışık', 'benzer göllerin ekosistemleri', 'Dünya’daki bütün ekosistemler'];
+  const TN = ['Balık popülasyonu', 'Sazan popülasyonu', 'Bitki popülasyonu'], GOOD = [false, true, false];
+  const TZ = ['Yanlış: "balık popülasyonu" denmez. Balık çok sayıda türü birlikte anlatır; popülasyon tek bir türden oluşur.',
+              'Doğru: sazan popülasyonu. Sazan tek bir türdür; aynı türün bireyleri popülasyonu oluşturur.',
+              'Yanlış: "bitki popülasyonu" denmez. "Bitki" binlerce türü kapsar.'];
+  const say = () => setFb(st, mod === 'kademeler' ? DF[L] : TZ[k], mod === 'tuzak' ? (GOOD[k] ? 'good' : 'bad') : '');
+  const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
+  const tbtns = sm => (sm ? [[12, 274, 290, 30], [12, 308, 290, 30], [12, 342, 290, 30]] : vbtns(3, false));
+  const btns = sm => (mod === 'kademeler' ? kbtns(sm) : tbtns(sm)), names = () => (mod === 'kademeler' ? ['Tür', 'Popülasyon', 'Komünite', 'Ekosistem', 'Biyom', 'Biyosfer'] : TN);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); if (mod === 'kademeler') L = b >= 0 ? b : (L + 1) % 6; else k = b >= 0 ? b : (k + 1) % 3; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.draw = g => {
+    const t = st.t, kad = mod === 'kademeler';
+    const S = stage(st, g, ctx => {
+      if (kad) {
+        if (L === 4) [20, 136, 252].forEach(x => { box(ctx, x, 84, 104, 176, { bg: '#d0ebff', r: 12 }); sun(ctx, x + 82, 104, 9); weed(ctx, x + 22, 254, 34, t); weed(ctx, x + 84, 254, 28, t + 1); fish(ctx, x + 46, 150, 0.62, { col: '#ff922b', t }); fish(ctx, x + 66, 206, 0.55, { col: '#ff922b', t: t + 1, flip: true }); });
+        else if (L === 5) earth(ctx, 188, 182, 94);
+        else {
+          if (L >= 3) { box(ctx, 14, 50, 348, 254, { bg: '#d0ebff', r: 16 }); for (let i = 0; i < 4; i++) line(ctx, 60 + i * 26, 56, 30 + i * 26, 130, 'rgba(255,212,59,.75)', 5); for (let i = 0; i < 4; i++) dot(ctx, 300 - i * 16, 230 - ((t * 14 + i * 31) % 120), 3 - i * 0.4, 'rgba(255,255,255,.85)'); }
+          if (L >= 3) { rock(ctx, 80, 296, 1.1); rock(ctx, 314, 298, 1.0); }
+          if (L >= 2) { weed(ctx, 44, 296, 54, t); weed(ctx, 330, 296, 48, t + 1); snail(ctx, 244, 294, 1.2); }
+          if (L === 0) fish(ctx, 188, 180 + Math.sin(t * 2) * 4, 2.6, { col: '#ff922b', t });
+          else {
+            [[120, 140], [256, 150], [112, 236], [264, 242], [188, 262]].forEach((p, i) => fish(ctx, p[0], p[1] + Math.sin(t * 2 + i) * 2.5, L >= 2 ? 1.15 : 1.3, { col: '#ff922b', t: t + i }));
+            if (L >= 2) fish(ctx, 188, 112, 0.95, { col: '#e599f7', t: t + 2 });
+          }
+        }
+      } else {
+        box(ctx, 24, 96, 328, 52, { bg: TINTC, r: 14 });
+        if (k === 2) { tree(ctx, 66, 236, 1.0); tree(ctx, 125, 236, 0.8, { col: '#94d82d' }); flower(ctx, 188, 236, 2.4, '#f783ac'); flower(ctx, 247, 236, 2.0, '#845ef7'); tree(ctx, 308, 236, 0.9, { col: '#2f9e44' }); }
+        else [0, 1, 2, 3, 4].forEach(i => fish(ctx, 70 + i * 59.5, 206, 1.2, { col: k ? '#ff922b' : ['#ff922b', '#4dabf7', '#69db7c', '#f783ac', '#b197fc'][i], t: t + i }));
+      }
+    });
+    const { ctx, M } = S, T = (s, x, y, o) => { const p = M(x, y); tag(ctx, s, p[0], p[1], 150, Object.assign({ bg: ACC, color: '#fff', size: 12 }, o)); };
+    if (kad) {
+      if (L === 0) T('tek bir tür', 188, 128);
+      else if (L === 1) T('aynı türden bireyler: popülasyon', 188, 96);
+      else if (L === 2) T('ikinci tür: komünite', 188, 96, { color: '#862e9c' });
+      else if (L === 3) { T('ışık', 188, 76); T('su', 40, 96); T('taş', 80, 266); }
+      else if (L === 4) { const p = M(188, 56); label(ctx, 'benzer iklim, bitki örtüsü ve hayvan topluluğu', p[0], p[1], { size: 11, w: 800, color: INK, align: 'center' }); }
+      else { const p = M(188, 318); label(ctx, 'canlıların yaşayabildiği tüm çevre', p[0], p[1], { size: 11.5, w: 800, color: INK, align: 'center' }); }
+      if (!S.sm) { label(ctx, 'örnek', 24, 364, { size: 10.5, w: 800, color: COL.muted }); wrapText(ctx, EX[L], 62, 364, 314, 15, { size: 11.5, w: 700, color: INK }); }
+      side(S, { title: 'BÜYÜKLÜK SIRASI', btns: kbtns, names: ['Tür', 'Popülasyon', 'Komünite', 'Ekosistem', 'Biyom', 'Biyosfer'], on: L, y0: 208, my0: 354,
+        sub: ['tek bir tür', 'tek türün topluluğu', 'birden fazla tür', 'canlılar + cansız çevre', 'benzer ekosistemler', 'bütün ekosistemler'][L],
+        box: DF[L].replace(/^[^:]+: /, ''), pill: 'KADEME ' + (L + 1) + ' / 6', note: 'Küçükten büyüğe: tür < popülasyon < komünite < ekosistem < biyom < biyosfer' });
+    } else {
+      const p = M(188, 126), v = M(188, 292), vx = M(132, 292);
+      label(ctx, '"' + TN[k] + '"', p[0], p[1], { size: 15, w: 900, color: INK, align: 'center', base: 'middle' });
+      mark(ctx, vx[0], vx[1], GOOD[k] ? 'ok' : 'bad', GOOD[k] ? COL.ok : COL.bad, 9);
+      label(ctx, GOOD[k] ? 'tek tür: popülasyon denir' : 'birden fazla tür: popülasyon denmez', v[0], v[1], { size: 12.5, w: 900, color: GOOD[k] ? COL.ok : COL.bad, align: 'center', base: 'middle' });
+      side(S, { title: 'POPÜLASYON MU?', btns, names, on: k, y0: 208, my0: 380, box: GOOD[k] ? 'Doğru: tek bir tür.' : 'Yanlış: birden fazla tür.', pill: ['YANLIŞ', 'DOĞRU', 'YANLIŞ'][k], pillCol: GOOD[k] ? COL.ok : COL.bad, note: 'Popülasyon = tek bir türün bireylerinin oluşturduğu topluluk.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · roller ve endemik türler ---- */
+scene('sc-roller', st => {
+  /* rol: üretici / tüketici / ayrıştırıcı · endemik: geniş yayılış / sınırlı yayılış (endemik tür) */
+  let mod = 'rol', k = 0, sT = -9, v = 0.18;
+  const MODS = ['rol', 'endemik'];  const ROL = ['Üreticiler: kendi besinini kendisi üreten canlılar: bitkiler, algler. Ekosistemde besinin ilk kaynağı.',
+               'Tüketiciler: besini hazır olarak alan canlılar: hayvanlar.',
+               'Ayrıştırıcılar: ölü ve artık organik maddeleri parçalayan canlılar: mantarlar, bakteriler. (Üçü iki video sonra detaylanacak.)'];
+  const EN = ['Geniş yayılış gösteren tür birçok bölgede yaşar: bir bölge bozulsa bile tür sürer.',
+              'Endemik tür: belirli bir bölgede yaşayan, sınırlı yayılış gösteren tür. Belli alanlara özgü olduğu için nesli her an tükenme tehlikesi altındadır. Türkiye, hayvan ve bitki yönünden endemik tür cennetidir.'];
+  const say = () => setFb(st, (mod === 'rol' ? ROL : EN)[k], 'good');
+  const btns = sm => (mod === 'rol' ? vbtns(3, sm) : hbtns(sm)), names = () => (mod === 'rol' ? ['Üretici', 'Tüketici', 'Ayrıştırıcı'] : ['Geniş yayılış', 'Endemik']);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'rol' ? 3 : 2); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', vv => { if (!MODS.includes(v)) return; mod = vv; setSeg(vv); sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.update = dt => { v += ((mod === 'endemik' && k === 1 ? 0.9 : 0.18) - v) * Math.min(1, dt * 4); };
+  const R0 = rng(41), WIDE = Array.from({ length: 30 }, () => [40 + R0() * 296, 50 + R0() * 196]).filter(p => !(p[0] > 212 && p[0] < 318 && p[1] > 46 && p[1] < 104));
+  st.draw = g => {
+    const t = st.t, rol = mod === 'rol';
+    const S = stage(st, g, ctx => {
+      if (rol) {
+        const on = i => (k === i ? 1 : 0.28);
+        box(ctx, 14, 244, 348, 84, { bg: '#b2f2bb', r: 20 }); sun(ctx, 44, 62, 18); arrow(ctx, 54, 86, 74, 220, '#fab005', 3);
+        ctx.globalAlpha = on(0); tree(ctx, 110, 290, 1.25); ctx.globalAlpha = on(1); rabbit(ctx, 214, 292, 0.82);
+        ctx.globalAlpha = on(2); mushroom(ctx, 300, 300, 1.3); mushroom(ctx, 326, 308, 1.0); germ(ctx, 282, 310, 0.9, { rot: 0.4 }); germ(ctx, 312, 312, 0.7, { rot: -0.3, col: '#63e6be' });
+        ctx.globalAlpha = 1; arrow(ctx, 158, 252, 170, 272, INK, 2.4); arrow(ctx, 272, 250, 288, 260, INK, 2.4); arrow(ctx, 318, 326, 138, 326, INK, 2.4);
+      } else {
+        box(ctx, 20, 30, 336, 228, { bg: '#fff9db', r: 16 }); mount(ctx, 96, 170, 1.0); mount(ctx, 136, 180, 0.8); box(ctx, 220, 54, 90, 42, { bg: '#a5d8ff', r: 14 });
+        tree(ctx, 56, 236, 0.8); tree(ctx, 84, 240, 0.7); tree(ctx, 120, 238, 0.75);
+        if (k === 1) { dot(ctx, 286, 196, 40, 'rgba(12,166,120,.18)'); ctx.strokeStyle = ACC; ctx.lineWidth = 2.6; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.arc(286, 196, 40, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+        (k ? [[266, 180], [286, 174], [304, 182], [272, 200], [292, 196], [310, 200], [278, 216], [298, 214]] : WIDE).forEach(p => dot(ctx, p[0], p[1], 3.6, '#2f9e44'));
+        box(ctx, 24, 280, 328, 20, { bg: '#f1f3f5', r: 10 }); ctx.save(); ctx.beginPath(); rr(ctx, 26, 282, 324, 16, 8); ctx.clip(); ctx.fillStyle = k ? COL.bad : COL.ok; ctx.fillRect(26, 282, 324 * v, 16); ctx.restore();
+      }
+    });
+    const { ctx, M } = S;
+    if (rol) [[110, 200], [222, 204], [306, 248]].forEach((p, i) => { const q = M(p[0], p[1]); tag(ctx, ['üretici', 'tüketici', 'ayrıştırıcı'][i], q[0], q[1], 96, k === i ? { bg: ACC, color: '#fff' } : { color: COL.muted }); });
+    else {
+      const a = M(24, 272), b = M(352, 272), c = M(24, 326), d = M(352, 326);
+      label(ctx, 'tükenme tehlikesi', a[0], a[1], { size: 11, w: 800, color: INK }); label(ctx, 'yaşadığı bölgeler: ' + (k ? 'tek bölge' : 'pek çok bölge'), b[0], b[1], { size: 11, w: 800, color: INK, align: 'right' });
+      label(ctx, 'düşük', c[0], c[1], { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'yüksek', d[0], d[1], { size: 10.5, w: 800, color: COL.muted, align: 'right' });
+    }
+    if (rol) side(S, { title: 'EKOSİSTEMDEKİ CANLILAR', btns, names, on: k, y0: 208, my0: 322,
+      box: ['Bitkiler, algler: kendi besinini üretir.', 'Hayvanlar: besini hazır alır.', 'Mantarlar, bakteriler: artıkları parçalar.'][k], pill: ['ÜRETİCİ', 'TÜKETİCİ', 'AYRIŞTIRICI'][k], note: 'Üçü iki video sonra (besin piramidi) detaylanacak.' });
+    else side(S, { title: 'YAYILIŞ ALANI', btns, names, on: k, y0: 118, my0: 322,
+      box: k ? 'Tür yalnız bir bölgede yaşıyor: endemik.' : 'Tür birçok bölgede yaşıyor.', boxH: 56, pill: ['TEHLİKE DÜŞÜK', 'TEHLİKE YÜKSEK'][k], pillCol: k ? COL.bad : COL.ok,
+      note: k ? 'Türkiye, hayvan ve bitki yönünden endemik tür cennetidir.' : 'Bir bölge bozulursa bile tür başka bölgelerde sürer.' });
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Ekoloji",
+      "Ekosistemleri inceleyen; canlılarla cansızlar arasındaki etkileşimi inceleyen bilim dalı."
+    ],
+    [
+      "Habitat",
+      "Bir türün yaşamını sürdürdüğü ve çoğalabildiği en uygun alan."
+    ],
+    [
+      "Niş",
+      "Organizmaların ekosistemdeki temel işlevleri; bir canlının yaptığı bütün işler."
+    ],
+    [
+      "Ekoton",
+      "Komünitelerin arasındaki geçiş bölgesi; mağara ağızları, bataklıklar."
+    ],
+    [
+      "Popülasyon",
+      "Tek bir türün oluşturduğu topluluk."
+    ],
+    [
+      "Komünite",
+      "Birden fazla türün, popülasyonların bir araya gelmesiyle oluşan canlı topluluğu."
+    ],
+    [
+      "Biyom",
+      "Ekosistemden büyük, biyosferden küçük; benzer iklim, bitki örtüsü ve hayvan topluluğuna sahip ekosistemler."
+    ],
+    [
+      "Endemik tür",
+      "Belirli bir bölgede yaşayan, sınırlı yayılış gösteren tür."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-ekosistem", "sc-faktor", "sc-habitat", "sc-ekoton", "sc-kademeler", "sc-roller"];
+  const SCENE_AD = ["1 · Ekoloji: ekosistemleri inceleyen bilim", "2 · Abiyotik faktörler ve iklim", "3 · Habitat ve niş", "4 · Ekoton: geçiş bölgesi", "5 · Türden biyosfere", "6 · Roller ve endemik türler"];
+  const QS = [
+    [
+      "Ekoloji, ekosistemleri inceleyen; canlılarla cansızlar arasındaki etkileşimi inceleyen bilim dalıdır.",
+      1,
+      "İfade doğru. Ekosistemler karasal ve sucul olmak üzere ikiye ayrılır.",
+      0
+    ],
+    [
+      "Abiyotik faktörler, ekosistemdeki canlı faktörlerdir.",
+      0,
+      "İfade yanlış. Abiyotik = cansız (ışık, sıcaklık, su, pH); canlı faktörler biyotiktir.",
+      0
+    ],
+    [
+      "İklim, uzun yıllar gözlenen hava koşullarının ortalamasıdır.",
+      1,
+      "İfade doğru. Tek bir günün hava koşulu iklimi değiştirmez.",
+      1
+    ],
+    [
+      "Mikroklima geniş bölgelerin, makroklima dar bölgelerin iklimidir.",
+      0,
+      "İfade yanlış. Tersidir: mikroklima dar, makroklima geniş bölgenin iklimidir.",
+      1
+    ],
+    [
+      "Balinanın habitatı okyanustur; bir mikroorganizma için habitat bağırsak olabilir.",
+      1,
+      "İfade doğru. Habitat, yaşamayı sürdürdüğü ve çoğalabildiği en uygun alandır.",
+      2
+    ],
+    [
+      "Niş, bir canlının ekosistemde yaşadığı yerin adıdır.",
+      0,
+      "İfade yanlış. Yaşadığı yer habitattır; niş ekosistemdeki işlevleri, yaptığı işlerdir.",
+      2
+    ],
+    [
+      "Ekoton, komünitelerin arasındaki geçiş bölgesidir; mağara ağızları ve bataklıklar örnek verilebilir.",
+      1,
+      "İfade doğru. Ekoton iki topluluğun kesiştiği yerdir.",
+      3
+    ],
+    [
+      "Ekoton canlılarının toleransı düşüktür; bu yüzden birey sayısı azdır.",
+      0,
+      "İfade yanlış. Toleransları yüksektir; yine de birey sayısı genellikle azdır.",
+      3
+    ],
+    [
+      "Ekotonda tür çeşitliliği, komşu bölgelere göre daha fazladır.",
+      1,
+      "İfade doğru. İki bölgenin canlılarını birlikte barındırır.",
+      3
+    ],
+    [
+      "Ekotonda ölen canlılar az olduğu için saprotrof aktivite düşüktür.",
+      0,
+      "İfade yanlış. Ölüm-kalım oranı yüksektir; ölen canlılar yüzünden saprotrof (ayrıştırıcı) aktivite yüksektir.",
+      3
+    ],
+    [
+      "Duyarlık ve tolerans aynı anlama gelir.",
+      0,
+      "İfade yanlış. Ters anlamlıdırlar: birini öğren, öbürü tersi.",
+      3
+    ],
+    [
+      "\"Balık popülasyonu\" ifadesi yanlıştır; çünkü popülasyon tek bir türden oluşur.",
+      1,
+      "İfade doğru. Balık birçok türü birden anlatır.",
+      4
+    ],
+    [
+      "Komünite, cansız çevreyi de kapsar.",
+      0,
+      "İfade yanlış. Komünite yalnız canlı topluluğudur (birden fazla tür); cansız çevreyi ekosistem kapsar.",
+      4
+    ],
+    [
+      "Biyom, ekosistemden küçük ve biyosferden büyük bir kavramdır.",
+      0,
+      "İfade yanlış. Tersidir: biyom ekosistemden büyük, biyosferden küçüktür.",
+      4
+    ],
+    [
+      "Endemik türler belli alanlara özgü oldukları için nesli tükenme tehlikesi altında olabilir.",
+      1,
+      "İfade doğru. Sınırlı yayılış gösterirler; Türkiye endemik tür cennetidir.",
+      5
+    ],
+    [
+      "Ekosistemdeki canlılar üretici, tüketici ve ayrıştırıcı olarak incelenir.",
+      1,
+      "İfade doğru. Üç grup iki video sonra detaylandırılacak.",
+      5
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Ekoloji giriş konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
