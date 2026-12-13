@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#495057">
+<title>Güncel Çevre Sorunları — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#f8f9fa; --card:#fff; --accent:#495057; --accent-dk:#343a40; --tint:#e9ecef; --sun:#ced4da;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#ced4da 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(248,249,250,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #adb5bd; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #adb5bd;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#adb5bd; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#f1f3f5; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#f1f3f5; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#f1f3f5; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#f1f3f5; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #e9ecef; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+@media (max-width:400px) { th, td { padding:7px 5px; } table { font-size:13px; } }
+@media (max-width:351px) { .tbl { overflow-x:auto; } }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #e9ecef; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#e9ecef; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · EKOLOJİ 5 · GÜNSEL ÇEVRE SORUNLARI</span>
+  <h1>ÇEVRE<em>SORUNLARI</em></h1>
+  <p class="lead">Dünya <b>ısınıyor</b>, sular <b>kirli</b>, toprak <b>akıyor</b>: her sorunun nedeni ve sonucu tek tek.</p>
+  <canvas class="sim" aria-label="Her tıklamada bir adım: güneşin ışınları dünyaya gelir, gazlar atmosferde katman yapar, ısı katmandan geri döner, dünya ısınır"></canvas>
+  <p class="hint">Tuvale tıkla: dünya nasıl ısınır?</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-sera">
+  <div class="head"><span class="num">1</span><h2>Sera etkisi: dünya neden ısınıyor?</h2>
+    <p class="sub">Gazlar atmosferde katman yapar, ısıyı hapseder; sıcaklık kontrolümüz dışında artar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Isınma nasıl olur görünümünde güneş, fabrika, araba, ev ve ağaç gösterilir; ışık gelir, gaz katmanı ve ısı döner adımlarından biri seçilir. Sonuçları görünümünde buzul, deniz ve karadaki ev gösterilir; buzulların erimesi, su seviyesinin yükselmesi, karaların batması ve canlıların zarar görmesinden biri seçilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="etki" class="on">Isınma nasıl olur?</button><button data-v="sonuc">Sonuçları</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Arabayı güneşin altında, camlar kapalı park ettiler. Bir saat sonra kapıyı açan yanındakine “fırın gibi!” dedi. Camlar kapalıyken araba neden ısınır?</b>
+        Güneşin ışınları camdan içeri girer, koltukları ısıtır. Koltukların verdiği <b>ısı ışınları</b> ise camdan çıkamaz: iç git gide ısınır.
+        Atmosferdeki <b>karbondioksit, metan, su buharı ve kloroflorokarbon</b> gazları da böyle bir katman yapar: ısı ışınları katmanda tutulup geri döner, dünya <b>ekstra ısınır</b>.
+        Bu, kontrolümüzün dışında bir sıcaklık artışıdır: <b>sera etkisi olumsuzdur</b>.
+        <b class="bag">Gazlar atmosferde katman yapar, ısıyı hapseder: dünya ısınır (sera etkisi).</b></p></div>
+    <div class="check" data-yes="Doğru. Atmosferde biriken gazlar ısı ışınlarını tutar; dünya ekstra ısınır." data-no="Atmosferde biriken gazlar katman yapıp ısıyı tutar; dünya ekstra ısınır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Sera etkisinin temelinde ne vardır?</p>
+      <div class="opts">
+        <button data-l="A">Güneş ışığının dünyaya hiç gelmemesi</button>
+        <button data-l="B" data-ok>Atmosferdeki gazların ısıyı tutması</button>
+        <button data-l="C">Ozon deliğinin büyümesi</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Sera etkisi:</b> CO₂, metan, su buharı, kloroflorokarbon → katman → ısı geri döner → dünya ısınır ·
+        <b>Sonuç zinciri:</b> sıcaklık 1–3 °C artar → buzullar erir → su seviyesi yükselir → karalar su altında kalır → bitki örtüsü, toprak, mikroorganizmalar zarar görür · Olumsuzdur.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-iz">
+  <div class="head"><span class="num">2</span><h2>Ayak izleri: karbon ve ekolojik</h2>
+    <p class="sub">İkisi de olumsuz kavramdır: biri verilen karbondioksit, diğeri atıklar için gereken alan.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Karbon ayak izinde araba, poşet tutan kişi, pet şişe ve üç fabrika gösterilir; birincil ve ikincil ayak izinden biri seçilir. Ekolojik ayak izinde içinde ağaç ve su olan bir ayak izi ile elinde poşetler olan kişi gösterilir; az tüketim, çok tüketim ve iz artınca seçeneklerinden biri vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="karbon" class="on">Karbon ayak izi</button><button data-v="ekolojik">Ekolojik ayak izi</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Okul çıkışı marketten pet şişe su aldın. Şişeyi çöpe atmadan önce dur bir düşün: bugün atmosfere kaç kez karbon bıraktın?</b>
+        Okula arabayla geldin: <b>fosil yakıt</b> yaktın. Bu, <b>birincil (doğrudan)</b> ayak izidir. Şişe suyu için ise şişe fabrikası, etiket fabrikası, mürekkep fabrikası çalıştı: <b>ikincil (dolaylı)</b>.
+        Bireyin doğrudan ya da dolaylı atmosfere verdiği CO₂’nin tamamı <b>karbon ayak izi</b>dir.
+        Attığın atıkların yok edilmesi için gereken <b>kara ve su alanı</b> ise <b>ekolojik ayak izi</b>dir; gelişmiş ülkelerde tüketim çok olduğu için büyüktür.
+        <b class="bag">Karbon ayak izi: verdiğin CO₂ (doğrudan + dolaylı) · ekolojik ayak izi: atıkların yok edilmesi için gereken alan.</b></p></div>
+    <div class="check" data-yes="Doğru. Şişeyi, etiketi ve mürekkebi üreten fabrikalar dolaylı yoldan karbondioksit verir." data-no="Şişe, etiket ve mürekkep fabrikaları dolaylı yoldan karbondioksit verir: ikincil ayak izi. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Plastik şişe su almak karbon ayak izinde nasıl sayılır?</p>
+      <div class="opts">
+        <button data-l="A">Birincil (doğrudan)</button>
+        <button data-l="B" data-ok>İkincil (dolaylı)</button>
+        <button data-l="C">Hiç sayılmaz</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Karbon ayak izi:</b> bireyin doğrudan + dolaylı atmosfere verdiği CO₂ · birincil = doğrudan (fosil yakıt, motorlu taşıt) · ikincil = dolaylı (ürünün üretiminden yok olmasına kadar) ·
+        <b>Ekolojik ayak izi:</b> atıkların yok edilmesi için gereken kara + su alanı · gelişmiş ülkelerde yüksek · ikisi de artarsa sıkıntı artar.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-asit">
+  <div class="head"><span class="num">3</span><h2>Asit yağmurları</h2>
+    <p class="sub">Yıldızlı uyarı: neden olan tek gaz karbondioksit değildir; baş oyuncular kükürt ve azot bileşikleri.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Asit nasıl oluşur görünümünde fabrika, bulut, ağaç ve göl gösterilir; kükürt bileşikleri, azot bileşikleri ve karbondioksitten biri seçilip oluşan asit yazılır. Etkileri görünümünde toprak, göl ve taş anıtın üstünde üç küçük bulut, altlarında açıklamalar gösterilir; toprak, su, tarihi eser ve canlılardan biri vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="olusum" class="on">Asit nasıl oluşur?</button><button data-v="etki">Etkileri</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Şehir meydanındaki yüzyıllık heykelin yüzü silinmiş, mezar taşlarının yazısı okunmuyor. Taş yıllar içinde neden eriyor?</b>
+        Yağmur, bulutta <b>kükürt ve azot bileşikli gazlarla</b> birleşip asit olur: kükürtten <b>H₂SO₄</b> (sülfürik asit), azottan <b>HNO₃</b> (nitrik asit).
+        Bu <b>asit yağmuru</b> taşı aşındırır; toprak ve kayaçlardaki <b>mineralleri ayırır</b>, suyun <b>pH’ını değiştirir</b>: canlılar zarar görür.
+        Karbondioksit de suyla birleşince <b>H₂CO₃</b> (karbonik asit) olur ama o kadar güçlü değildir.
+        <b class="bag">Asit yağmurlarının baş oyuncuları kükürt ve azot bileşikleri: H₂SO₄ ve HNO₃; “tek gaz karbondioksittir” yanlış.</b></p></div>
+    <div class="check" data-yes="Doğru. Kükürt ve azot bileşikli gazlar havadaki su ile birleşip güçlü asitler oluşturur." data-no="En önemli gazlar kükürt ve azot bileşikleridir; karbondioksit zayıf asit verir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Asit yağmurlarına neden olan asitler başta hangi gazlardan oluşur?</p>
+      <div class="opts">
+        <button data-l="A">Yalnızca karbondioksitten</button>
+        <button data-l="B" data-ok>Kükürt ve azot bileşiklerinden</button>
+        <button data-l="C">Yalnızca oksijenden</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Yıldız — asit yağmuru:</b> en önemli gazlar kükürt ve azot bileşikleri → H₂SO₄, HNO₃ · CO₂ + su → H₂CO₃ (karbonik asit; zayıf) ·
+        “Neden olan tek gaz karbondioksittir” <b>yanlış</b> (ÖSYM’de geçti) ·
+        <b>Etkileri:</b> toprak ve kayaçtaki minerallerin ayrılması, suyun pH’ının değişmesi → canlılar zarar görür; tarihi eserler.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-etken">
+  <div class="head"><span class="num">4</span><h2>Radyasyon, ses ve ışık kirliliği</h2>
+    <p class="sub">Işın DNA’yı değiştirir; gürültü psikolojiyi, aydınlık ritmi bozar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Radyasyon görünümünde ışın kaynağı, ışınlar ve içinde DNA'sı hasarlı bir hücre gösterilir; X ışınları ve ultraviyole seçeneklerinden biri vurgulanır. Ses ve ışık görünümünde ses ölçeği, hoparlör, kulaklarını kapatan kişi ve baykuş; aydınlık gecede sokak lambası, pencereleri yanan ev ve baykuş gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="radyasyon" class="on">Radyasyon</button><button data-v="isikses">Ses ve ışık</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Gece ışığı açık uyuyakalmışsın. Sabah yeterince uyuduğun hâlde kendini yorgun hissediyorsun. Sadece mi?</b>
+        Hayır. Uyuduğun ortam <b>karanlık</b> olmalı ki <b>melatonin</b> salgılansın; bu, <b>sirkadiyen ritim</b> için önemlidir.
+        Işık sokağa taşarsa gece avlanan canlılar aç kalır, ölür. Gürültü insanın <b>psikolojisini bozar</b>, diğer canlıların <b>davranışını değiştirir</b>.
+        Bir de <b>X ışınları</b> ve <b>ultraviyole</b> var: enerji değeri yüksek ışınlardır, DNA’da yapısal ve sayısal değişiklik yaparlar: <b>mutajen ajan</b>.
+        <b class="bag">Işık: sirkadiyen ritim ve melatonin · ses: psikoloji ve davranış · radyasyon: DNA’da değişiklik.</b></p></div>
+    <div class="check" data-yes="Doğru. Melatonin karanlıkta salgılanır; aydınlık ortamda salgı azalır." data-no="Melatonin karanlıkta salgılanır; aydınlıkta azalır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Gece uyurken ortam aydınlık olursa ne olur?</p>
+      <div class="opts">
+        <button data-l="A">Melatonin salgısı artar</button>
+        <button data-l="B" data-ok>Melatonin salgısı azalır</button>
+        <button data-l="C">Sirkadiyen ritim değişmez</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Radyasyon:</b> enerji değeri yüksek ışınlar → DNA’da yapısal ve sayısal değişiklik · X ışını, ultraviyole = <b>mutajen ajan</b> ·
+        <b>Ses:</b> alt – üst sınır; gürültü psikolojiyi bozar, davranışı değiştirir ·
+        <b>Işık:</b> sirkadiyen ritim; karanlıkta melatonin, gece aydınlatması avcıları aç bırakır.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-toprak">
+  <div class="head"><span class="num">5</span><h2>Erozyon ve hava kirliliği</h2>
+    <p class="sub">Toprak kaybının üç nedeni; hava kirliliğini doğal ve yapay olarak ayır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Erozyon görünümünde yağmur bulutunun altında eğimli toprak üzerinde traktör, koyunlar ve kesilmiş ağaçlar gösterilir; yanlış sürüm, aşırı otlatma, ormanların yok edilmesi ve toprak kaybından biri vurgulanır. Hava kirliliği görünümünde doğal nedenler için volkan, yanan ağaçlar, kum fırtınası ve okyanus; yapay nedenler için fabrika, arabalar ve ev gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="erozyon" class="on">Erozyon</button><button data-v="hava">Hava kirliliği</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Sağanak yağmurdan sonra yoldan aşağıya kahverengi bir çamur akışı iniyor. Bu toprak nereden geliyor, geri gidecek mi?</b>
+        Eğimli tarladan. Toprak çıplak kalırsa yağmur ve rüzgâr onu <b>aşındırıp götürür</b>: <b>erozyon</b>.
+        Üç büyük nedeni var: <b>yanlış sürüm</b>, <b>aşırı otlatma</b>, <b>ormanların ve tarım alanlarının</b> yok edilmesi.
+        Giden toprakla birlikte <b>mineral içeriği ve verim</b> de kaybolur; ülkemizde toprak kaybı çok ciddidir.
+        Havayı ise <b>doğal</b> (volkan, orman yangını, kum fırtınası) ve <b>yapay</b> (insan eli) olarak ayır.
+        <b class="bag">Erozyon = toprak kaybı · hava kirliliği: doğal (volkan, yangın, kum fırtınası) ve yapay (insan).</b></p></div>
+    <div class="check" data-yes="Doğru. Volkan patlaması doğal nedendir; taşıtlar ve fabrikalar yapaydır." data-no="Volkan patlaması doğal nedendir; insan eli ile olanlar yapaydır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aşağıdakilerden hangisi hava kirliliğinin doğal nedenidir?</p>
+      <div class="opts">
+        <button data-l="A">Motorlu taşıtlar</button>
+        <button data-l="B" data-ok>Volkan patlaması</button>
+        <button data-l="C">Fabrika bacaları</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Erozyon:</b> toprağın aşındırılması → mineral ve verim kaybı · nedenler: yanlış sürülme, aşırı otlatma, ormanların ve tarım alanlarının tahribi ·
+        <b>Hava kirliliği (ünlem):</b> doğal = volkan, orman yangını, kum fırtınası, okyanus tabanından çıkan gazlar · yapay = insan eli ile olan her şey.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-trofik">
+  <div class="head"><span class="num">6</span><h2>Su kirliliği: ötrofikasyon</h2>
+    <p class="sub">Azot ve fosfor artar, algler çoğalır, ışık geçmez, oksijen azalır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Dört adım görünümünde borudan göle dökülen azotlu ve fosforlu partiküller, güneş ışınları, algler, balıklar ve oksijen çubuğu gösterilir; besinin artması, alglerin çoğalması, ışığın geçmemesi ve oksijenin azalmasından biri seçilir. Nereden gelir görünümünde ev, gübre çuvalı ve fabrika suya karışıyorken gösterilir; evsel atık, gübre ve endüstriden biri vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="adimlar" class="on">Dört adım</button><button data-v="kaynak">Nereden gelir?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yazın gölün suyu yeşile boyanmış, kokuyor; kıyıda balıklar ölü. Sitedeki bulaşık makinesinin deterjanı ve tarladaki gübre bununla ilgili mi?</b>
+        Evet. <b>Fosfor ve azotlu bileşikler</b> suya karışınca <b>algler</b> patlama yapar, yüzeyi kapatır.
+        <b>Işık</b> alt katmanlara geçemez; diğer <b>fotosentetik</b> canlılar ölür, <b>oksijen</b> azalır.
+        Ölenler dibe çöker, <b>saprotroflar</b> çalışır, oksijen daha da azalır: <b>ötrofikasyon</b>.
+        <b class="bag">Ötrofikasyon: azot ve fosfor artar → algler çoğalır → ışık geçmez → fotosentez durur → oksijen azalır.</b></p></div>
+    <div class="check" data-yes="Doğru. Işık geçmeyince fotosentetik canlılar ölür; saprotroflar da oksijen tüketir." data-no="Algler ışığı kesince fotosentez azalır, saprotroflar oksijen tüketir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Ötrofikasyonda oksijen neden azalır?</p>
+      <div class="opts">
+        <button data-l="A">Su kaynamaya başlar</button>
+        <button data-l="B" data-ok>Algler ışığı keser, fotosentez azalır</button>
+        <button data-l="C">Balıklar suyu içer</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ötrofikasyon (su kirliliği sonucu):</b> fosfor ve azotlu bileşikler artar → algler çoğalır, yüzey kapanır → ışık geçmez, fotosentetik canlılar ölür →
+        oksijen azalır → ölenler dibe çöker, saprotrof aktivite artar → oksijen aşırı azalır, kimyasal maddelerle daha fazla canlı ölür.</p></div>
+  </aside>
+</section>
+
+<!-- 7 -->
+<section class="scene" id="sc-biyo">
+  <div class="head"><span class="num">7</span><h2>Su ayak izi ve biyoremediyasyon</h2>
+    <p class="sub">Mavi, yeşil, gri su; kirliliği canlıyla temizleme.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Su ayak izi görünümünde üç sütun vardır: musluk ve yeraltı suyu, buluttan yağmur ve varil, kirli su ve temizleme filtresi; mavi, yeşil ve gri su ayak izinden biri vurgulanır. Biyoremediyasyon görünümünde kirlenmiş toprak veya petrol kuyusu gösterilir; mikroorganizmalar eklenince kirlilik zamanla kaybolur"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="suayak" class="on">Su ayak izi</button><button data-v="biyo">Biyoremediyasyon</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Petrol tankerinden denize sızan petrol için haberlerde “bakterilerle temizleme” deniyor. Bakteriler petrol mü yiyor?</b>
+        Yiyor, daha doğrusu parçalıyor. Toprak ve sudaki kirliliği yok etmek için <b>canlı (mikroorganizma)</b> kullanmaya <b>biyoremediyasyon</b> denir:
+        organik kirliliğe <b>saprotrof bakteri</b> eklenir; ağır metal ve petrol kirliliğinde de canlıdan faydalanılır.
+        Suyu ise üç ayrı hesaba katıyoruz: <b>mavi</b> (yüzey veya yeraltı suyu), <b>yeşil</b> (yağmur suyu), <b>gri</b> (atık suyu temizlemek için harcanan su).
+        <b class="bag">Biyoremediyasyon: canlıyla temizlik · su ayak izi: mavi (yüzey/yeraltı), yeşil (yağmur), gri (atık suyu temizleme).</b></p></div>
+    <div class="check" data-yes="Doğru. Gri su ayak izi atık suları temizlemek için harcanan sudur." data-no="Atık suyu temizlemek için harcanan su gri su ayak izidir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Atık suları temizlemek için harcanan su hangi ayak izidir?</p>
+      <div class="opts">
+        <button data-l="A">Mavi</button>
+        <button data-l="B" data-ok>Gri</button>
+        <button data-l="C">Yeşil</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Su ayak izi:</b> harcanan + kirletilen su · mavi = yüzey veya yeraltı suyu · yeşil = yağmur suyu · gri = atık suları temizlemek için harcanan su ·
+        <b>Biyoremediyasyon:</b> kirliliği yok etmek için canlı (mikroorganizma) kullanmak · organik kirlilik → saprotrof bakteri; ağır metal, petrol kuyusu.</p></div>
+  </aside>
+</section>
+
+<!-- 8 ve 9 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">8</span><h2>Özet tabloları</h2>
+    <p class="sub">Beş sorunun nedeni ve sonucu, üç ayak izi ve doğal – yapay ayrımı: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Çevre sorunları</h3>
+      <table>
+        <tr><th>Sorun</th><th>Temel neden</th><th>Sonuç</th></tr>
+        <tr><td><b>Sera etkisi</b></td><td>CO₂, metan, su buharı, CFC katmanı ısıyı tutar</td><td>Dünya ısınır; buzullar erir, karalar batıyor</td></tr>
+        <tr><td><b>Asit yağmuru</b></td><td>Kükürt ve azot bileşikli gazlar (H₂SO₄, HNO₃)</td><td>Mineraller ayrılır, pH değişir</td></tr>
+        <tr><td><b>Ötrofikasyon</b></td><td>Sudaki fosfor ve azotlu bileşikler artar</td><td>Algler çoğalır, oksijen azalır</td></tr>
+        <tr><td><b>Erozyon</b></td><td>Yanlış sürüm, aşırı otlatma, ormanların yok edilmesi</td><td>Mineral ve verim kaybı</td></tr>
+        <tr><td><b>Radyasyon, ses, ışık</b></td><td>X ışını, ultraviyole; gürültü; gece aydınlığı</td><td>DNA değişir; psikoloji ve ritim bozulur</td></tr>
+      </table>
+      <p>Sera etkisi ve asit yağmuru gazlardan, ötrofikasyon sudaki besinden başlar.</p></div>
+    <div class="tbl"><h3>Ayak izleri</h3>
+      <table>
+        <tr><th>İz</th><th>Tanım</th><th>Türleri / not</th></tr>
+        <tr><td><b>Karbon</b></td><td>Atmosfere verilen CO₂ (doğrudan + dolaylı)</td><td>Birincil = doğrudan, ikincil = dolaylı</td></tr>
+        <tr><td><b>Ekolojik</b></td><td>Atıkların yok edilmesi için gereken kara + su alanı</td><td>Gelişmiş ülkelerde büyük</td></tr>
+        <tr><td><b>Su</b></td><td>Harcanan ve kirletilen su</td><td>Mavi, yeşil, gri</td></tr>
+      </table>
+      <p>Karbon ve ekolojik ayak izi artarsa sıkıntı artar.</p></div>
+    <div class="tbl"><h3>Doğal, yapay ve temizlik</h3>
+      <table>
+        <tr><th>Kategori</th><th>Kaynaklar</th><th>Not</th></tr>
+        <tr><td><b>Doğal</b></td><td>Volkan, orman yangını, kum fırtınası, okyanus tabanı gazı</td><td>İnsan dışı</td></tr>
+        <tr><td><b>Yapay</b></td><td>Fabrika, motorlu taşıt, ısınma</td><td>İnsan eli ile olan her şey</td></tr>
+        <tr><td><b>Biyoremediyasyon</b></td><td>Saprotrof bakteri</td><td>Canlıyla temizlik</td></tr>
+      </table>
+      <p>Sorunun kaynağını sorarlarsa doğal mı yapay mı diye ayır.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">9</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Güncel Çevre Sorunları · TYT Biyoloji · Dr. Biyoloji Güncel Çevre Sorunları videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Güncel Çevre Sorunları — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#495057', ACC_DK = '#343a40';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: güncel çevre sorunları — araba, ev, insan, şişe, ayak izi, damla, balık, alg, buzdağ, DNA, hoparlör, lamba, volkan, traktör, koyun, anıt, baykuş, petrol kuyusu, fabrika
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#f1f3f5';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* ağaç: gövde + üç daireli tep. s ölçek, o.col yaprak, o.trunk gövde */
+function tree(ctx, x, y, s, o = {}) {
+  const c = o.col || '#37b24d';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 4.5 * s, y); ctx.lineTo(x - 3 * s, y - 30 * s); ctx.lineTo(x + 3 * s, y - 30 * s); ctx.lineTo(x + 4.5 * s, y); ctx.closePath(); ctx.fillStyle = o.trunk || '#a9825f'; ctx.fill(); ctx.stroke();
+  dot(ctx, x - 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x + 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x, y - 44 * s, 13 * s, c);
+  ctx.beginPath(); ctx.arc(x - 10 * s, y - 33 * s, 12 * s, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10 * s, y - 33 * s, 12 * s, Math.PI * 1.65, Math.PI * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 44 * s, 13 * s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+}
+/* çim tutamı */
+function grass(ctx, x, y, s, col = '#51cf66') {
+  for (let i = -1; i <= 1; i++) line(ctx, x + i * 3 * s, y, x + i * 5 * s, y - (8 - Math.abs(i) * 2) * s, col, 1.8 * s);
+}
+function cloud(ctx, x, y, s, col = '#f1f3f5') {
+  const cs = [[-11, 3, 8], [11, 3, 9], [0, -3, 10]];
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, c[2] * s, INK));
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, (c[2] - 1.6) * s, col));
+}
+/* bakteri: kapsül + kirpikler */
+function germ(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) { line(ctx, i * 4, -6, i * 5 - 3, -11, INK, 1); line(ctx, i * 4, 6, i * 5 + 3, 11, INK, 1); }
+  box(ctx, -12, -6, 24, 12, { bg: o.col || '#b197fc', r: 6, lw: 1.3 });
+  dot(ctx, -4, 0, 2.2, 'rgba(255,255,255,.75)'); dot(ctx, 4, 1, 1.5, 'rgba(255,255,255,.75)');
+  ctx.restore();
+}
+/* güneş */
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+
+/* ---- 31 · çevre sorunları birimleri ---- */
+/* araba (yandan; başı sağda): x, y alt orta; egzoz dumanı arkada */
+function car(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  const a0 = ctx.globalAlpha;
+  for (let i = 0; i < 3; i++) { const p = (t * 0.4 + i / 3) % 1; ctx.globalAlpha = a0 * (0.7 - p * 0.65); dot(ctx, -36 - p * 16, -6 - p * 12, 2 + p * 3.5, '#adb5bd'); }
+  ctx.globalAlpha = a0;
+  box(ctx, -30, -18, 60, 18, { bg: '#ff8787', r: 6, lw: 1.4 });
+  ctx.beginPath(); ctx.moveTo(-18, -18); ctx.lineTo(-11, -30); ctx.lineTo(12, -30); ctx.lineTo(19, -18); ctx.closePath(); ctx.fillStyle = '#e7f5ff'; ctx.fill(); ctx.stroke();
+  line(ctx, -18, -18, 19, -18, INK, 1.2);
+  dot(ctx, -17, 0, 7, INK); dot(ctx, -17, 0, 4, '#dee2e6'); dot(ctx, 17, 0, 7, INK); dot(ctx, 17, 0, 4, '#dee2e6');
+  dot(ctx, 28, -9, 2, '#ffe066');
+  ctx.restore();
+}
+/* ev: x, y alt orta; o.lit pencereler yanık */
+function house(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  box(ctx, -24, -30, 48, 30, { bg: '#f5f0e1', r: 2, lw: 1.4 });
+  ctx.beginPath(); ctx.moveTo(-29, -30); ctx.lineTo(0, -50); ctx.lineTo(29, -30); ctx.closePath(); ctx.fillStyle = '#e8590c'; ctx.fill(); ctx.stroke();
+  box(ctx, -6, -16, 12, 16, { bg: '#a9825f', r: 2, lw: 1.2 });
+  box(ctx, -19, -23, 9, 8, { bg: o.lit ? '#ffe066' : '#74c0fc', r: 1, lw: 1.1 }); box(ctx, 10, -23, 9, 8, { bg: o.lit ? '#ffe066' : '#74c0fc', r: 1, lw: 1.1 });
+  ctx.restore();
+}
+/* insan: x, y ayakların bastığı yer; o.ears eller kulakta, o.bags elindeki poşet sayısı */
+function person(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  line(ctx, -5, 0, 0, -20, INK, 2); line(ctx, 5, 0, 0, -20, INK, 2); line(ctx, 0, -20, 0, -40, INK, 2);
+  if (o.ears) { line(ctx, 0, -36, -9, -46, INK, 2); line(ctx, 0, -36, 9, -46, INK, 2); }
+  else { line(ctx, 0, -35, -10, -22, INK, 2); line(ctx, 0, -35, 10 + 6 * (o.bags || 0), -22, INK, 2); }
+  dot(ctx, 0, -48, 8, '#ffd8a8'); ctx.beginPath(); ctx.arc(0, -48, 8, 0, TAU); ctx.lineWidth = 1.4; ctx.stroke();
+  for (let i = 0; i < (o.bags || 0); i++) box(ctx, 9 + i * 9, -22, 8, 10, { bg: i % 2 ? '#ffd8a8' : '#b2f2bb', r: 1.5, lw: 1.1 });
+  ctx.restore();
+}
+/* pet şişe: x, y alt orta */
+function bottle(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.lineJoin = 'round';
+  box(ctx, -4, -38, 8, 6, { bg: '#74c0fc', r: 1, lw: 1.2 });
+  ctx.beginPath(); ctx.moveTo(-4, -32); ctx.lineTo(-9, -26); ctx.lineTo(-9, -2); ctx.quadraticCurveTo(-9, 0, -7, 0); ctx.lineTo(7, 0); ctx.quadraticCurveTo(9, 0, 9, -2); ctx.lineTo(9, -26); ctx.lineTo(4, -32); ctx.closePath();
+  ctx.fillStyle = 'rgba(116,192,252,.55)'; ctx.fill(); ctx.stroke();
+  box(ctx, -9, -18, 18, 9, { bg: '#fff3bf', r: 1, lw: 1.1 });
+  ctx.restore();
+}
+/* ayak izi (kara + su alanı): x, y tabanın üstü; o.col dolgu, o.line çizgi, o.tree içinde küçük ağaç */
+function footprint(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round';
+  const TOES = [[-30, -10, 10], [-11, -22, 11], [7, -23, 11], [23, -14, 9], [33, 0, 7.5]];
+  const pth = () => { ctx.beginPath(); ctx.ellipse(0, 82, 42, 82, 0, 0, TAU); TOES.forEach(t => { ctx.moveTo(t[0] + t[2], t[1]); ctx.arc(t[0], t[1], t[2], 0, TAU); }); };
+  pth(); ctx.fillStyle = o.col || '#b2f2bb'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.strokeStyle = '#4dabf7'; ctx.lineWidth = 2.6 / s;
+  for (let j = -24; j <= 160; j += 16) { ctx.beginPath(); for (let i = 0; i <= 28; i++) { const px = -46 + i * 3.3, py = j + Math.sin(i * 0.8 + j) * 2.5; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+  ctx.restore();
+  if (o.tree) tree(ctx, 0, 104, 0.95 / s * 1, { trunk: '#8a5a3b' });
+  ctx.strokeStyle = o.line || INK; ctx.lineWidth = 2 / s; pth(); ctx.stroke();
+  ctx.restore();
+}
+/* su damlası: x, y uç (tepe) */
+function drop(ctx, x, y, r, col = '#4dabf7') {
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + r * 1.25, y + r * 1.5, x, y + r * 2.6); ctx.quadraticCurveTo(x - r * 1.25, y + r * 1.5, x, y); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(0.8, r * 0.3); ctx.lineJoin = 'round'; ctx.stroke();
+}
+/* balık (baş sağda): x, y gövde merkezi; o.dead karın üstü, o.dir -1 sola bakar */
+function fish(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.dir < 0) ctx.scale(-1, 1); if (o.dead) ctx.scale(1, -1); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+  const c = o.dead ? '#ced4da' : '#74c0fc';
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-20, -8); ctx.lineTo(-17, 0); ctx.lineTo(-20, 8); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  if (o.dead) { line(ctx, 4, -4, 8, 0, INK, 1.1); line(ctx, 8, -4, 4, 0, INK, 1.1); } else dot(ctx, 6, -2, 1.3, INK);
+  ctx.restore();
+}
+/* alg kümeleri: yeşil topaklar */
+function algae(ctx, x, y, s, t = 0) {
+  ctx.fillStyle = '#69db7c'; ctx.strokeStyle = '#2f9e44'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6, r = (9 + Math.sin(t * 1.5 + i) * 1.5) * s, px = x + Math.cos(a) * 12 * s, py = y + Math.sin(a) * 5 * s; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill(); ctx.stroke(); }
+}
+/* buzdağ: x, y su çizgisi ortası; m erime (1 bütün, 0 erimiş) */
+function iceberg(ctx, x, y, s, m = 1) {
+  if (m < 0.05) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * (0.6 + 0.4 * m), s * m); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-38, 0); ctx.lineTo(-24, 34); ctx.lineTo(26, 40); ctx.lineTo(38, 0); ctx.closePath(); ctx.fillStyle = 'rgba(116,192,252,.5)'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-38, 0); ctx.lineTo(-22, -40); ctx.lineTo(-6, -26); ctx.lineTo(6, -52); ctx.lineTo(22, -20); ctx.lineTo(38, 0); ctx.closePath(); ctx.fillStyle = '#e7f5ff'; ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#74c0fc'; ctx.lineWidth = 1.2; line(ctx, -6, -26, -8, -4, '#74c0fc', 1.2); line(ctx, 6, -52, 10, -6, '#74c0fc', 1.2); line(ctx, 22, -20, 20, -4, '#74c0fc', 1.2);
+  ctx.restore();
+}
+/* DNA çift sarmal (dikey): x, y merkez; o.cut ortada kopuk (mutasyon) */
+function dna(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = 0; i <= 12; i++) { if (o.cut && (i === 6 || i === 7)) continue; const py = -24 + i * 4, a = Math.sin(i * 0.55) * 7; line(ctx, -a, py, a, py, '#868e96', 1.6); }
+  for (const sd of [-1, 1]) { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const py = -24 + i * 2, px = sd * Math.sin(i * 0.275) * 7; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.strokeStyle = sd < 0 ? '#e8590c' : '#1971c2'; ctx.lineWidth = 2.2; ctx.stroke(); }
+  if (o.cut) { line(ctx, -10, -4, 10, 4, COL.bad, 1.6); line(ctx, -10, 4, 10, -4, COL.bad, 1.6); }
+  ctx.restore();
+}
+/* hoparlör: x, y gövde merkezi */
+function speaker(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  box(ctx, -16, -26, 32, 52, { bg: '#495057', r: 5, lw: 1.4 }); dot(ctx, 0, 8, 10, '#adb5bd'); ctx.beginPath(); ctx.arc(0, 8, 10, 0, TAU); ctx.stroke();
+  dot(ctx, 0, -12, 4.5, '#dee2e6'); ctx.beginPath(); ctx.arc(0, -12, 4.5, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+/* sokak lambası: x, y taban; ışık konisi sağa */
+function lamp(ctx, x, y, s, on = true) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+  if (on) { ctx.beginPath(); ctx.moveTo(8, -104); ctx.lineTo(58, 0); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fillStyle = 'rgba(255,232,106,.4)'; ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -104); ctx.quadraticCurveTo(0, -112, 10, -112); ctx.lineTo(14, -112); ctx.stroke();
+  box(ctx, 8, -116, 12, 7, { bg: on ? '#ffe066' : '#dee2e6', r: 2, lw: 1.3 });
+  ctx.restore();
+}
+/* volkan: x, y taban ortası; lav ve duman */
+function volcano(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  const a0 = ctx.globalAlpha;
+  for (let i = 0; i < 4; i++) { const p = (t * 0.3 + i / 4) % 1; ctx.globalAlpha = a0 * (0.75 - p * 0.7); dot(ctx, -8 + p * 26 + Math.sin(p * 5 + i) * 5, -92 - p * 30, 5 + p * 6, '#adb5bd'); }
+  ctx.globalAlpha = a0;
+  ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-9, -84); ctx.lineTo(9, -84); ctx.lineTo(44, 0); ctx.closePath(); ctx.fillStyle = '#868e96'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-9, -84); ctx.lineTo(-4, -74); ctx.lineTo(2, -80); ctx.lineTo(9, -84); ctx.closePath(); ctx.fillStyle = '#fa5252'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, -84); ctx.lineTo(22, -58); ctx.lineTo(16, -52); ctx.lineTo(27, -30); ctx.strokeStyle = '#fa5252'; ctx.lineWidth = 3.4; ctx.stroke();
+  for (let i = 0; i < 4; i++) { const p = (t * 0.6 + i / 4) % 1; dot(ctx, Math.sin(i * 2.1 + t) * 10, -84 - Math.sin(p * Math.PI) * 26, 2.2, '#ff6b6b'); }
+  ctx.restore();
+}
+/* traktör (yandan): x, y alt orta */
+function tractor(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  box(ctx, -24, -22, 30, 16, { bg: '#fab005', r: 4, lw: 1.4 }); box(ctx, -6, -42, 22, 22, { bg: '#fab005', r: 4, lw: 1.4 }); box(ctx, -2, -38, 14, 11, { bg: '#e7f5ff', r: 2, lw: 1.1 });
+  box(ctx, 14, -30, 6, 10, { bg: '#868e96', r: 1, lw: 1.1 });
+  dot(ctx, -14, -11, 11, INK); dot(ctx, -14, -11, 7.5, '#dee2e6'); dot(ctx, 14, -7, 7, INK); dot(ctx, 14, -7, 4, '#dee2e6');
+  ctx.restore();
+}
+/* koyun: x, y ayakların bastığı yer */
+function sheep(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  line(ctx, -7, -7, -7, 0, INK, 1.8); line(ctx, 6, -7, 6, 0, INK, 1.8);
+  dot(ctx, 0, -12, 9, INK); dot(ctx, 0, -12, 7.6, '#f8f9fa'); dot(ctx, 9, -16, 5, INK); dot(ctx, 9, -16, 3.8, '#495057'); dot(ctx, 10.5, -17, 0.9, '#fff');
+  ctx.restore();
+}
+/* ağaç kütüğü: x, y taban */
+function stump(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+  box(ctx, -6, -12, 12, 12, { bg: '#a9825f', r: 2, lw: 1.3 }); ctx.beginPath(); ctx.ellipse(0, -12, 6, 2.6, 0, 0, TAU); ctx.fillStyle = '#e9ecef'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -12, 3, 1.2, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+/* anıt (taş sütun): x, y taban; o.wear çatlaklar */
+function monument(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  box(ctx, -26, -10, 52, 10, { bg: '#ced4da', r: 2, lw: 1.4 }); box(ctx, -18, -76, 36, 8, { bg: '#ced4da', r: 2, lw: 1.4 });
+  for (let i = 0; i < 3; i++) box(ctx, -14 + i * 10, -68, 6, 58, { bg: '#e9ecef', r: 2, lw: 1.3 });
+  if (o.wear) { line(ctx, -11, -60, -6, -48, COL.bad, 1.4); line(ctx, 9, -52, 12, -40, COL.bad, 1.4); line(ctx, -3, -34, 2, -22, COL.bad, 1.4); }
+  ctx.restore();
+}
+/* baykuş (gece avcısı): x, y gövde merkezi */
+function owl(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.fillStyle = '#a9825f';
+  const f = Math.sin(t * 6) * 5;
+  ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-26, -14 + f); ctx.lineTo(-8, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(26, -14 + f); ctx.lineTo(8, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  [-5, 5].forEach(px => { dot(ctx, px, -5, 5, '#ffe066'); ctx.beginPath(); ctx.arc(px, -5, 5, 0, TAU); ctx.stroke(); dot(ctx, px, -5, 1.6, INK); });
+  ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(-2.5, 3); ctx.lineTo(2.5, 3); ctx.closePath(); ctx.fillStyle = '#fab005'; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+/* petrol kuyusu (derrick): x, y taban; tepesinde alev */
+function derrick(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  line(ctx, -24, 0, -5, -80, INK, 1.5); line(ctx, 24, 0, 5, -80, INK, 1.5); line(ctx, -20, -16, 20, -16, INK, 1.5); line(ctx, -14, -42, 14, -42, INK, 1.5);
+  line(ctx, -20, -16, 14, -42, INK, 1.5); line(ctx, 20, -16, -14, -42, INK, 1.5); line(ctx, -14, -42, 5, -80, INK, 1.5); line(ctx, 14, -42, -5, -80, INK, 1.5);
+  const f = 1 + Math.sin(t * 9) * 0.12;
+  ctx.beginPath(); ctx.moveTo(-7, -80); ctx.quadraticCurveTo(-9, -96 * f, 0, -106 * f); ctx.quadraticCurveTo(9, -96 * f, 7, -80); ctx.closePath(); ctx.fillStyle = '#ff922b'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -80); ctx.quadraticCurveTo(-3, -90 * f, 0, -94 * f); ctx.quadraticCurveTo(3, -90 * f, 3, -80); ctx.closePath(); ctx.fillStyle = '#ffe066'; ctx.fill();
+  ctx.restore();
+}
+/* fabrika: x, y tabanın ortası; bacadan duman (o.gas: dumanın rengi) */
+function factory(ctx, x, y, s, t = 0, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  const a0 = ctx.globalAlpha;
+  for (let i = 0; i < 3; i++) { const p = (t * 0.25 + i / 3) % 1; ctx.globalAlpha = a0 * (0.75 - p * 0.6); dot(ctx, 19.5 + Math.sin(p * 6 + i) * 3, -60 - p * 30, 3 + p * 4.5, o.gas || '#adb5bd'); }
+  ctx.globalAlpha = a0;
+  box(ctx, 13, -58, 13, 26, { bg: '#868e96', r: 2, lw: 1.4 });
+  box(ctx, -28, -34, 56, 34, { bg: '#adb5bd', r: 3, lw: 1.4 });
+  ctx.beginPath(); ctx.moveTo(-28, -34); ctx.lineTo(-14, -46); ctx.lineTo(0, -34); ctx.lineTo(14, -46); ctx.lineTo(28, -34); ctx.closePath(); ctx.fillStyle = '#ffa94d'; ctx.fill(); ctx.stroke();
+  for (let i = -1; i <= 1; i++) box(ctx, i * 16 - 5, -24, 10, 11, { bg: '#e7f5ff', r: 1.5, lw: 1.1 });
+  ctx.restore();
+}
+/* ölü yaprak: o.a saydamlık; x, y merkez */
+function leaf(ctx, x, y, s, o = {}) {
+  const a = o.a == null ? 1 : o.a; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.rotate(o.rot == null ? -0.2 : o.rot); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(-4, -11, 11, -2); ctx.quadraticCurveTo(13, 0, 11, 2); ctx.quadraticCurveTo(-4, 11, -13, 0); ctx.closePath(); ctx.fillStyle = o.col || '#b08968'; ctx.fill(); ctx.stroke();
+  line(ctx, -10, 0, 8, 0, INK, 1);
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+
+/* ---- ders yerleşim yardımcıları ----
+   çizim alanı (stage): masaüstünde sol kutunun üstü 376x332 birim, mobilde üst kutu 310x250. Aynı resim ölçeklenir;
+   d(ctx) şekilleri 0..376 x 0..332 koordinatında çizer, yazılar dönüşümün dışına M(x, y) ile konur.
+   o.h: sol kutunun yüksekliği (varsayılan 392; altta kalan yer masaüstünde örnek ve istatistik için) */
+const SK = sm => (sm ? Math.min(310 / 376, 250 / 332) : 1), SOX = sm => (sm ? 6 + (310 - 376 * SK(sm)) / 2 : 8);
+function stage(st, g, d, o = {}) {
+  const B = start(st, g), { ctx } = B, sm = B.small, k = SK(sm), ox = SOX(sm);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : (o.h || 392), { bg: '#fff', r: 16 });
+  ctx.save(); ctx.translate(ox, 8); ctx.scale(k, k); d(ctx, k); ctx.restore();
+  return { ctx, sm, k, M: (x, y) => [ox + x * k, 8 + y * k] };
+}
+/* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
+const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* wrapText gibi satırlara böler ama çizmez; satır sayısını döndürür (kutu yüksekliği için) */
+function wrapLines(ctx, text, maxW, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = String(text).split(' '); let ln = '', n = 0;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t).width > maxW) { n++; ln = wd; } else ln = t; }
+  return n + (ln ? 1 : 0);
+}
+/* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı
+   masaüstünde kutu metne göre boyutlanır (o.boxH: en küçük yükseklik), hap ve not kutunun altına gelir;
+   kutu yalnız masaüstünde, msub / mnote yalnız mobilde çizilir */
+const BOXT = { size: 11, w: 700, color: INK, align: 'center' };
+function side(B, o) {
+  const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
+  if (!sm) {
+    box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
+    btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
+    let y = o.y0;
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 4;
+    if (o.box) { const h = Math.max(o.boxH || 0, 14 + wrapLines(ctx, o.box, 181, BOXT) * 15.5 + 6); box(ctx, 404, y, 197, h, { bg: TINTC, r: 12 }); wrapText(ctx, o.box, 502, y + 17, 181, 15.5, BOXT); y += h + 7; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 32; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y + 3, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' }) + 2;
+    if (o.lines) bullets(ctx, o.lines, 404, y + 6, 197, { size: 10.5, lh: 13.5 });
+    return;
+  }
+  box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+  btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
+  let y = o.my0;
+  /* my0: hapın merkezi (alt başlık varsa ilk satır); o.mpill === false ise mobilde hap çizilmez */
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 21; }
+  if (o.pill && o.mpill !== false) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 27; }
+  const note = o.mnote || o.note;
+  if (note) y = wrapText(ctx, note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
+}
+/* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2;
+   qbtns dört düğme: masaüstünde dikey sıra, mobilde 2x2 (tek sıraya dört düğme sığmaz) */
+const vbtns = (n, sm) => Array.from({ length: n }, (_, i) => sm ? [12 + i * (294 / n), 274, 294 / n - 5, 32] : [404, 54 + i * 46, 197, 38]);
+const hbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]];
+const gbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32], [12, 312, 144, 32], [166, 312, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]];
+const qbtns = sm => (sm ? gbtns(sm) : vbtns(4, false));
+
+/* ---- 31 · ortak sahne parçaları ---- */
+/* düğme dizileri: pbtns beş düğme (masaüstünde dikey, mobilde 3+2), kbtns altı düğme (2x3, mobil 3x2), rbtns üç düğme
+   (masaüstünde dikey, mobilde alt alta üç geniş satır: uzun etiket sığsın) */
+const pbtns = sm => Array.from({ length: 5 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : vbtns(5, false)[i]);
+const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
+const rbtns = sm => (sm ? [[12, 274, 298, 30], [12, 308, 298, 30], [12, 342, 298, 30]] : vbtns(3, false));
+/* geçici saydamlık */
+const dim = (c, a, fn) => { const a0 = c.globalAlpha; c.globalAlpha = a0 * a; fn(); c.globalAlpha = a0; };
+/* sahne içi yazı (L) ve hap (T): stage'in M() dönüşümüyle, resim ölçeğinden bağımsız */
+function mkLbl(ctx, M) {
+  const L = (s, x, y, o = {}) => { const q = M(x, y); label(ctx, s, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+  const T = (s, x, y, maxW, o = {}) => { const q = M(x, y); tag(ctx, s, q[0], q[1], maxW, o); };
+  return { L, T };
+}
+const NIGHT = { color: '#e9ecef', stroke: '#1c2a3e' };
+
+/* ---- açılış: dünya ısınıyor ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 ışık gelir, ısı çıkar · 1 gaz katmanı birikir · 2 ısı geri döner · 3 dünya ısınır */
+  const ROWS = ['güneş ışığı dünyaya gelir', 'gazlar atmosferde katman yapar', 'ısı ışınları katmandan geri döner', 'dünya ekstra ısınır: sera etkisi'];
+  const NOTE = ['normalde ısı uzaya gider', 'CO₂, metan, su buharı, kloroflorokarbon', 'ısı hapsolur', 'buzullar erir, su yükselir'];
+  const CAP = ['ışık gelir, ısı çıkar', 'gaz katmanı birikir', 'ısı geri döner', 'dünya ısınır'], SMP = ['ışık gelir', 'gaz katmanı', 'ısı hapsolur', 'dünya ısınır'];
+  const R = 112, GC = ['#fa5252', '#ffd43b', '#74c0fc', '#ffa8a2'];
+  let tg = 0, t0 = -9;
+  onClick(st, () => { tg = (tg + 1) % 4; t0 = st.t; });
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = anim(t - t0, 0.7), X = sm ? 8 : 40, Y = sm ? 44 : 76, W = sm ? 254 : 440, H = sm ? 148 : 208, cx = X + W / 2, cy = Y + H / 2, u = sm ? 0.62 : 0.92;
+    const gas = tg >= 1 ? (tg === 1 ? e : 1) : 0, back = tg >= 2 ? (tg === 2 ? e : 1) : 0;
+    box(ctx, X, Y, W, H, { bg: '#e7f5ff', r: 12 });
+    if (back > 0.02) dim(ctx, 0.45 * back, () => box(ctx, X, Y, W, H, { bg: '#ffc9c9', r: 12, lw: 0 }));
+    ctx.save(); ctx.beginPath(); rr(ctx, X, Y, W, H, 12); ctx.clip(); ctx.translate(cx, cy + 118 * u); ctx.scale(u, u);
+    sun(ctx, -176, -172, 12);
+    [-46, 0, 46].forEach(x => { const sy = -Math.sqrt(R * R - x * x); arrow(ctx, -154, -158, x - 6, sy - 16, '#f08c00', 2.6); });
+    /* dünya */
+    dot(ctx, 0, 0, R, tg === 3 ? '#ffb4a2' : '#74c0fc'); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R - 1.2, 0, TAU); ctx.clip(); ctx.fillStyle = '#69db7c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+    [[-56, -84, 26, 13, -0.5], [24, -100, 30, 12, 0.2], [76, -76, 16, 11, 0.7], [-6, -60, 14, 9, 0.1]].forEach(l => { ctx.beginPath(); ctx.ellipse(l[0], l[1], l[2], l[3], l[4], 0, TAU); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+    /* kaynaklar ve gaz katmanı */
+    if (gas > 0.02) dim(ctx, gas, () => { factory(ctx, -60, -95, Math.max(0.05, 0.34 * gas), t); car(ctx, 34, -104, Math.max(0.05, 0.36 * gas), t); });
+    if (gas > 0.02) {
+      const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.35 * gas; ctx.beginPath(); ctx.arc(0, 0, 166, 0, TAU); ctx.arc(0, 0, 150, 0, TAU, true); ctx.fillStyle = '#ffe066'; ctx.fill();
+      ctx.globalAlpha = a0 * gas; GC.forEach((c, i) => { for (let j = i; j < 8; j += 4) { const an = -2.62 + j * 0.30; dot(ctx, Math.cos(an) * 158, Math.sin(an) * 158, 4.2, c); } }); ctx.globalAlpha = a0;
+    }
+    /* ısı ışınları: yüzeyden yukarı, katman yoksa uzaya kaçar, katman varsa geri döner */
+    [-56, 0, 56].forEach(x => {
+      const sy = -Math.sqrt(R * R - x * x), yb = -Math.sqrt(150 * 150 - x * x), yt = -Math.sqrt(166 * 166 - x * x);
+      arrow(ctx, x, sy - 8, x, yb + 10, '#ff922b', 2.6);
+      if (tg === 0) dim(ctx, 0.6, () => { ctx.setLineDash([5, 4]); arrow(ctx, x, yt - 6, x, yt - 34, '#ff922b', 2.4); ctx.setLineDash([]); });
+      if (back > 0.02) dim(ctx, back, () => arrow(ctx, x + 14, yb + 2, x + 14, sy - 4, COL.bad, 2.6));
+    });
+    ctx.restore();
+    if (!sm) label(ctx, CAP[tg], X + W - 14, Y + 18, { size: 12, w: 900, color: INK, align: 'right', stroke: '#fff', sw: 4 });
+    if (!sm && tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', cx + 150, cy - 60, t);
+    if (!sm) {
+      label(ctx, 'sera etkisi', 500, 24, { size: 11, w: 800, color: COL.muted });
+      pillFit(ctx, tg === 3 ? 'sonuç' : `adım ${tg + 1} / 3`, 800, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 508, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 522, y, { size: 13, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 522, y + 20, { size: 12.5, w: 700, color: COL.muted }); }
+      pillFit(ctx, tg === 3 ? 'ısı hapsolur: dünya ısınır (sera etkisi)' : 'her tıklamada bir adım', 730, 294, 440, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
+      if (tg === 3) pillFit(ctx, 'ısı hapsolur: dünya ısınır', 161, 218, 290, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir adım', 138, 218, 190, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', 238, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · sera etkisi ---- */
+scene('sc-sera', st => {
+  const MODS = ['etki', 'sonuc'], NE = ['Işık gelir', 'Gaz katmanı', 'Isı döner'], NS = ['Buzullar erir', 'Su yükselir', 'Karalar batıyor', 'Canlılar zarar görür'];
+  const TE = ['1. IŞIK GELİR', '2. GAZ KATMANI', '3. ISI DÖNER'], TS = ['1. BUZULLAR ERİR', '2. SU YÜKSELİR', '3. KARALAR BATAR', '4. CANLILAR ZARAR GÖRÜR'];
+  const GL = ['CO₂', 'metan', 'su buharı', 'CFC'], GC = ['#fa5252', '#ffd43b', '#74c0fc', '#ffa8a2'], GX = [152, 212, 276, 334], MELT = [1, 0.78, 0.55, 0.4];
+  const FBE = ['Işık gelir: güneşin ışınları dünyaya ulaşır ve yeri ısıtır. Dünya bu ısıyı ısı ışınları olarak uzaya geri verir.',
+    'Gaz katmanı: karbondioksit, metan, su buharı ve kloroflorokarbon gibi gazlar atmosferde birikince bir katman oluşturur.',
+    'Isı döner: ısı ışınları bu katmana çarpıp dünyaya geri döner; dünya ekstra ısınır. Sıcaklık artışı kontrolümüzün dışındadır: sera etkisi olumsuzdur.'];
+  const TXTE = ['Güneş ışığı yeri ısıtır; ısı uzaya gider.', 'CO₂, metan, su buharı, CFC birikir.', 'Isı katmandan geri döner: dünya ısınır.'];
+  const FBS = ['Buzullar erir: sıcaklık 1 °C ile 3 °C arasında arttığında bile buzullar erimeye başlar.',
+    'Su seviyesi yükselir: eriyen buzullar denizlere karışır. Dev dalgalar beklemeye gerek yok; 35 cm’lik bir su katmanı bile yeterlidir.',
+    'Karalar su altında kalır: bitki örtüsü, toprak yapısı ve mikroorganizmalar zarar görür. Hollanda gibi bazı ülkeler şimdiden kara kaybetmeye başladı.',
+    'Canlılar zarar görür: toprak, bitki örtüsü ve mikroorganizmalar su altında kalır. Buzullarda binlerce yıldır duran mikroorganizmalar ve virüsler ortaya çıkabilir; vücudumuz çoğunu tanımıyor.'];
+  const TXTS = ['Isınmayla buzullar erimeye başlar.', 'Eriyen buz deniz seviyesini yükseltir.', 'Bitki örtüsü ve toprak su altında kalır.', 'Toprak, bitki, mikroorganizma zarar görür.'];
+  let mod = 'etki', k = 0, sT = -9;
+  const btns = sm => (mod === 'etki' ? vbtns(3, sm) : qbtns(sm));
+  const say = () => setFb(st, (mod === 'etki' ? FBE : FBS)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'etki' ? 3 : 4); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, et = mod === 'etki';
+    const S = stage(st, g, c => {
+      if (et) {
+        box(c, 20, 84, 336, 30, { bg: k >= 1 ? '#fff3bf' : '#f8f9fa', r: 12, lw: 1.6 });
+        box(c, 20, 232, 336, 72, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        factory(c, 78, 232, 0.8, t); car(c, 150, 232, 0.8, t); house(c, 212, 232, 0.8); tree(c, 300, 232, 1.0);
+        sun(c, 62, 46, 11);
+        dim(c, k === 0 ? 1 : 0.3, () => [170, 220, 270].forEach((x, i) => arrow(c, 84 + i * 4, 62, x, 224, '#fab005', 2.6)));
+        if (k >= 1) GL.forEach((s2, i) => { dot(c, GX[i] - 7, 99, 4.5, GC[i]); dot(c, GX[i] + 7, 99, 4.5, GC[i]); });
+        [190, 240, 290].forEach(x => {
+          arrow(c, x, 224, x, 122, '#ff922b', k === 2 ? 2.2 : 2.8);
+          if (k === 0) { c.setLineDash([5, 4]); arrow(c, x, 78, x, 44, '#ff922b', 2.6); c.setLineDash([]); }
+          if (k === 2) arrow(c, x + 16, 116, x + 16, 220, COL.bad, 2.8);
+        });
+      } else {
+        const prev = k ? k - 1 : 0, e = anim(t - sT, 1.0), lvl = 210 - 18 * (prev + (k - prev) * e), m = MELT[prev] + (MELT[k] - MELT[prev]) * e;
+        sun(c, 56, 54, 10);
+        c.beginPath(); c.moveTo(236, 312); c.lineTo(262, 196); c.lineTo(300, 178); c.lineTo(356, 172); c.lineTo(356, 312); c.closePath(); c.fillStyle = '#b2f2bb'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.lineJoin = 'round'; c.stroke();
+        tree(c, 296, 180, 0.9); house(c, 336, 172, 0.75);
+        box(c, 20, lvl, 336, 314 - lvl, { bg: 'rgba(116,192,252,.7)', r: 0, lw: 1.6 });
+        iceberg(c, 96, lvl, 1.0, m);
+        [[-8, -14], [10, -30], [22, -8]].forEach(p => germ(c, 96 + p[0] * m, lvl + p[1] * m, Math.max(0.05, 0.42 * m), { col: '#b197fc' }));
+        if (k === 1) for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; dot(c, 72 + i * 22 * m, lvl - 44 * m + p * 40 * m, 2, '#4dabf7'); }
+        if (k >= 1) dim(c, k === 1 ? 1 : 0.4, () => { arrow(c, 218, lvl + 34, 218, lvl + 6, ACC_DK, 2.6); arrow(c, 246, lvl + 34, 246, lvl + 6, ACC_DK, 2.6); });
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (et) {
+      T(TE[k], 188, 24, 200, { bg: ACC, color: '#fff' });
+      if (k >= 1) GL.forEach((s2, i) => L(s2, GX[i], 74, { color: INK, w: 800 }));
+      if (k === 0) L('uzaya gider', 334, 52, { color: '#e8590c', w: 900 });
+      if (k === 2) { L('ısı geri döner:', 64, 132, { color: COL.bad, w: 900 }); L('dünya ısınır', 64, 146, { color: COL.bad, w: 900 }); }
+      side(S, { title: 'SERA ETKİSİ', btns: sm => vbtns(3, sm), names: NE, on: k, y0: 208, my0: 322, sub: 'dünya neden ısınır?', box: TXTE[k], pill: ['IŞIK GELİR', 'GAZLAR BİRİKİR', 'ISI HAPSEDİLİR'][k], note: 'Sera etkisi olumsuzdur: sıcaklık kontrolümüz dışında artar.' });
+    } else {
+      T(TS[k], 188, 24, 230, { bg: k === 3 ? COL.bad : ACC, color: '#fff' });
+      L('buzul', 96, 210 - 18 * k - 58 * MELT[k] - 10, { color: k === 0 ? ACC_DK : COL.muted, w: k === 0 ? 900 : 800 });
+      if (k === 1) L('eriyen buz denize karışır', 200, 96, { color: ACC_DK, w: 900 });
+      if (k === 2) L('karalar su altında', 292, 124, { color: COL.bad, w: 900 });
+      if (k === 3) { L('bitki, toprak, mikroorganizma', 188, 96, { color: COL.bad, w: 900 }); L('zarar görür', 188, 110, { color: COL.bad, w: 900 }); }
+      L('su seviyesi', 176, 210 - 18 * k + 12, { color: '#fff', stroke: INK, sw: 3 });
+      side(S, { title: 'ISINMANIN SONUÇLARI', btns: qbtns, names: NS, on: k, y0: 254, my0: 362, sub: 'sıcaklık 1–3 °C artınca', box: TXTS[k], pill: ['BUZULLAR ERİR', 'SU YÜKSELİR', 'KARALAR BATAR', 'ZARAR GÖRÜR'][k], pillCol: COL.bad });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · ayak izleri ---- */
+scene('sc-iz', st => {
+  const MODS = ['karbon', 'ekolojik'], NK = ['Birincil', 'İkincil'], NE = ['Az tüketim', 'Çok tüketim', 'İz artarsa'];
+  const TK = ['BİRİNCİL: DOĞRUDAN', 'İKİNCİL: DOLAYLI'], TE = ['AZ TÜKETİM: KÜÇÜK İZ', 'ÇOK TÜKETİM: BÜYÜK İZ', 'İZ ARTINCA: SIKINTI'], TXR = [['az atık', 'küçük iz'], ['gelişmiş ülkeler', 'tüketim çok'], ['sorunları çözmek için', 'daha çok alan gerekir']];
+  const FBK = ['Birincil (doğrudan): kişinin fosil yakıt kullanması, motorlu taşıt kullanması ve doğrudan atmosfere karbondioksit vermesi.',
+    'İkincil (dolaylı): kullandığın herhangi bir materyalin üretiminden yok olmasına kadar geçen süreçte salınan karbondioksit. Pet şişe su alan biri şişeyi, etiketi ve mürekkebi üreten fabrikaları çalıştırmış olur.'];
+  const TXTK = ['Fosil yakıt, motorlu taşıt: bizzat verdiğin CO₂.', 'Kullandığın ürünün üretiminden gelen CO₂.'];
+  const FBE = ['Az tüketim: az atık. Atıkların yok edilebilmesi için gereken kara ve su alanı küçüktür.',
+    'Çok tüketim: gelişmiş ülkelerde ekolojik ve karbon ayak izi çok fazladır (örneğin Amerika’da çok yüksek tüketim var).',
+    'İz artarsa: ayak izinin artması, yaratacağı sorunları bertaraf edebilmek için ihtiyaç duyulan şeylerin de artması demektir. O kadar ortamı artıramıyoruz.'];
+  const TXTE = ['Az atık: küçük iz.', 'Gelişmiş ülkelerde tüketim çok.', 'Sorunları çözmek için daha çok alan.'];
+  let mod = 'karbon', k = 0, sT = -9;
+  const btns = sm => (mod === 'karbon' ? hbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'karbon' ? FBK : FBE)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'karbon' ? 2 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ka = mod === 'karbon';
+    const S = stage(st, g, c => {
+      if (ka) {
+        box(c, 20, 44, 336, 36, { bg: '#dee2e6', r: 10, lw: 1.6 });
+        [150, 180, 210, 240, 270, 300].forEach(x => { dot(c, x - 5, 62, 2.4, '#fa5252'); dot(c, x + 5, 62, 2.4, '#fa5252'); dot(c, x, 62, 3, INK); });
+        box(c, 20, 240, 336, 64, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        car(c, 96, 240, 1.0, t); person(c, 188, 240, 1.15, { bags: 1 });
+        box(c, 284, 226, 32, 14, { bg: '#a9825f', r: 2, lw: 1.3 }); bottle(c, 300, 226, 1.1);
+        dim(c, k === 0 ? 1 : 0.22, () => arrow(c, 34, 214, 34, 86, ACC_DK, 3));
+        dim(c, k === 1 ? 1 : 0.22, () => {
+          [232, 288, 344].forEach(x => factory(c, x, 150, 0.38, t));
+          c.setLineDash([5, 4]); [232, 288, 344].forEach(x => arrow(c, x, 106, x, 88, ACC_DK, 2.4)); c.setLineDash([]);
+          arrow(c, 280, 176, 289, 202, ACC_DK, 2.4);
+        });
+      } else {
+        const s = [0.58, 0.82, 1.0][k];
+        footprint(c, 120, 96, s, { col: k === 2 ? '#ffc9c9' : '#b2f2bb', line: k === 2 ? COL.bad : INK, tree: true });
+        person(c, 292, 272, 1.2, { bags: [1, 3, 4][k] });
+        if (k === 2) arrow(c, 262, 222, 172, 222, COL.bad, 2.6);
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (ka) {
+      T(TK[k], 188, 24, 220, { bg: ACC, color: '#fff' });
+      L('atmosfere CO₂', 92, 62, { color: INK, w: 800 });
+      L('fosil yakıt: motorlu taşıt', 118, 160, { color: k === 0 ? ACC_DK : COL.muted, w: k === 0 ? 900 : 800 });
+      L('ürünün üretimi', 214, 144, { align: 'right', color: k === 1 ? ACC_DK : COL.muted, w: k === 1 ? 900 : 800 });
+      [['şişe', 232, 166], ['etiket', 288, 166], ['mürekkep', 344, 180]].forEach(p => L(p[0], p[1], p[2]));
+      L('pet şişe su', 300, 254, { color: INK });
+      side(S, { title: 'KARBON AYAK İZİ', btns: hbtns, names: NK, on: k, y0: 118, my0: 322, sub: 'atmosfere verilen CO₂', box: TXTK[k], pill: k ? 'DOLAYLI' : 'DOĞRUDAN', note: 'Okul kitabında birincil = doğrudan, ikincil = dolaylı.' });
+    } else {
+      T(TE[k], 188, 24, 240, { bg: k === 2 ? COL.bad : ACC, color: '#fff' });
+      L('kara + su alanı', 120, 96 + 164 * [0.58, 0.82, 1.0][k] + 12, { color: k === 2 ? COL.bad : ACC_DK, w: 900 });
+      TXR[k].forEach((s2, i) => L(s2, 292, 150 + i * 14, { color: INK, w: 800 }));
+      side(S, { title: 'EKOLOJİK AYAK İZİ', btns: sm => vbtns(3, sm), names: NE, on: k, y0: 208, my0: 322, sub: 'atıkları yok etmek için alan', box: TXTE[k], pill: ['KÜÇÜK İZ', 'BÜYÜK İZ', 'SIKINTI ARTAR'][k], pillCol: k === 0 ? ACC : COL.bad, note: 'Karbon ve ekolojik ayak izi artarsa sıkıntı artar.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · asit yağmurları ---- */
+scene('sc-asit', st => {
+  const MODS = ['olusum', 'etki'], NA = ['Kükürt gazları', 'Azot gazları', 'Karbondioksit'], NE = ['Toprak', 'Su', 'Tarihi eser', 'Canlılar'];
+  const TA = ['KÜKÜRT BİLEŞİKLERİ', 'AZOT BİLEŞİKLERİ', 'KARBONDİOKSİT: ZAYIF ASİT'], F = ['H₂SO₄', 'HNO₃', 'H₂CO₃'], NM = ['sülfürik asit (güçlü)', 'nitrik asit (güçlü)', 'karbonik asit (zayıf)'], GC = ['#ffe066', '#ffa94d', '#adb5bd'], CC = ['#fff3bf', '#ffe8cc', '#e9ecef'];
+  const FB = ['Kükürt bileşikli gazlar havadaki su ile tepkimeye girerek H₂SO₄ (sülfürik asit) gibi güçlü asitler oluşturur: asit yağmurlarının baş oyuncularından.',
+    'Azot bileşikli gazlar da havadaki su ile birleşip HNO₃ (nitrik asit) oluşturur. Asit yağmurlarına neden olan en önemli gazlar kükürt ve azot bileşikleridir.',
+    'Karbondioksit de su ile birleşince H₂CO₃ (karbonik asit) olur; ama bu sülfürik asit kadar güçlü değildir. "Asit yağmurlarına neden olan tek gaz karbondioksittir" ifadesi yanlıştır.'];
+  const TXT = ['Kükürt gazı + su → H₂SO₄ (güçlü asit).', 'Azot gazı + su → HNO₃ (güçlü asit).', 'CO₂ + su → H₂CO₃ (zayıf asit).'];
+  const FBA = ['Toprak: asit toprağın üzerine düşünce toprakta ve kayaçlarda bağlı bulunan minerallerin ayrılmasına neden olur.',
+    'Su: asit yağmuru suya düşünce suyun pH’ını değiştirir; pH değişince içinde yaşayan canlılar zarar görür.',
+    'Tarihi eser: asit yağmuru tarihi eserleri ve taş yapıları zamanla aşındırır.',
+    'Canlılar: pH’ı değişen toprakta ve suda canlılar zarar görür; asit yağmurları canlılar için sıkıntılıdır.'];
+  const TXTA = ['Topraktaki ve kayaçtaki mineraller ayrılır.', 'Suyun pH’ı değişir.', 'Taş eserler zamanla aşınır.', 'Toprakta ve sudaki canlılar zarar görür.'];
+  const CAPS0 = [['mineraller', 'ayrılır'], ['suyun pH’ı', 'değişir'], ['taş eserler', 'aşınır']], CAPS3 = [['toprakta', 'zarar'], ['suda', 'canlılar zarar'], ['taş eserler', 'aşınır']];
+  let mod = 'olusum', k = 0, sT = -9;
+  const btns = sm => (mod === 'olusum' ? vbtns(3, sm) : qbtns(sm));
+  const say = () => setFb(st, (mod === 'olusum' ? FB : FBA)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'olusum' ? 3 : 4); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ol = mod === 'olusum';
+    const S = stage(st, g, c => {
+      if (ol) {
+        box(c, 20, 262, 336, 42, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        factory(c, 76, 262, 1.0, t, { gas: GC[k] });
+        cloud(c, 160, 92, 1.8, CC[k]);
+        arrow(c, 106, 196, 146, 120, k === 2 ? '#adb5bd' : ACC_DK, 2.4);
+        box(c, 216, 250, 120, 22, { bg: '#a5d8ff', r: 6, lw: 1.6 });
+        tree(c, 128, 262, 0.85);
+        for (let i = 0; i < 6; i++) { const x = 146 + i * 9, y = 120 + ((t * 44 + i * 13) % 128); drop(c, x, y, 1.6, k === 2 ? '#adb5bd' : '#ffe066'); }
+        c.setLineDash([5, 4]); arrow(c, 272, 138, 272, 240, k === 2 ? '#adb5bd' : COL.bad, 2.4); c.setLineDash([]);
+      } else {
+        box(c, 20, 214, 336, 18, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        box(c, 28, 180, 92, 34, { bg: '#a9825f', r: 4, lw: 1.4 }); tree(c, 74, 180, 0.55);
+        box(c, 138, 196, 84, 18, { bg: '#a5d8ff', r: 6, lw: 1.4 }); fish(c, 180, 205, 0.65, { dead: k >= 1 });
+        monument(c, 286, 214, 0.75, { wear: true });
+        cloud(c, 74, 74, 1.5, '#e9ecef'); cloud(c, 180, 96, 1.3, '#e9ecef'); cloud(c, 286, 84, 1.3, '#e9ecef');
+        for (let i = 0; i < 5; i++) { drop(c, 56 + i * 9, 96 + ((t * 50 + i * 11) % 50), 1.5, '#ffe066'); drop(c, 164 + i * 8, 116 + ((t * 50 + i * 17) % 76), 1.4, '#ffe066'); drop(c, 270 + i * 8, 104 + ((t * 50 + i * 13) % 49), 1.4, '#ffe066'); }
+      }
+    });
+    const { ctx, M, sm } = S, { L, T } = mkLbl(ctx, M);
+    const ring = (x, y, rx, ry) => { const q = M(x, y); ctx.beginPath(); ctx.ellipse(q[0], q[1], rx * S.k, ry * S.k, 0, 0, TAU); ctx.strokeStyle = COL.bad; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); };
+    if (ol) {
+      T(TA[k], 188, 24, 250, { bg: k === 2 ? COL.bad : ACC, color: '#fff' });
+      L('su ile birleşir', 292, 62, { color: INK, w: 800 }); L('+', 216, 92, { size: 14, w: 900, color: INK });
+      T(F[k], 272, 92, 90, { bg: k === 2 ? COL.bad : ACC, color: '#fff', size: 13 }); L(NM[k], 272, 124, { color: INK, w: 800 });
+      L('asit yağmuru', 264, 180, { align: 'right', color: COL.bad, w: 900 });
+      side(S, { title: 'ASİT NASIL OLUŞUR?', btns: sm => vbtns(3, sm), names: NA, on: k, y0: 208, my0: 322, sub: 'yıldız: hangi gazlar?', box: TXT[k], pill: F[k], pillCol: k === 2 ? COL.bad : ACC, note: 'En önemli gazlar kükürt ve azot bileşikleridir.' });
+    } else {
+      T(NE[k].toLocaleUpperCase('tr'), 262, 28, 170, { bg: COL.bad, color: '#fff' });
+      (k === 3 ? CAPS3 : CAPS0).forEach((cap, i) => cap.forEach((s2, j) => L(s2, [74, 180, 286][i], 250 + j * 14, { color: i === k || k === 3 && i < 2 ? COL.bad : COL.muted, w: i === k || k === 3 && i < 2 ? 900 : 800 })));
+      if (k === 0 || k === 3) ring(74, 197, 50, 28); if (k === 1 || k === 3) ring(180, 205, 48, 18); if (k === 2) ring(286, 186, 34, 38);
+      side(S, { title: 'ASİT YAĞMURUNUN ETKİLERİ', btns: qbtns, names: NE, on: k, y0: 254, my0: 362, sub: 'pH değişir', box: TXTA[k], pill: ['MİNERALLER AYRILIR', 'PH DÜŞER', 'AŞINIR', 'ZARAR GÖRÜR'][k], pillCol: COL.bad });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · radyasyon, ses ve ışık ---- */
+scene('sc-etken', st => {
+  const MODS = ['radyasyon', 'isikses'], NR = ['X ışınları', 'Ultraviyole'], NI = ['Ses kirliliği', 'Işık kirliliği'];
+  const TR = ['X IŞINLARI: MUTAJEN AJAN', 'ULTRAVİYOLE: MUTAJEN AJAN'];
+  const FBR = ['X ışınları: enerji değeri yüksek ışınlardır; DNA’nın üzerinde yapısal ve sayısal değişiklikler yaratırlar. Mutajen ajanlardır.',
+    'Ultraviyole ışınlar da mutajen ajanlardır: DNA’da yapısal ve sayısal değişikliklere yol açarlar.'];
+  const TXTR = ['Enerji değeri yüksek ışınlar DNA’yı değiştirir.', 'Güneşten de gelir; mutajen ajanlardır.'];
+  const FBI = ['Ses kirliliği: sesin bizi rahatsız etmeyecek bir alt ve üst sınır içinde olması gerekir. Gürültü insanın psikolojisini bozar; diğer canlıların da psikolojisini bozar, davranışlarını değiştirir.',
+    'Işık kirliliği: sirkadiyen ritim için uyuduğun ortamın karanlık olması gerekir; karanlıkta melatonin salgılanır. Geceleri her yeri aydınlatmak, karanlıkta avlanan canlıların aç kalmasına ve ölmesine neden olur.'];
+  const TXTI = ['Gürültü psikolojiyi ve davranışı bozar.', 'Karanlıkta melatonin salgılanır.'];
+  let mod = 'radyasyon', k = 0, sT = -9;
+  const btns = sm => hbtns(sm);
+  const say = () => setFb(st, (mod === 'radyasyon' ? FBR : FBI)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % 2; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ra = mod === 'radyasyon';
+    const S = stage(st, g, c => {
+      if (ra) {
+        if (k === 0) { box(c, 28, 138, 56, 50, { bg: '#495057', r: 8, lw: 1.6 }); box(c, 76, 154, 16, 18, { bg: '#adb5bd', r: 3, lw: 1.3 }); }
+        else sun(c, 56, 163, 13, '#ffa94d');
+        c.setLineDash([6, 4]); for (let i = 0; i < 5; i++) arrow(c, 98, 139 + i * 12, 166, 139 + i * 12, '#f08c00', 2.2); c.setLineDash([]);
+        dot(c, 208, 163, 40, '#e7f5ff'); c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.arc(208, 163, 40, 0, TAU); c.stroke();
+        dot(c, 208, 163, 22, '#ced4da'); c.beginPath(); c.arc(208, 163, 22, 0, TAU); c.stroke();
+        dna(c, 208, 163, 0.8, { cut: true });
+      } else if (k === 0) {
+        box(c, 20, 72, 336, 20, { bg: '#f1f3f5', r: 10, lw: 1.4 }); box(c, 250, 72, 106, 20, { bg: '#ffc9c9', r: 10, lw: 1.4 });
+        box(c, 318, 62, 8, 40, { bg: COL.bad, r: 2, lw: 1.3 });
+        box(c, 20, 250, 336, 54, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        speaker(c, 86, 219, 1.2);
+        for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(108, 214, 30 + i * 14 + (t * 22) % 14, -0.8, 0.8); c.strokeStyle = ACC_DK; c.lineWidth = 2; c.stroke(); }
+        person(c, 232, 250, 1.25, { ears: true }); owl(c, 322, 150, 0.9, t);
+      } else {
+        box(c, 20, 20, 336, 284, { bg: '#1c2a3e', r: 10, lw: 1.6 });
+        [70, 130, 210, 300, 340].forEach((x, i) => dot(c, x, 50 + (i % 3) * 22, 1.6, '#ffe066')); dot(c, 322, 62, 14, '#ffe066');
+        c.beginPath(); c.moveTo(20, 262); c.lineTo(356, 262); c.lineTo(356, 294); c.quadraticCurveTo(356, 304, 346, 304); c.lineTo(30, 304); c.quadraticCurveTo(20, 304, 20, 294); c.closePath(); c.fillStyle = '#343a40'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.4; c.stroke();
+        lamp(c, 86, 262, 1.1, true); house(c, 280, 262, 1.15, { lit: true }); owl(c, 160, 150, 1.0, t);
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (ra) {
+      T(TR[k], 188, 24, 250, { bg: ACC, color: '#fff' });
+      L('ışın kaynağı', 56, 212); L('yüksek enerjili ışınlar', 132, 118, { color: '#e8590c', w: 900 }); L('hücre', 208, 220);
+      L('DNA’da yapısal ve', 254, 150, { align: 'left', color: INK, w: 800 }); L('sayısal değişiklik', 254, 164, { align: 'left', color: INK, w: 800 });
+      T('mutasyon', 298, 196, 90, { bg: COL.bad, color: '#fff' });
+      side(S, { title: 'RADYASYON', btns: hbtns, names: NR, on: k, y0: 118, my0: 322, sub: 'DNA’da değişiklik', box: TXTR[k], pill: 'MUTAJEN AJAN', pillCol: COL.bad, note: 'Işınlar DNA’da yapısal ve sayısal değişiklik yapar.' });
+    } else if (k === 0) {
+      T('SES KİRLİLİĞİ', 188, 24, 200, { bg: ACC, color: '#fff' });
+      L('uygun aralık', 128, 56, { color: ACC_DK, w: 900 }); L('gürültü', 300, 56, { color: COL.bad, w: 900 });
+      L('psikoloji bozulur', 232, 170, { color: COL.bad, w: 900 }); L('davranış', 318, 106, { color: COL.bad, w: 900 }); L('değişir', 318, 120, { color: COL.bad, w: 900 });
+      side(S, { title: 'SES VE IŞIK', btns: hbtns, names: NI, on: k, y0: 118, my0: 322, sub: 'belli sınırlar içinde olmalı', box: TXTI[k], pill: 'PSİKOLOJİ BOZULUR', pillCol: COL.bad });
+    } else {
+      T('IŞIK KİRLİLİĞİ', 188, 24, 200, { bg: ACC, color: '#fff' });
+      L('karanlıkta melatonin salgılanır', 244, 186, NIGHT); L('gece avcısı aç kalır', 160, 116, NIGHT);
+      side(S, { title: 'SES VE IŞIK', btns: hbtns, names: NI, on: k, y0: 118, my0: 322, sub: 'belli sınırlar içinde olmalı', box: TXTI[k], pill: 'SİRKADİYEN RİTİM', pillCol: COL.bad });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · erozyon ve hava kirliliği ---- */
+scene('sc-toprak', st => {
+  const MODS = ['erozyon', 'hava'], NE = ['Yanlış sürüm', 'Aşırı otlatma', 'Ormanlar yok ediliyor', 'Sonuç: toprak kaybı'], NH = ['Doğal', 'Yapay'];
+  const TE = ['YANLIŞ SÜRÜM', 'AŞIRI OTLATMA', 'ORMANLAR YOK EDİLİYOR', 'TOPRAK KAYBI'], CAP = [['yanlış', 'sürüm'], ['aşırı', 'otlatma'], ['kesilen', 'orman']], CX = [74, 192, 290];
+  const LN0 = [['volkan', 70, 275], ['orman', 152, 268], ['yangını', 152, 282], ['kum', 243, 268], ['fırtınası', 243, 282], ['okyanus', 330, 268], ['gazı', 330, 282]], LN1 = [['fabrika', 90, 275], ['araçlar', 231, 275], ['ısınma', 322, 275]];
+  const FBE = ['Yanlış sürüm: toprağın yanlış şekilde sürülmesi üst toprağın su ve rüzgârla taşınmasını kolaylaştırır.',
+    'Aşırı otlatma: bir alanda fazla hayvan otlatılırsa bitki örtüsü zayıflar, toprak çıplak kalır ve taşınır.',
+    'Ormanların yok edilmesi: ormanların ve tarım alanlarının tahribi, toprağı koruyan bitki örtüsünü ortadan kaldırır.',
+    'Sonuç: erozyon, toprağın aşındırılarak mineral içeriğinin ve veriminin kaybedilmesidir. Ülkemizde çok ciddi toprak kaybı vardır.'];
+  const TXTE = ['Yanlış sürüm üst toprağı açar.', 'Bitki örtüsü zayıflar, toprak çıplak kalır.', 'Toprağı koruyan örtü kalkar.', 'Mineral içeriği ve verim kaybedilir.'];
+  const FBH = ['Doğal nedenler: volkan patlaması, orman yangını, kum fırtınaları ve okyanus tabanlarındaki gazların atmosfere çıkması.',
+    'Yapay nedenler: insan eli ile olan her şey; fabrikalar, motorlu taşıtlar, evlerde ısınma.'];
+  const TXTH = ['Volkan, orman yangını, kum fırtınası, okyanus tabanı gazı.', 'İnsan eli ile olan her şey.'];
+  let mod = 'erozyon', k = 0, sT = -9;
+  const btns = sm => (mod === 'erozyon' ? qbtns(sm) : hbtns(sm));
+  const say = () => setFb(st, (mod === 'erozyon' ? FBE : FBH)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'erozyon' ? 4 : 2); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, er = mod === 'erozyon';
+    const S = stage(st, g, c => {
+      if (er) {
+        const sy = x => 196 - (x - 20) * (120 / 336);
+        c.beginPath(); c.moveTo(20, 196); c.lineTo(356, 76); c.lineTo(356, 232); c.lineTo(20, 232); c.closePath(); c.fillStyle = '#a9825f'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.lineJoin = 'round'; c.stroke();
+        line(c, 20, 196, 356, 76, '#6b4430', 7);
+        cloud(c, 84, 60, 1.6, '#dee2e6');
+        for (let i = 0; i < 6; i++) { const x = 58 + i * 11, bot = sy(x) - 6; drop(c, x, 84 + ((t * 50 + i * 15) % (bot - 84)), 1.4, '#74c0fc'); }
+        dim(c, k === 0 || k === 3 ? 1 : 0.3, () => tractor(c, 92, sy(92) - 3, 0.62));
+        dim(c, k === 1 || k === 3 ? 1 : 0.3, () => { sheep(c, 168, sy(168) - 3, 0.95); sheep(c, 190, sy(190) - 3, 0.9); sheep(c, 212, sy(212) - 3, 0.85); });
+        dim(c, k === 2 || k === 3 ? 1 : 0.3, () => { stump(c, 272, sy(272), 1.0); stump(c, 302, sy(302), 0.9); tree(c, 246, sy(246) - 3, 0.7, { col: '#868e96' }); });
+        for (let i = 0; i < 8; i++) { const p = (t * 0.35 + i / 8) % 1, x = 40 + p * 310; dot(c, x, sy(x) + 12 + Math.sin(i * 1.9) * 4, k === 3 ? 3 : 2, k === 3 ? '#e8590c' : 'rgba(139,90,60,.55)'); }
+      } else {
+        box(c, 20, 250, 336, 54, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        if (k === 0) {
+          volcano(c, 70, 250, 1.0, t);
+          tree(c, 140, 250, 0.8, { col: '#e8590c', trunk: '#5b3a29' }); tree(c, 168, 250, 0.7, { col: '#ffa94d', trunk: '#5b3a29' });
+          for (let i = 0; i < 5; i++) { const p = (t * 1.3 + i / 5) % 1; dot(c, 134 + i * 9, 204 - p * 18, 3.5 - p * 2.5, p < 0.5 ? '#ffe066' : '#ff922b'); }
+          for (let i = 0; i < 4; i++) { c.beginPath(); for (let j = 0; j <= 12; j++) { const px = 202 + j * 7.5, py = 188 + i * 14 + Math.sin(j * 0.7 + t * 3 + i) * 4; j ? c.lineTo(px, py) : c.moveTo(px, py); } c.strokeStyle = '#c3a37f'; c.lineWidth = 2.4; c.lineCap = 'round'; c.stroke(); }
+          for (let i = 0; i < 5; i++) dot(c, 214 + i * 18, 202 + (i % 3) * 14, 2.2, '#a9825f');
+          box(c, 298, 232, 64, 18, { bg: '#a5d8ff', r: 6, lw: 1.3 });
+          for (let i = 0; i < 4; i++) { const p = (t * 0.4 + i / 4) % 1; dot(c, 310 + i * 12, 230 - p * 66, 1.8 + p * 2.4, '#74c0fc'); }
+        } else {
+          factory(c, 90, 250, 0.9, t); car(c, 200, 250, 0.95, t); car(c, 262, 250, 0.95, t); house(c, 322, 250, 0.95);
+        }
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (er) {
+      T(TE[k], 188, 24, 250, { bg: k === 3 ? COL.bad : ACC, color: '#fff' });
+      CAP.forEach((cap, i) => cap.forEach((s2, j) => L(s2, CX[i], 247 + j * 14, { color: i === k ? COL.bad : COL.muted, w: i === k ? 900 : 800 })));
+      if (k === 3) L('mineral ve verim kaybı', 188, 284, { color: COL.bad, w: 900 });
+      side(S, { title: 'EROZYON: TOPRAK KAYBI', btns: qbtns, names: NE, on: k, y0: 254, my0: 362, sub: 'toprağın aşınması', box: TXTE[k], pill: TE[k], pillCol: k === 3 ? COL.bad : ACC });
+    } else {
+      T(k ? 'YAPAY: İNSAN ELİYLE' : 'DOĞAL NEDENLER', 188, 44, 250, { bg: k ? COL.bad : ACC, color: '#fff' });
+      (k ? LN1 : LN0).forEach(p => L(p[0], p[1], p[2], { color: INK, stroke: '#fff', sw: 3 }));
+      side(S, { title: 'HAVA KİRLİLİĞİ', btns: hbtns, names: NH, on: k, y0: 118, my0: 322, sub: 'doğal ve yapay olarak ayır', box: TXTH[k], pill: k ? 'İNSAN ELİYLE' : 'DOĞAL', pillCol: k ? COL.bad : ACC });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · su kirliliği: ötrofikasyon ---- */
+scene('sc-trofik', st => {
+  const MODS = ['adimlar', 'kaynak'], NT = ['Fosfor ve azot artar', 'Algler çoğalır', 'Işık geçmez', 'Oksijen azalır'], NQ = ['Evsel atık', 'Gübre', 'Endüstri'];
+  const TT = ['1. BESİN ARTAR', '2. ALGLER ÇOĞALIR', '3. IŞIK GEÇMEZ', '4. OKSİJEN AZALIR'], TP = ['BESİN ARTAR', 'ALG ÇOĞALIR', 'IŞIK GEÇMEZ', 'O₂ AZALIR'];
+  const TG = ['EVSEL ATIK', 'GÜBRE', 'ENDÜSTRİ'], GX = [80, 190, 300], PX = [120, 222, 322], LX = [120, 222, 300], PN = ['fosforlu atık', 'azot + fosfor', 'kimyasal atık'], PC = [['#ffa94d'], ['#ffa94d', '#63e6be'], ['#63e6be', '#5c7188']];
+  const FB = ['Birinci adım: sudaki fosfor ve azotlu bileşikler artar; su kirliliğinde temel sebep budur.',
+    'İkinci adım: besin artınca algler (tek hücreli fotosentetik canlılar) çoğalır ve suyun yüzeyi kapanır.',
+    'Üçüncü adım: yüzeydeki algler ışığın alt katmanlara geçişini engeller; sudaki diğer fotosentetik canlılar ölür.',
+    'Dördüncü adım: oksijen seviyesi azalır. Ölen canlılar dibe çöker, saprotrof aktivite artar, oksijen aşırı azalır ve açığa çıkan kimyasal maddelerle daha fazla canlı ölür.'];
+  const TXT = ['Fosfor ve azotlu bileşikler artar.', 'Algler çoğalır, yüzey kapanır.', 'Işık alt katmanlara geçmez.', 'Oksijen azalır; canlılar ölür.'];
+  const FBQ = ['Evsel atık: atık sular ve fosforlu deterjanlar sudaki fosforlu bileşikleri artırır.',
+    'Gübre: tarladan yıkanan azotlu ve fosforlu gübreler suya karışır.',
+    'Endüstri: endüstri atıkları azotlu bileşikler ve kimyasal maddeler taşır.'];
+  const TXTQ = ['Atık su ve fosforlu deterjanlar.', 'Tarladan yıkanan gübre.', 'Endüstri atıkları.'];
+  let mod = 'adimlar', k = 0, sT = -9;
+  const btns = sm => (mod === 'adimlar' ? qbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'adimlar' ? FB : FBQ)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'adimlar' ? 4 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ad = mod === 'adimlar';
+    const S = stage(st, g, c => {
+      if (ad) {
+        sun(c, 60, 56, 11);
+        box(c, 20, 120, 336, 184, { bg: '#a5d8ff', r: 8, lw: 1.6 });
+        if (k >= 2) dim(c, k === 2 ? 0.3 : 0.42, () => box(c, 26, 136, 324, 162, { bg: '#1c2a3e', r: 6, lw: 0 }));
+        const na = [0, 6, 9, 11][k];
+        for (let i = 0; i < na; i++) algae(c, 38 + i * (300 / Math.max(1, na - 1)), 130, 1.0, t + i);
+        c.setLineDash([6, 5]); for (let i = 0; i < 5; i++) arrow(c, 84, 74, 130 + i * 46, k >= 2 ? 112 : 250, '#f08c00', 2); c.setLineDash([]);
+        box(c, 236, 92, 52, 10, { bg: '#868e96', r: 3, lw: 1.4 }); box(c, 274, 92, 14, 24, { bg: '#868e96', r: 3, lw: 1.4 });
+        for (let i = 0; i < 8; i++) { const p = (t * 0.5 + i / 8) % 1; dot(c, 281 + Math.sin(i * 2.3) * 6 + p * 10, 118 + p * 44, 2.4, i % 2 ? '#63e6be' : '#ffa94d'); }
+        fish(c, 112 + Math.sin(t * 1.2) * 16, 222, 1.0, { dead: k === 3 }); fish(c, 270 + Math.sin(t * 0.9 + 2) * 14, 262, 0.85, { dir: -1, dead: k === 3 });
+        if (k >= 2) { leaf(c, 150, 186 + ((t * 9) % 80), 0.7, { rot: 0.4, col: '#b08968' }); leaf(c, 128, 180 + ((t * 6 + 40) % 96), 0.6, { rot: -0.3, col: '#b08968' }); }
+        if (k === 3) { germ(c, 96, 286, 0.8); germ(c, 170, 291, 0.7, { rot: 0.3 }); germ(c, 250, 286, 0.8, { rot: -0.2 }); germ(c, 322, 291, 0.7, { rot: 0.5 }); }
+        box(c, 300, 196, 50, 12, { bg: '#fff', r: 6, lw: 1.3 }); const o2 = [0.9, 0.72, 0.45, 0.15][k]; if (o2 > 0.08) box(c, 300, 196, 50 * o2, 12, { bg: '#4dabf7', r: 6, lw: 0 });
+      } else {
+        box(c, 20, 182, 336, 12, { bg: '#b2f2bb', r: 0, lw: 1.6 });
+        box(c, 20, 194, 336, 110, { bg: '#a5d8ff', r: 0, lw: 1.6 });
+        house(c, 80, 182, 0.85); box(c, 172, 146, 36, 36, { bg: '#e9ecef', r: 6, lw: 1.4 }); tree(c, 190, 146, 0.45); factory(c, 300, 182, 0.7, t);
+        [0, 1, 2].forEach(i => dim(c, i === k ? 1 : 0.22, () => {
+          arrow(c, PX[i] - 14, 186, PX[i] + 6, 204, ACC_DK, 3);
+          for (let j = 0; j < 7; j++) { const p = (t * 0.35 + j / 7) % 1; dot(c, PX[i] + 6 + Math.sin(j * 1.7) * 12 + p * 10, 210 + p * 64, 2.6, PC[i][j % PC[i].length]); }
+        }));
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (ad) {
+      T(TT[k], 188, 24, 250, { bg: k === 3 ? COL.bad : ACC, color: '#fff' });
+      L('fosfor + azotlu bileşik', 288, 76, { align: 'right', color: INK, w: 800 });
+      if (k >= 1) L('algler', 190, 130, { color: INK, w: 900 });
+      if (k >= 2) { L('ışık geçemez', 120, 157, NIGHT); L('fotosentetik', 222, 196, NIGHT); L('canlılar ölür', 222, 210, NIGHT); }
+      if (k === 3) L('saprotroflar artar', 176, 266, NIGHT);
+      L('O₂', 325, 186, { color: INK, w: 900 });
+      side(S, { title: 'ÖTROFİKASYON', btns: qbtns, names: NT, on: k, y0: 254, my0: 362, sub: 'su kirliliğinin sonucu', box: TXT[k], pill: TP[k], pillCol: k === 3 ? COL.bad : ACC });
+    } else {
+      T('AZOT VE FOSFOR NEREDEN?', 188, 30, 260, { bg: ACC, color: '#fff' });
+      TG.forEach((s2, i) => T(s2, GX[i], 98, 110, { bg: i === k ? ACC : '#fff', color: i === k ? '#fff' : INK }));
+      L(PN[k], LX[k], 290, { color: INK, stroke: '#fff', sw: 3, w: 800 });
+      side(S, { title: 'KAYNAKLARI', btns: sm => vbtns(3, sm), names: NQ, on: k, y0: 208, my0: 322, sub: 'azot ve fosfor nereden?', box: TXTQ[k], pill: ['FOSFORLU', 'AZOT + FOSFOR', 'KİMYASAL ATIK'][k], note: 'Videoda yalnız "fosfor ve azotlu bileşiklerin artması" denildi.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 7 · su ayak izi ve biyoremediyasyon ---- */
+scene('sc-biyo', st => {
+  const MODS = ['suayak', 'biyo'], NW = ['Mavi su ayak izi', 'Yeşil su ayak izi', 'Gri su ayak izi'], NB = ['Organik kirlilik', 'Ağır metal', 'Petrol'];
+  const WC = ['#1971c2', '#2f9e44', '#868e96'], WT = ['MAVİ', 'YEŞİL', 'GRİ'], WX = [82, 188, 294], WD = [['yüzey veya', 'yeraltı suyu'], ['yağmur', 'suyu'], ['atık suyu', 'temizlemek için']];
+  const TB = ['ORGANİK KİRLİLİK', 'AĞIR METAL KİRLİLİĞİ', 'PETROL KİRLİLİĞİ'];
+  const FBW = ['Mavi su ayak izi: harcanan yüzey veya yeraltı suyunun toplam miktarı.',
+    'Yeşil su ayak izi: harcanan yağmur suyu kaynaklı su miktarı. İpucu: yağmur yeşildir.',
+    'Gri su ayak izi: atık suları temizlemek için harcanan su miktarı. Kirli olanı temizlemek için de temiz su kullanıyoruz.'];
+  const TXTW = ['Harcanan yüzey veya yeraltı suyu.', 'Harcanan yağmur suyu.', 'Atık suyu temizlemek için harcanan su.'];
+  const FBB = ['Organik kirlilik: organik maddeyle kirlenmiş toprağa ya da suya saprotrof bakteriler eklenir; kirlilik bir canlı tarafından giderilir.',
+    'Ağır metaller: ağır metal kirliliğinde de mikroorganizmalardan yararlanılır; bazıları metalleri biriktirir ya da zararsız biçime dönüştürür.',
+    'Petrol: patlamış bir petrol kuyusunda bile biyoremediyasyon mantığıyla canlıdan faydalanılır; petrolü parçalayan bakteriler.'];
+  const TXTB = ['Saprotrof bakteriler organik maddeyi parçalar.', 'Mikroorganizmalar metalleri biriktirir / dönüştürür.', 'Petrolü parçalayan bakteriler kullanılır.'];
+  let mod = 'suayak', k = 0, sT = -9;
+  const btns = sm => (mod === 'suayak' ? rbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'suayak' ? FBW : FBB)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % 3; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, su = mod === 'suayak';
+    const S = stage(st, g, c => {
+      if (su) {
+        box(c, WX[k] - 52, 70, 104, 182, { bg: TINTC, r: 12, lw: 2.4, col: ACC });
+        /* mavi: musluk + yeraltı suyu */
+        box(c, 44, 196, 76, 52, { bg: '#a9825f', r: 4, lw: 1.3 }); box(c, 48, 222, 68, 18, { bg: '#74c0fc', r: 4, lw: 1.1 });
+        box(c, 74, 116, 12, 50, { bg: '#868e96', r: 3, lw: 1.3 }); box(c, 74, 116, 28, 10, { bg: '#868e96', r: 3, lw: 1.3 });
+        for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; dot(c, 102, 134 + p * 58, 2.4, '#4dabf7'); }
+        /* yeşil: buluttan yağmur + varil */
+        cloud(c, 188, 116, 1.3, '#fff');
+        for (let i = 0; i < 4; i++) drop(c, 174 + i * 10, 138 + ((t * 50 + i * 11) % 54), 1.5, '#40c057');
+        box(c, 162, 198, 52, 50, { bg: '#a9825f', r: 6, lw: 1.3 }); box(c, 166, 210, 44, 34, { bg: '#69db7c', r: 4, lw: 1 });
+        /* gri: kirli su + arıtma + temiz damla */
+        box(c, 264, 104, 60, 34, { bg: '#e9ecef', r: 6, lw: 1.3 }); box(c, 268, 114, 52, 20, { bg: '#5c7188', r: 4, lw: 1 });
+        arrow(c, 294, 140, 294, 156, ACC_DK, 2.4);
+        box(c, 270, 160, 48, 26, { bg: '#ffd8a8', r: 5, lw: 1.3 }); for (let i = 0; i < 3; i++) line(c, 278 + i * 12, 164, 278 + i * 12, 182, '#a9825f', 1.6);
+        for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; dot(c, 282 + i * 12, 194 + p * 50, 2.2, '#74c0fc'); }
+      } else {
+        const e = anim(t - sT, 3), a = 1 - 0.8 * e, oil = k === 2;
+        if (oil) { box(c, 20, 214, 110, 90, { bg: '#a9825f', r: 8, lw: 1.6 }); box(c, 130, 214, 226, 90, { bg: '#a5d8ff', r: 8, lw: 1.6 }); }
+        else box(c, 20, 214, 336, 90, { bg: '#a9825f', r: 8, lw: 1.6 });
+        dim(c, a, () => {
+          if (k === 0) [56, 110, 164, 218, 272, 326].forEach((x, i) => dot(c, x, 272 + (i % 2) * 16, 15, '#4a2c1e'));
+          if (k === 1) [56, 120, 184, 248, 312].forEach(x => box(c, x - 11, 268, 22, 22, { bg: '#868e96', r: 3, lw: 1.3, col: INK }));
+          if (oil) { box(c, 130, 214, 226, 16, { bg: '#212529', r: 8, lw: 1.2 }); derrick(c, 74, 214, 0.62, t); }
+        });
+        if (e > 0.02) dim(c, e, () => (oil ? [160, 210, 260, 310, 342] : [60, 130, 196, 262, 322]).forEach((x, i) => germ(c, x, oil ? 246 : 250, 0.8 + (i % 2) * 0.15, { rot: (i % 3 - 1) * 0.3, col: '#69db7c' })));
+      }
+    });
+    const { ctx, M } = S, { L, T } = mkLbl(ctx, M);
+    if (su) {
+      T('SU AYAK İZİ: ÜÇ TÜR', 188, 24, 230, { bg: ACC, color: '#fff' });
+      WT.forEach((s2, i) => T(s2, WX[i], 52, 90, { bg: WC[i], color: '#fff', size: 12 }));
+      WD.forEach((wd, i) => wd.forEach((s2, j) => L(s2, WX[i], 268 + j * 14, { color: i === k ? INK : COL.muted, w: i === k ? 900 : 800 })));
+      side(S, { title: 'SU AYAK İZİ', btns: rbtns, names: NW, on: k, y0: 208, my0: 389, sub: 'harcanan ve kirletilen su', box: TXTW[k], pill: ['YÜZEY / YERALTI', 'YAĞMUR SUYU', 'TEMİZLİK SUYU'][k], pillCol: WC[k], note: 'Su ayak izi: harcanan ve kirletilen su.' });
+    } else {
+      const cx = k === 2 ? 252 : 188, e = anim(t - sT, 3);
+      T(TB[k], 188, 24, 250, { bg: COL.bad, color: '#fff' });
+      if (k === 2) L('petrol kuyusu', 74, 128, { color: INK, w: 800 });
+      T('+ mikroorganizmalar', cx, 130, 220, { bg: '#69db7c', color: INK, size: 12 });
+      const q = [M(cx, 142), M(cx, 204)]; arrow(ctx, q[0][0], q[0][1], q[1][0], q[1][1], ACC_DK, 2.6);
+      if (e > 0.5) L('kirliliği gideriyor', cx - 10, 178, { align: 'right', color: ACC_DK, w: 900 });
+      side(S, { title: 'BİYOREMEDİASYON', btns: sm => vbtns(3, sm), names: NB, on: k, y0: 208, my0: 322, sub: 'canlıyla temizlik', box: TXTB[k], pill: 'MİKROORGANİZMA', pillCol: '#2f9e44', note: 'Kirliliği yok etmek için canlı (mikroorganizma) kullanmaktır.' });
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Sera etkisi",
+      "Atmosferde biriken gazların ısıyı tutması; dünya istenenden fazla ısınır."
+    ],
+    [
+      "Karbon ayak izi",
+      "Bir kişinin doğrudan ya da dolaylı olarak atmosfere verdiği karbondioksit miktarı."
+    ],
+    [
+      "Ekolojik ayak izi",
+      "Doğaya bırakılan atıkların yok edilmesi için gereken kara ve su alanı."
+    ],
+    [
+      "Ötrofikasyon",
+      "Sudaki azot ve fosfor artınca alglerin çoğalması ve oksijenin azalması."
+    ],
+    [
+      "Erozyon",
+      "Toprağın aşınarak taşınması; mineral ve verim kaybı."
+    ],
+    [
+      "Biyoremediyasyon",
+      "Toprak ve sudaki kirliliği mikroorganizmalarla giderme."
+    ],
+    [
+      "Mutajen ajan",
+      "DNA’da yapısal ve sayısal değişiklik yaratan etken: X ışını, ultraviyole."
+    ],
+    [
+      "Gri su ayak izi",
+      "Atık suları temizlemek için harcanan su miktarı."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-sera", "sc-iz", "sc-asit", "sc-etken", "sc-toprak", "sc-trofik", "sc-biyo"];
+  const SCENE_AD = ["1 · Sera etkisi", "2 · Ayak izleri", "3 · Asit yağmurları", "4 · Radyasyon, ses, ışık", "5 · Erozyon, hava", "6 · Ötrofikasyon", "7 · Su ayak izi"];
+  const QS = [
+    [
+      "Sera etkisinde atmosferde biriken gazlar ısı ışınlarının dünya dışına çıkmasını engeller, dünya daha fazla ısınır.",
+      1,
+      "İfade doğru. CO₂, metan, su buharı ve kloroflorokarbon katmanı ısıyı tutar.",
+      0
+    ],
+    [
+      "Küresel ısınmayla buzulların erimesi deniz seviyesini düşürür.",
+      0,
+      "İfade yanlış. Deniz seviyesi yükselir; karalar su altında kalır.",
+      0
+    ],
+    [
+      "Karbon ayak izi yalnızca kişinin doğrudan atmosfere verdiği karbondioksiti kapsar.",
+      0,
+      "İfade yanlış. Doğrudan (birincil) ve dolaylı (ikincil) salımların tamamını kapsar.",
+      1
+    ],
+    [
+      "Ekolojik ayak izi azaldıkça atıkların yok edilmesi için gereken alan artar.",
+      0,
+      "İfade yanlış. Ekolojik ayak izi arttıkça gereken alan artar.",
+      1
+    ],
+    [
+      "Asit yağmurlarına neden olan tek gaz karbondioksittir.",
+      0,
+      "İfade yanlış. En önemli gazlar kükürt ve azot bileşikli gazlardır.",
+      2
+    ],
+    [
+      "Kükürt ve azot bileşikli gazlar havadaki su ile tepkimeye girerek güçlü asitler oluşturur.",
+      1,
+      "İfade doğru. H₂SO₄ ve HNO₃ oluşur.",
+      2
+    ],
+    [
+      "Asit yağmurları toprağın ve suyun pH’ını değiştirerek canlılara zarar verir.",
+      1,
+      "İfade doğru. Topraktaki minerallerin ayrılmasına da yol açar.",
+      2
+    ],
+    [
+      "X ışınları ve ultraviyole ışınlar DNA’da değişiklik yaratan mutajen ajanlardır.",
+      1,
+      "İfade doğru. DNA’da yapısal ve sayısal değişiklik yaparlar.",
+      3
+    ],
+    [
+      "Gürültü yalnızca insanları etkiler; diğer canlıların davranışını değiştirmez.",
+      0,
+      "İfade yanlış. Diğer canlıların da davranışını değiştirir.",
+      3
+    ],
+    [
+      "Erozyonla toprağın mineral içeriği ve verimi artar.",
+      0,
+      "İfade yanlış. Mineral içeriği ve verim kaybedilir.",
+      4
+    ],
+    [
+      "Volkan patlaması ve kum fırtınaları hava kirliliğinin doğal nedenlerindendir.",
+      1,
+      "İfade doğru. Orman yangını ve okyanus tabanındaki gazlar da doğaldır.",
+      4
+    ],
+    [
+      "Ötrofikasyon sudaki fosfor ve azotlu bileşiklerin artmasıyla başlar.",
+      1,
+      "İfade doğru. Besin artınca algler çoğalır.",
+      5
+    ],
+    [
+      "Ötrofikasyonda yüzeydeki algler ışığı geçirerek dip canlılarının çoğalmasını sağlar.",
+      0,
+      "İfade yanlış. Algler ışığı keser; fotosentetik canlılar ölür, oksijen azalır.",
+      5
+    ],
+    [
+      "Yağmur suyu kaynaklı harcanan su yeşil su ayak izidir.",
+      1,
+      "İfade doğru. Yağmur, yeşil.",
+      6
+    ],
+    [
+      "Biyoremediyasyonda kirliliği gidermek için canlı (mikroorganizma) kullanılır.",
+      1,
+      "İfade doğru. Organik kirliliğe saprotrof bakteri eklenir.",
+      6
+    ],
+    [
+      "Su ayak izi kişinin yalnızca tükettiği suyu kapsar, kirlettiği suyu kapsamaz.",
+      0,
+      "İfade yanlış. Harcanan ve kirletilen suyu kapsar.",
+      6
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Güncel çevre sorunları konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
