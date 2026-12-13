@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f7200">
+<title>Besin Piramidi — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fffaeb; --card:#fff; --accent:#8f7200; --accent-dk:#6b5500; --tint:#ffec99; --sun:#ffe066;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#ffe066 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(255,250,235,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #ffd43b; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #ffd43b;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#ffd43b; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#fff3bf; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#fff3bf; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#fff3bf; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#fff3bf; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #ffec99; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+@media (max-width:400px) { th, td { padding:7px 5px; } table { font-size:13px; } }
+@media (max-width:351px) { .tbl { overflow-x:auto; } }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #ffec99; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#ffec99; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · EKOLOJİ 2 · BESİN PİRAMİDİ</span>
+  <h1>BESİN<em>PİRAMİDİ</em></h1>
+  <p class="lead">Her basamak bir <b>trofik düzey</b>: üretici, otçul, etçil. Yukarı çıkarken ne azalır, ne artar?</p>
+  <canvas class="sim" aria-label="Her tıklamada piramide bir basamak eklenir: önce üreticiler (ot, ağaç), sonra otçul çekirge, sonra etçiller (kurbağa, yılan), en üstte atmaca"></canvas>
+  <p class="hint">Tuvale tıkla: üretici → otçul → etçiller → atmaca</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-duzey">
+  <div class="head"><span class="num">1</span><h2>Trofik düzey: piramidin basamakları</h2>
+    <p class="sub">Besin piramidinin her basamağı bir trofik düzeydir; en altta üreticiler bulunur.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Beş basamaklı besin piramidi; basamaklar görünümünde seçili trofik düzey ve o düzeyin canlıları vurgulanır. Üreticiler görünümünde kara bitkisi, su yosunu ya da ışıksız okyanus tabanında kemosentez gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="basamak" class="on">Basamaklar</button><button data-v="uretici">Üreticiler kim?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kahvaltı sofranda: ekmek, peynir, zeytin, reçel. Ekmeği buğdaydan, peyniri ineğin sütünden yaptık. Peki inek neyi yiyerek o sütü yaptı?</b>
+        İnek otu yedi. Yani sofradaki her şeyin yolu bir yerden geçiyor: <b>üreticilerden</b>. Bitkiler güneş ışığıyla fotosentez yaparak kendi besinini üretir ve piramidin en alt basamağı onlarındır.
+        Üretici olan yalnız bitki değildir: suda su yosunları ve fitoplankton da fotosentez yapar; ışığın hiç ulaşmadığı okyanus tabanında bazı bakteri ve arkeler
+        inorganik bileşikleri oksitleyip besin üretir (<b>kemosentez</b>). Onlar da üreticidir ve birinci trofik düzeydedir.
+        <b class="bag">Üretici = ototrof: besinini kendi üretir (fotosentez ya da kemosentez). Birinci trofik düzey her zaman üreticilerindir.</b></p></div>
+    <div class="check" data-yes="Doğru. Çekirge birinci tüketicidir ama üreticinin hemen üstünde durur: ikinci trofik düzey." data-no="Üreticiyi yiyen birinci tüketici, üreticinin bir üst basamağındadır: ikinci trofik düzey. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Birinci tüketici olan çekirge, kaçıncı trofik düzeydedir?</p>
+      <div class="opts">
+        <button data-l="A">Birinci</button>
+        <button data-l="B" data-ok>İkinci</button>
+        <button data-l="C">Üçüncü</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Her basamak</b> = bir trofik düzey · <b>1. düzey:</b> üreticiler (fotosentez: bitki, su yosunu, fitoplankton · kemosentez: bazı bakteri ve arkeler) ·
+        <b>2. düzey:</b> birinci tüketici, otçul · <b>3., 4., 5. düzey:</b> ikinci, üçüncü, dördüncü tüketici, etçiller ·
+        "Birinci tüketici" birinci trofik düzeyde değildir: kelime oyununa düşme.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-tuketici">
+  <div class="head"><span class="num">2</span><h2>Otçul, etçil: tüketiciler</h2>
+    <p class="sub">Otçul otla, etçil etle beslenir; hepçil ikisini de yer ve yediğine göre basamağa yazılır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Besin zinciri görünümünde ot, çekirge, kurbağa, yılan ve atmaca dizilir; seçili canlının rolü ve trofik düzeyi vurgulanır. Hepçil görünümünde ayı ot yerken ikinci düzeye, balık yerken üçüncü düzeye yazılır; birinci düzeye yazılamaz"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="zincir" class="on">Besin zinciri</button><button data-v="hepcil">Hepçil ayı nereye?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Sahilde elindeki sandviçi kapıp kaçan martıya ne denir: otçul mu, etçil mi?</b>
+        Sandviçte ekmek (bitkiden, yani ottan) de peynir ya da köfte (hayvansal) de var. Martı ikisini de yiyebilir: <b>hepçildir</b>. Ayı da öyle: ot yerken otçulların bulunduğu
+        ikinci trofik düzeye, balık yerken etçillerin bulunduğu bir üst düzeye yazılır. Ama ne yerse yesin birinci trofik düzeye yazılmaz; orası yalnız üreticilerindir.
+        Bir tuzak daha: <b>otçul</b> otla beslenir, <b>ototrof</b> kendi besinini üretir. Çekirge otçuldur, ototrof değildir.
+        <b class="bag">Hepçil, yediğine göre farklı basamaklara yazılır; birinci trofik düzeye ve ayrıştırıcıların yerine yazılmaz.</b></p></div>
+    <div class="check" data-yes="Doğru. Birinci trofik düzey yalnız üreticilerindir; ayı besinini kendi üretmez." data-no="Ayı ot yiyorsa otçulların, et yiyorsa etçillerin arasına yazılır. Birinci trofik düzeye yazılmaz. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Hepçil bir ayı piramitte nereye yazılmaz?</p>
+      <div class="opts">
+        <button data-l="A">Otçulların arasına</button>
+        <button data-l="B" data-ok>Birinci trofik düzeye</button>
+        <button data-l="C">Etçillerin arasına</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Otçul:</b> otla beslenen, birinci tüketici · <b>Etçil:</b> etle beslenen; ikinci, üçüncü, dördüncü tüketici ·
+        <b>Hepçil:</b> hem ot hem et yer; yediğine göre basamağa yazılır · <b>Ototrof:</b> kendi besinini üreten (üretici); otçul değildir ·
+        Besin zinciri: yenen → yiyen.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-ayristirici">
+  <div class="head"><span class="num">3</span><h2>Ayrıştırıcılar her basamakta</h2>
+    <p class="sub">Ayrıştırıcılar (saprotroflar) piramidin tek bir basamağında değil, her basamağında görev yapar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Besin zincirindeki seçili canlı ölür ve okla ayrıştırıcı kutusuna iner; ayrıştırıcılar artıkları bitkiye geri döndürür. Kimler görünümünde bakteri, arke, mantar ve cıvık mantar kartlarından biri seçilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="her" class="on">Her basamakta</button><button data-v="kimler">Kimler ayrıştırıcı?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Buzdolabının arkasında unuttuğun limonda yeşil bir küf bitmiş. O küf tam olarak ne yapıyor?</b>
+        Küf bir mantardır; limonu parçalıyor. Ayrıştırıcılar işte bunu yapar: ölü canlıları ya da artıkları parçalar, madde döngüsüne katar.
+        Bunu <b>bazı</b> bakteriler, <b>bazı</b> arkeler, <b>bazı</b> mantarlar (fungiler) ve cıvık mantar gibi <b>bazı</b> protistler yapar. Dikkat: hepsi değil, bazıları.
+        Piramidin tek bir basamağında da durmazlar; her basamakta bulunurlar, çünkü her canlı ölür.
+        <b class="bag">Ayrıştırıcı = saprotrof: bazı bakteri, bazı arke, bazı mantar, cıvık mantar gibi bazı protistler; her basamakta bulunur.</b></p></div>
+    <div class="check" data-yes="Doğru. Her basamakta canlı ölür; ayrıştırıcılar hepsini parçalar." data-no="Her trofik düzeyde canlı ölür; ayrıştırıcılar her basamakta çalışır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Ayrıştırıcılar besin piramidinin neresinde görev yapar?</p>
+      <div class="opts">
+        <button data-l="A">Yalnız en alt basamakta</button>
+        <button data-l="B" data-ok>Her basamakta</button>
+        <button data-l="C">Yalnız en üst basamakta</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ayrıştırıcı (saprotrof):</b> ölü canlıları ve artıkları parçalar · <b>Kimler:</b> bazı bakteriler, bazı arkeler, bazı mantarlar (fungiler), cıvık mantar gibi bazı protistler ·
+        "Hepsi" değil, "bazıları" · <b>Piramitte yeri:</b> her basamak; ayrı bir basamak değildir · Artıklar madde döngüsüne girer.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-biyokutle">
+  <div class="head"><span class="num">4</span><h2>Biyokütle: karada daralır, suda dönük</h2>
+    <p class="sub">Biyokütle, bir trofik düzeydeki bütün bireylerin toplam kütlesidir; karada azalır, sucul zincirde artabilir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Karasal görünümde dört basamaklı piramit; seçili düzeyin canlıları ve biyokütlenin azaldığını gösteren ok bulunur. Sucul görünümde göl, fitoplankton, zooplankton ve balık ile biyokütle çubukları gösterilir; düğmelere basınca zooplanktonlar beslenir ya da fitoplanktonlar ürer"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="karasal" class="on">Karasal</button><button data-v="sucul">Sucul istisna</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yazın gölün ya da barajın suyu yeşile döndü. O yeşil renk aslında ne?</b>
+        <b>Fitoplankton</b>: fotosentez yapan tek hücreli su canlıları. Sayıları birkaç günde katlanabilecek kadar hızlı ürerler. Sucul besin zinciri fitoplankton → zooplankton → balık ile başlar.
+        Zooplanktonlar aşırı derecede beslenir; biyokütleri, yani toplam kütleleri, fitoplanktonunkinden çok daha büyük olabilir. Yine de fitoplankton tükenmez: çünkü çoktur ve hızlı ürer.
+        Bu yüzden sucul piramit <b>dönük</b> olabilir. Karada ise üreticiden son tüketiciye biyokütle azalır.
+        <b class="bag">Biyokütle karada azalır; suda fitoplanktondan başlayan zincirde zooplanktonun biyokütlesi daha büyük olabilir.</b></p></div>
+    <div class="check" data-yes="Doğru. Fitoplankton çok sayıdadır ve çok hızlı ürer; bu yüzden tükenmez." data-no="Zooplanktonlar aşırı beslenir; ama fitoplankton çok sayıdadır ve çok hızlı ürer. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Fitoplankton, zooplankton tarafından sürekli yenmesine rağmen neden tükenmez?</p>
+      <div class="opts">
+        <button data-l="A">Zooplankton onu az yer</button>
+        <button data-l="B" data-ok>Çok sayıdadır ve hızlı ürer</button>
+        <button data-l="C">Zooplankton onu sindiremez</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Biyokütle:</b> bir trofik düzeydeki bütün bireylerin toplam kütlesi · <b>Karasal:</b> üreticiden son tüketiciye azalır ·
+        <b>Sucul:</b> fitoplankton → zooplankton → balık; zooplanktonun biyokütlesi fitoplanktonunkinden çok daha büyük olabilir ·
+        <b>Sebep:</b> zooplankton aşırı beslenir, fitoplankton çok ve hızlı ürer · <b>Fitoplankton:</b> fotosentetik sucul mikroorganizma.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-enerji">
+  <div class="head"><span class="num">5</span><h2>Enerji: %10 kuralı</h2>
+    <p class="sub">Bir basamaktan üst basamağa geçen enerji yaklaşık %10'dur; %90'ı kaybolur.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Enerji piramidi görünümünde üç, dört, beş ya da altı basamaklı piramit ve her basamaktaki enerji miktarı gösterilir: 1000 J'den 0,01 J'ye. Kayıp görünümünde elma yiyen bir insan ve çöp, dışkı, ısı olarak çıkan kayıplardan biri vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="aktarim" class="on">Enerji piramidi</button><button data-v="kayip">%90 kayıp nereye?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Bir elma yedin. Çekirdek yuvası çöpe gitti, kabuğunu tam sindiremedin, üstelik biraz da ısındın. Elmanın kaçı sende kaldı?</b>
+        Aldığın enerjinin hepsi vücutta kalmaz: bir kısmı yenmeyerek <b>çöpe</b> gider, bir kısmı selüloz gibi sindirilemeyenleriyle <b>dışkı</b> olarak atılır,
+        bir kısmı da solunumda <b>ısı</b> olarak açığa çıkar (solunum ekzotermiktir). Geri kalan yaklaşık %10 üst basamağa geçer.
+        Bu yüzden üreticideki 1000 J, çekirgede 100 J, kurbağada 10 J'dir.
+        <b class="bag">%10 kuralı: her basamakta enerjinin yaklaşık %10'u üst basamağa geçer, %90'ı kaybolur.</b></p></div>
+    <div class="check" data-yes="Doğru. İki aktarım var: üreticiden çekirgeye 100 J, çekirgeden kurbağaya 10 J." data-no="Üreticiden çekirgeye 1000 J'nin %10'u (100 J), çekirgeden kurbağaya onun %10'u (10 J) geçer. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Üreticideki 1000 J enerjiden, çekirgeyi yiyen kurbağaya ne kadarı ulaşır?</p>
+      <div class="opts">
+        <button data-l="A">100 J</button>
+        <button data-l="B" data-ok>10 J</button>
+        <button data-l="C">1 J</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>%10 kuralı:</b> her basamakta enerjinin yaklaşık %10'u üst basamağa geçer · <b>Kayıp:</b> %90 → çöp, dışkı (selüloz gibi sindirilemeyenler), ısı (solunum ekzotermiktir) ·
+        <b>1000 J → 100 J → 10 J → 1 J → 0,1 J → 0,01 J</b> · <b>Potansiyel enerji</b> üreticiden son tüketiciye azalır · Basamak sayısı arttıkça kayıp artar.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-birikim">
+  <div class="head"><span class="num">6</span><h2>Birikim ve piramidi okuma</h2>
+    <p class="sub">Çözünmeyen ve atılamayan zehirli maddeler üst basamaklarda birikir; piramitten ne azalır, ne artar okunur.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Göl görünümünde mikroorganizmalar, küçük balıklar, büyük balık ve sandalda balık tutan kişi; seçili basamakta biriken zehirli madde ppm değeriyle vurgulanır. Okuma görünümünde biyokütle, enerji, birikim, birey sayısı, üreme hızı ve bireyin kütlesi için piramit üzerinde azalır ya da artar yazısı gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="gol" class="on">Gölde birikim</button><button data-v="okuma">Piramitten okuma</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Tabağındaki büyük balık, balıkçıya yakalanmadan önce kaç küçük balık yemiştir? O küçük balıklar da daha ufak canlıları...</b>
+        Zincirin her halkası bir alt halkayı yer. Dokularda biriken, çözünmeyen ve atılamayan zehirli maddeler (tarım ilaçları, ağır metaller) bu yolla üst üste eklenir:
+        buna <b>biyolojik birikim</b> denir. Göldeki mikroorganizmada 1 ppm (milyonda bir) zehir varsa, onu yiyen küçük balıkta daha çok, onu yiyen büyük balıkta daha da çok olur.
+        Balık yiyen insan da bu zincirin son halkasıdır.
+        <b class="bag">Biyolojik birikim: çözünmeyen, atılamayan zehirli madde üreticiden son tüketiciye doğru artar.</b></p></div>
+    <div class="check" data-yes="Doğru. Çözünmeyen ve atılamayan zehirli madde dokularda birikir; üst basamaklarda artar." data-no="Biyokütle ve potansiyel enerji azalır; dokularda biriken zehirli madde artar. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Üreticiden son tüketiciye doğru hangisi artar?</p>
+      <div class="opts">
+        <button data-l="A">Biyokütle</button>
+        <button data-l="B" data-ok>Biriken zehirli madde</button>
+        <button data-l="C">Potansiyel enerji</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Birikim:</b> çözünmeyen, atılamayan zehirli madde (tarım ilacı, ağır metal) dokularda birikir · <b>ppm:</b> milyonda bir ·
+        <b>Üreticiden son tüketiciye:</b> biyokütle ↓ · potansiyel enerji ↓ · biriken zehirli madde ↑ · birey sayısı ↓ · üreme hızı ↓ · bireyin kütlesi genellikle ↑ ·
+        <b>İstisna:</b> suculda biyokütle; zooplankton, fitoplanktondan büyük olabilir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Trofik düzeyler, üreticiden son tüketiciye değişim ve iki üretim yolu: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Trofik düzeyler</h3>
+      <table>
+        <tr><th>Düzey</th><th>Kimler</th><th>Örnek</th></tr>
+        <tr><td><b>1. düzey</b></td><td>Üretici (ototrof): fotosentez ya da kemosentez yapar</td><td>Ot, fitoplankton, kemosentez yapan bakteri</td></tr>
+        <tr><td><b>2. düzey</b></td><td>Birinci tüketici: otçul</td><td>Çekirge, zooplankton</td></tr>
+        <tr><td><b>3. düzey</b></td><td>İkinci tüketici: etçil</td><td>Kurbağa, küçük balık</td></tr>
+        <tr><td><b>4. düzey</b></td><td>Üçüncü tüketici: etçil</td><td>Yılan, büyük balık</td></tr>
+        <tr><td><b>5. düzey</b></td><td>Dördüncü tüketici</td><td>Atmaca</td></tr>
+        <tr><td><b>Her düzey</b></td><td>Ayrıştırıcı (saprotrof)</td><td>Bazı bakteri, arke, mantar</td></tr>
+      </table>
+      <p>Hepçil, yediğine göre 2., 3. ya da 4. düzeye yazılır; 1. düzeye yazılmaz.</p></div>
+    <div class="tbl"><h3>Üreticiden son tüketiciye</h3>
+      <table>
+        <tr><th>Ölçüt</th><th>Değişim</th><th>Nedeni</th></tr>
+        <tr><td><b>Biyokütle</b></td><td>Azalır</td><td>Karada üst basamaklarda daha az canlı vardır</td></tr>
+        <tr><td><b>Potansiyel enerji</b></td><td>Azalır</td><td>%10 aktarılır, %90 kaybolur</td></tr>
+        <tr><td><b>Biriken zehirli madde</b></td><td>Artar</td><td>Çözünmez, vücuttan atılamaz</td></tr>
+        <tr><td><b>Birey sayısı</b></td><td>Azalır</td><td>Ottan çok, atmacadan az vardır</td></tr>
+        <tr><td><b>Üreme hızı</b></td><td>Azalır</td><td>Ot çok ve hızlı ürer, atmaca az ve yavaş</td></tr>
+        <tr><td><b>Bireyin kütlesi</b></td><td>Genellikle artar</td><td>Tek bir atmaca, tek bir ottan ağırdır</td></tr>
+        <tr><td><b>Biyokütle (sucul)</b></td><td>Artabilir</td><td>Zooplankton çok yer; fitoplankton hızlı ürer</td></tr>
+      </table>
+      <p>Sorular genelde karasal ekosistem için sorulur; istisna sucul biyokütledir.</p></div>
+    <div class="tbl"><h3>Fotosentez mi, kemosentez mi?</h3>
+      <table>
+        <tr><th>Özellik</th><th>Fotosentez</th><th>Kemosentez</th></tr>
+        <tr><td><b>Işık</b></td><td>Gerekli</td><td>Yok</td></tr>
+        <tr><td><b>Klorofil</b></td><td>Var</td><td>Yok</td></tr>
+        <tr><td><b>Enerji kaynağı</b></td><td>Işık</td><td>İnorganik bileşiklerin oksitlenmesi</td></tr>
+        <tr><td><b>Yapanlar</b></td><td>Bitki, su yosunu, fitoplankton</td><td>Bazı bakteriler, bazı arkeler</td></tr>
+        <tr><td><b>CO₂ ile besin üretimi</b></td><td>Evet</td><td>Evet</td></tr>
+        <tr><td><b>Trofik düzey</b></td><td>1. düzey: üretici</td><td>1. düzey: üretici</td></tr>
+      </table>
+      <p>İkisinin ortak noktası: karbondioksiti kullanarak besin üretirler.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Besin Piramidi · TYT Biyoloji · Dr. Biyoloji Besin Piramidi videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Besin Piramidi — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#8f7200', ACC_DK = '#6b5500';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: besin piramidi — ağaç, balık, kurbağa, çekirge, yılan, atmaca, fitoplankton, ayı, insan
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#fff3bf';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* ağaç: gövde + üç daireli tep. s ölçek, o.col yaprak, o.trunk gövde */
+function tree(ctx, x, y, s, o = {}) {
+  const c = o.col || '#37b24d';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 4.5 * s, y); ctx.lineTo(x - 3 * s, y - 30 * s); ctx.lineTo(x + 3 * s, y - 30 * s); ctx.lineTo(x + 4.5 * s, y); ctx.closePath(); ctx.fillStyle = o.trunk || '#a9825f'; ctx.fill(); ctx.stroke();
+  dot(ctx, x - 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x + 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x, y - 44 * s, 13 * s, c);
+  ctx.beginPath(); ctx.arc(x - 10 * s, y - 33 * s, 12 * s, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10 * s, y - 33 * s, 12 * s, Math.PI * 1.65, Math.PI * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 44 * s, 13 * s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+}
+/* çim tutamı */
+function grass(ctx, x, y, s, col = '#51cf66') {
+  for (let i = -1; i <= 1; i++) line(ctx, x + i * 3 * s, y, x + i * 5 * s, y - (8 - Math.abs(i) * 2) * s, col, 1.8 * s);
+}
+/* çiçek: sap + beş taç yaprağı */
+function flower(ctx, x, y, s, col = '#f783ac') {
+  line(ctx, x, y, x, y - 8 * s, '#51cf66', 1.8 * s);
+  for (let i = 0; i < 5; i++) dot(ctx, x + Math.cos(i * TAU / 5 - 0.3) * 3.6 * s, y - 11 * s + Math.sin(i * TAU / 5 - 0.3) * 3.6 * s, 2.7 * s, col);
+  dot(ctx, x, y - 11 * s, 2.1 * s, '#ffe066');
+}
+/* balık (baş sağda): t ile kuyruk sallanır, o.flip sola bakar, o.col renk */
+function fish(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff922b', w = Math.sin((o.t || 0) * 6 + x) * 0.25;
+  ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-13 * s, 0); ctx.lineTo(-24 * s, -8 * s * (1 + w)); ctx.lineTo(-24 * s, 8 * s * (1 - w)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 15 * s, 9 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  line(ctx, -2 * s, -8 * s, 3 * s, -15 * s, INK, 1.4 * s); line(ctx, 3 * s, -15 * s, 7 * s, -7 * s, INK, 1.4 * s);
+  dot(ctx, 8 * s, -2.5 * s, 1.8 * s, '#fff'); dot(ctx, 8.6 * s, -2.5 * s, 0.9 * s, INK);
+  ctx.restore();
+}
+/* kurbağa */
+function frog(ctx, x, y, s, o = {}) {
+  const c = o.col || '#69db7c';
+  ctx.beginPath(); ctx.ellipse(x, y, 11 * s, 7.5 * s, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+  [-5, 5].forEach(dx => { dot(ctx, x + dx * s, y - 8 * s, 4.2 * s, c); ctx.beginPath(); ctx.arc(x + dx * s, y - 8 * s, 4.2 * s, 0, TAU); ctx.stroke(); dot(ctx, x + dx * s, y - 9 * s, 1.4 * s, INK); });
+  line(ctx, x - 8 * s, y + 6 * s, x - 13 * s, y + 10 * s, INK, 1.8 * s); line(ctx, x + 8 * s, y + 6 * s, x + 13 * s, y + 10 * s, INK, 1.8 * s);
+}
+/* solucan: kıvrılarak ilerleyen kalın çizgi */
+function worm(ctx, x, y, s, t = 0, col = '#e8a79a') {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 12; i++) { const u = i / 12, px = x + (u - 0.5) * 30 * s, py = y + Math.sin(u * 8 + t * 4) * 3.5 * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 6.5 * s; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 4 * s; ctx.stroke();
+}
+/* mantar */
+function mushroom(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff8787';
+  box(ctx, x - 3.5 * s, y - 8 * s, 7 * s, 9 * s, { bg: '#fff4e6', r: 2 * s, lw: 1.3 * s });
+  ctx.beginPath(); ctx.moveTo(x - 11 * s, y - 8 * s); ctx.quadraticCurveTo(x, y - 27 * s, x + 11 * s, y - 8 * s); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.stroke();
+  dot(ctx, x - 4 * s, y - 13 * s, 1.7 * s, '#fff'); dot(ctx, x + 3.5 * s, y - 15 * s, 1.3 * s, '#fff');
+}
+/* taş, bulut */
+function rock(ctx, x, y, s, col = '#adb5bd') {
+  ctx.beginPath(); ctx.moveTo(x - 12 * s, y); ctx.lineTo(x - 9 * s, y - 8 * s); ctx.lineTo(x - 2 * s, y - 11 * s); ctx.lineTo(x + 7 * s, y - 9 * s); ctx.lineTo(x + 12 * s, y); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+}
+function cloud(ctx, x, y, s, col = '#f1f3f5') {
+  const cs = [[-11, 3, 8], [11, 3, 9], [0, -3, 10]];
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, c[2] * s, INK));
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, (c[2] - 1.6) * s, col));
+}
+/* su yosunu: dalgalanan sap */
+function weed(ctx, x, y, h, t = 0, col = '#40c057') {
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 10; i++) { const u = i / 10; i ? ctx.lineTo(x + Math.sin(u * 4 + t * 2 + x) * 4 * u, y - h * u) : ctx.moveTo(x, y); }
+  ctx.stroke();
+}
+/* bakteri: kapsül + kirpikler */
+function germ(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) { line(ctx, i * 4, -6, i * 5 - 3, -11, INK, 1); line(ctx, i * 4, 6, i * 5 + 3, 11, INK, 1); }
+  box(ctx, -12, -6, 24, 12, { bg: o.col || '#b197fc', r: 6, lw: 1.3 });
+  dot(ctx, -4, 0, 2.2, 'rgba(255,255,255,.75)'); dot(ctx, 4, 1, 1.5, 'rgba(255,255,255,.75)');
+  ctx.restore();
+}
+/* güneş */
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+/* kıvılcım: k 0→1'de açılan parıltı */
+function spark(ctx, x, y, r, col, k = 1) {
+  for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.3, q = clamp(k * 1.6 - 0.3, 0, 1); if (q <= 0.01) continue; line(ctx, x + Math.cos(an) * r * 0.4 * q, y + Math.sin(an) * r * 0.4 * q, x + Math.cos(an) * r * q, y + Math.sin(an) * r * q, col, 2); }
+  if (k > 0.2) dot(ctx, x, y, r * 0.22, col);
+}
+
+/* ---- 28 · besin piramidi birimleri ---- */
+/* çekirge (baş sağda): t ile zıplar; x, y ayakların bastığı yer */
+function hopper(ctx, x, y, s, t = 0) {
+  const j = Math.max(0, Math.sin(t * 2.2));
+  ctx.save(); ctx.translate(x, y - j * 9 * s); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = '#69db7c';
+  line(ctx, -5, 3, -13, -3, INK, 2.2); line(ctx, -13, -3, -17, 9, INK, 2.2); line(ctx, 2, 4, 4, 9, INK, 1.6); line(ctx, 7, 3, 10, 9, INK, 1.6);
+  ctx.beginPath(); ctx.ellipse(-1, 0, 8, 4.2, -0.18, 0, TAU); ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke();
+  dot(ctx, 7, -2.6, 3.6, '#69db7c'); ctx.beginPath(); ctx.arc(7, -2.6, 3.6, 0, TAU); ctx.stroke();
+  line(ctx, 9, -5, 12, -11, INK, 1.1); line(ctx, 6.5, -5.6, 7.5, -12, INK, 1.1); dot(ctx, 8.6, -3.4, 1, INK);
+  ctx.restore();
+}
+/* yılan (baş sağda): t ile kıvrılır */
+function snake(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20; i ? ctx.lineTo(-26 + 44 * u, Math.sin(u * 7 + t * 2) * 4) : ctx.moveTo(-26, 0); } };
+  path(); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); path(); ctx.strokeStyle = '#94d82d'; ctx.lineWidth = 4.4; ctx.stroke();
+  dot(ctx, 21, -3, 4.8, '#94d82d'); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(21, -3, 5, 4, 0, 0, TAU); ctx.stroke();
+  dot(ctx, 23, -4.4, 1.1, INK); line(ctx, 26, -3, 30.5, -3.8, '#e8590c', 1.3);
+  ctx.restore();
+}
+/* atmaca: süzülen yırtıcı kuş (üstten), t ile kanat çırpar; x, y gövde merkezi */
+function hawk(ctx, x, y, s, t = 0) {
+  const f = Math.sin(t * 2.4) * 0.16;
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 2.4 + 1) * 1.5); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = '#b08968';
+  const wing = d => { ctx.save(); ctx.rotate(d * f); ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(d * 12, -12, d * 27, -6); ctx.quadraticCurveTo(d * 16, 1, d * 8, 4); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore(); };
+  wing(-1); wing(1);
+  ctx.beginPath(); ctx.moveTo(-4, -9); ctx.quadraticCurveTo(-6, 4, 0, 16); ctx.quadraticCurveTo(6, 4, 4, -9); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke();
+  dot(ctx, 0, -9, 4.4, '#fab005'); ctx.beginPath(); ctx.arc(0, -9, 4.4, 0, TAU); ctx.stroke(); dot(ctx, -2, -10.4, 1, INK); dot(ctx, 2, -10.4, 1, INK);
+  line(ctx, 0, -5, 0, -1.5, '#e8590c', 2.2);
+  ctx.restore();
+}
+/* elma; o.core: yalnız çekirdek yuvası (çöp) */
+function apple(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  if (o.core) {
+    ctx.beginPath(); ctx.moveTo(-5, -9); ctx.quadraticCurveTo(-2, -3, -4, 0); ctx.quadraticCurveTo(-2, 3, -5, 9); ctx.lineTo(5, 9); ctx.quadraticCurveTo(2, 3, 4, 0); ctx.quadraticCurveTo(2, -3, 5, -9); ctx.closePath(); ctx.fillStyle = '#fff4e6'; ctx.fill(); ctx.stroke();
+    dot(ctx, 0, -1, 1.1, '#5c4a3d'); dot(ctx, 2, 3, 1.1, '#5c4a3d'); dot(ctx, -2, 4, 1.1, '#5c4a3d');
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.bezierCurveTo(-4, -13, -12, -10, -11, -1); ctx.bezierCurveTo(-10, 8, -4, 11, 0, 9); ctx.bezierCurveTo(4, 11, 10, 8, 11, -1); ctx.bezierCurveTo(12, -10, 4, -13, 0, -9); ctx.closePath(); ctx.fillStyle = o.col || '#fa5252'; ctx.fill(); ctx.stroke();
+    line(ctx, 0, -9, 1, -15, INK, 1.6);
+    ctx.beginPath(); ctx.ellipse(5.5, -13, 4.6, 2.3, -0.5, 0, TAU); ctx.fillStyle = '#69db7c'; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.quadraticCurveTo(-7, 0, -5, 3); ctx.stroke();
+  }
+  ctx.restore();
+}
+/* dışkı: üç katlı tümsek */
+function poo(ctx, x, y, s) {
+  const L = [[-7, 0, 6], [7, 0, 6], [0, 0, 7.5], [-4, -8, 5.2], [4.5, -8, 5], [0, -15, 4.4]];
+  L.forEach(p => dot(ctx, x + p[0] * s, y + p[1] * s, p[2] * s, INK));
+  L.forEach(p => dot(ctx, x + p[0] * s, y + p[1] * s, (p[2] - 1.5) * s, '#a9825f'));
+}
+/* ısı: yükselen üç dalgalı çizgi; x, y alt uç */
+function heat(ctx, x, y, s, t = 0) {
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#ff922b'; ctx.lineWidth = 2.2 * s;
+  for (let j = -1; j <= 1; j++) { ctx.beginPath(); for (let i = 0; i <= 10; i++) { const u = i / 10, px = x + j * 8 * s + Math.sin(u * 7 + t * 3 + j) * 3 * s, py = y - u * 26 * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+}
+/* fitoplankton: yedi hücreli yeşil küme */
+function phyto(ctx, x, y, s, t = 0) {
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, r = i ? 7 : 0, px = x + Math.cos(a) * r * s + Math.sin(t * 1.3 + i) * 1.2 * s, py = y + Math.sin(a) * r * s * 0.7 + Math.cos(t * 1.1 + i) * s;
+    dot(ctx, px, py, 3.2 * s, '#69db7c'); dot(ctx, px - 0.8 * s, py - 0.8 * s, 1 * s, '#b2f2bb');
+  }
+}
+/* zooplankton: antenli, bacaklı ufak hayvan */
+function zoo(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 2.4) * 2 * s); ctx.rotate(Math.sin(t * 1.3) * 0.2); ctx.scale(s, s); ctx.lineCap = 'round';
+  line(ctx, 3, -3, 10, -9, INK, 1.1); line(ctx, 3, -3, 12, -4, INK, 1.1);
+  for (let i = 0; i < 3; i++) line(ctx, -2 - i * 3, 3, -5 - i * 3, 8 + Math.sin(t * 6 + i) * 1.5, INK, 1);
+  ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, 0, 0, TAU); ctx.fillStyle = '#ffa94d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  dot(ctx, 4, -1, 1, INK);
+  ctx.restore();
+}
+/* deniz tabanı bacası (kemosentez): koyu duman tüten baca; x, y taban */
+function vent(ctx, x, y, s, t = 0) {
+  for (let i = 0; i < 4; i++) { const u = (t * 0.22 + i * 0.25) % 1; dot(ctx, x + Math.sin(u * 6 + i) * 4 * s, y - (40 + u * 40) * s, (3 + u * 5) * s, 'rgba(173,181,189,' + (0.5 - u * 0.42).toFixed(2) + ')'); }
+  ctx.beginPath(); ctx.moveTo(x - 15 * s, y); ctx.lineTo(x - 6 * s, y - 36 * s); ctx.lineTo(x + 6 * s, y - 36 * s); ctx.lineTo(x + 15 * s, y); ctx.closePath(); ctx.fillStyle = '#846358'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  dot(ctx, x, y - 36 * s, 5 * s, '#343a40');
+}
+/* arke: yuvarlak hücre (kemosentez yapan prokaryot) */
+function arkea(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2) * 0.25); ctx.scale(s, s);
+  dot(ctx, 0, 0, 11, INK); dot(ctx, 0, 0, 9.5, '#63e6be'); dot(ctx, -3, -3, 2.4, 'rgba(255,255,255,.75)'); dot(ctx, 3.5, 2, 1.6, 'rgba(255,255,255,.75)');
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.3; line(ctx, Math.cos(a) * 11, Math.sin(a) * 11, Math.cos(a) * 15, Math.sin(a) * 15, INK, 1.1); }
+  ctx.restore();
+}
+/* cıvık mantar (protist): sarımsı kabarcıklı kütle */
+function slime(ctx, x, y, s, t = 0) {
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, r = (13 + Math.sin(a * 3 + t * 1.4) * 2.5) * s; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8); }
+  ctx.closePath(); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  dot(ctx, x - 3 * s, y - 2 * s, 2.6 * s, '#f08c00'); dot(ctx, x + 4 * s, y + 3 * s, 1.8 * s, '#f08c00'); dot(ctx, x + 2 * s, y - 5 * s, 1.3 * s, '#f08c00');
+}
+/* ayı (yandan; baş sağda): x, y gövde merkezi */
+function bear(ctx, x, y, s, o = {}) {
+  const c = o.col || '#a9825f';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = c; ctx.lineWidth = 1.5;
+  [[-20, 14], [-10, 14], [8, 14], [18, 14]].forEach(p => { ctx.beginPath(); ctx.ellipse(p[0], p[1], 5, 8, 0, 0, TAU); ctx.fill(); ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  dot(ctx, -27, -6, 4, c); ctx.beginPath(); ctx.arc(-27, -6, 4, 0, TAU); ctx.stroke();
+  dot(ctx, 24, -8, 11, c); ctx.beginPath(); ctx.arc(24, -8, 11, 0, TAU); ctx.stroke();
+  [[17, -18], [30, -18]].forEach(p => { dot(ctx, p[0], p[1], 4.4, c); ctx.beginPath(); ctx.arc(p[0], p[1], 4.4, 0, TAU); ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(32, -4.5, 6, 4.4, 0, 0, TAU); ctx.fillStyle = '#d9bfa6'; ctx.fill(); ctx.stroke(); dot(ctx, 35.5, -6, 1.8, INK); dot(ctx, 27, -11, 1.5, INK);
+  ctx.restore();
+}
+/* insan (önden): x, y gövde üstü (omuz); o.col gövde, o.skin ten, o.hair saç */
+function person(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-20, 10); ctx.lineTo(-30, 44); ctx.moveTo(20, 10); ctx.lineTo(30, 44); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-22, 46); ctx.quadraticCurveTo(-25, 4, 0, 0); ctx.quadraticCurveTo(25, 3, 22, 46); ctx.closePath();
+  ctx.fillStyle = o.col || '#ffd8a8'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  dot(ctx, 0, -16, 15, o.skin || '#ffe8cc'); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, -16, 15, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -18, 15, Math.PI * 1.08, Math.PI * 1.92); ctx.fillStyle = o.hair || '#5f3b1e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  dot(ctx, -5.5, -12, 1.9, o.eyes || INK); dot(ctx, 5.5, -12, 1.9, o.eyes || INK);
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+
+/* ---- ders yerleşim yardımcıları ----
+   çizim alanı (stage): masaüstünde sol kutunun üstü 376x332 birim, mobilde üst kutu 310x250. Aynı resim ölçeklenir;
+   d(ctx) şekilleri 0..376 x 0..332 koordinatında çizer, yazılar dönüşümün dışına M(x, y) ile konur.
+   o.h: sol kutunun yüksekliği (varsayılan 392; altta kalan yer masaüstünde örnek ve istatistik için) */
+const SK = sm => (sm ? Math.min(310 / 376, 250 / 332) : 1), SOX = sm => (sm ? 6 + (310 - 376 * SK(sm)) / 2 : 8);
+function stage(st, g, d, o = {}) {
+  const B = start(st, g), { ctx } = B, sm = B.small, k = SK(sm), ox = SOX(sm);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : (o.h || 392), { bg: '#fff', r: 16 });
+  ctx.save(); ctx.translate(ox, 8); ctx.scale(k, k); d(ctx, k); ctx.restore();
+  return { ctx, sm, k, M: (x, y) => [ox + x * k, 8 + y * k] };
+}
+/* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
+const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* wrapText gibi satırlara böler ama çizmez; satır sayısını döndürür (kutu yüksekliği için) */
+function wrapLines(ctx, text, maxW, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = String(text).split(' '); let ln = '', n = 0;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t).width > maxW) { n++; ln = wd; } else ln = t; }
+  return n + (ln ? 1 : 0);
+}
+/* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı
+   masaüstünde kutu metne göre boyutlanır (o.boxH: en küçük yükseklik), hap ve not kutunun altına gelir;
+   kutu yalnız masaüstünde, msub / mnote yalnız mobilde çizilir */
+const BOXT = { size: 11, w: 700, color: INK, align: 'center' };
+function side(B, o) {
+  const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
+  if (!sm) {
+    box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
+    btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
+    let y = o.y0;
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 4;
+    if (o.box) { const h = Math.max(o.boxH || 0, 14 + wrapLines(ctx, o.box, 181, BOXT) * 15.5 + 6); box(ctx, 404, y, 197, h, { bg: TINTC, r: 12 }); wrapText(ctx, o.box, 502, y + 17, 181, 15.5, BOXT); y += h + 7; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 32; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y + 3, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' }) + 2;
+    if (o.lines) bullets(ctx, o.lines, 404, y + 6, 197, { size: 10.5, lh: 13.5 });
+    return;
+  }
+  box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+  btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
+  let y = o.my0;
+  /* my0: hapın merkezi (alt başlık varsa ilk satır); o.mpill === false ise mobilde hap çizilmez */
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 21; }
+  if (o.pill && o.mpill !== false) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 27; }
+  const note = o.mnote || o.note;
+  if (note) y = wrapText(ctx, note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
+}
+/* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2;
+   qbtns dört düğme: masaüstünde dikey sıra, mobilde 2x2 (tek sıraya dört düğme sığmaz) */
+const vbtns = (n, sm) => Array.from({ length: n }, (_, i) => sm ? [12 + i * (294 / n), 274, 294 / n - 5, 32] : [404, 54 + i * 46, 197, 38]);
+const hbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]];
+const gbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32], [12, 312, 144, 32], [166, 312, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]];
+const qbtns = sm => (sm ? gbtns(sm) : vbtns(4, false));
+
+/* ---- 28 · ortak sahne parçaları ---- */
+/* piramit basamakları (resim koordinatı 376x332): i = 0 en alt. Dönüş: [{x, y, w, h, i}] (y üst kenar) */
+const PCOL = ['#b2f2bb', '#d8f5a2', '#ffe066', '#ffc078', '#ffa94d', '#ffb9b9'];
+function pyramid(ctx, n, o = {}) {
+  const h = o.h || Math.min(50, 250 / n), R = [];
+  for (let i = 0; i < n; i++) { const w = 320 - i * 50, x = 188 - w / 2, y = 322 - (i + 1) * h; R.push({ x, y, w, h, i }); }
+  R.forEach(r => { const on = o.sel === r.i; box(ctx, r.x, r.y, r.w, r.h, { bg: (o.cols || PCOL)[r.i], lw: on ? 3 : 2, col: on ? ACC : INK, r: 8 }); if (on) { ctx.fillStyle = 'rgba(255,255,255,.38)'; rr(ctx, r.x + 2, r.y + 2, r.w - 4, r.h - 4, 6); ctx.fill(); } });
+  return R;
+}
+/* düğme dizileri: pbtns beş düğme (masaüstünde dikey, mobilde 3+2), kbtns altı düğme (2x3, mobil 3x2) */
+const pbtns = sm => Array.from({ length: 5 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : vbtns(5, false)[i]);
+const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
+/* besin zinciri sırası: ot → çekirge → kurbağa → yılan → atmaca (resim koordinatı). o.sel seçili, o.y taban, o.u ölçek */
+const CX = [50, 124, 198, 272, 340];
+function chain(ctx, t, o = {}) {
+  const y = o.y == null ? 178 : o.y, u = o.u || 1, sel = o.sel;
+  line(ctx, 18, y + 3, 358, y + 3, '#b2f2bb', 6);
+  if (sel != null) { ctx.fillStyle = 'rgba(255,243,191,.95)'; ctx.beginPath(); ctx.ellipse(CX[sel], sel === 4 ? y - 50 * u : y - 14 * u, (sel === 4 ? 28 : 30) * u, (sel === 4 ? 20 : 22) * u, 0, 0, TAU); ctx.fill(); }
+  tree(ctx, CX[0], y, 0.9 * u); grass(ctx, CX[0] - 22 * u, y + 1, u); grass(ctx, CX[0] + 20 * u, y + 1, 0.9 * u);
+  hopper(ctx, CX[1], y - 2 * u, 1.6 * u, t); frog(ctx, CX[2], y - 6 * u, 1.9 * u); snake(ctx, CX[3], y - 9 * u, 1.35 * u, t); hawk(ctx, CX[4], y - 50 * u, u, t);
+}
+
+/* ---- açılış: besin piramidi kurulur ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 üreticiler · 1 otçul eklenir · 2 etçiller eklenir · 3 en uç yırtıcı; her tıklamada bir basamak, sonunda başa döner */
+  const ROWS = ['üreticiler: ot, ağaç', 'otçul: çekirge', 'etçiller: kurbağa, yılan', 'etçil: atmaca'];
+  const NOTE = ['1. trofik düzey', '2. trofik düzey', '3. ve 4. trofik düzey', '5. trofik düzey'];
+  const CAP = ['üreticiler', 'otçul da geldi', 'üç basamak', 'dört basamak'], SMP = ['üreticiler', 'otçul', 'etçiller', 'piramit'];
+  const LW = [440, 330, 220, 120], LC = ['#b2f2bb', '#d8f5a2', '#ffe066', '#ffc078'];
+  let tg = 0, t0 = -9;
+  onClick(st, () => { tg = (tg + 1) % 4; t0 = st.t; });
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = anim(t - t0, 0.5), X = sm ? 8 : 56, Y = sm ? 44 : 76, W = sm ? 254 : 488, H = sm ? 148 : 208, cx = X + W / 2, cy = Y + H / 2, u = sm ? 0.72 : 1, LH = sm ? 32 : 44, wf = sm ? 0.56 : 1;
+    box(ctx, X, Y, W, H, { bg: '#fff9db', r: 12 });
+    ctx.save(); ctx.beginPath(); rr(ctx, X, Y, W, H, 12); ctx.clip(); ctx.translate(cx, cy); ctx.scale(u, u);
+    const base = H / (2 * u) - (sm ? 10 : 14);
+    for (let i = 0; i <= tg; i++) { const q = back(clamp(e * 1.5 - i * 0.1, 0, 1)), w = LW[i] * wf * q, y = base - (i + 1) * LH; rr(ctx, -w / 2, y, w, LH, 10); ctx.fillStyle = LC[i]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); }
+    const at2 = (i, fn) => { if (i > tg) return; const q = back(clamp(e * 1.5 - i * 0.1 - 0.15, 0, 1)); if (q > 0.01) { ctx.save(); ctx.translate(0, base - i * LH); ctx.scale(q, q); fn(); ctx.restore(); } };
+    at2(0, () => { [-150, -110, 110, 150].forEach(x => grass(ctx, x * wf, -6, 1.2)); tree(ctx, 0, -6, 0.7); flower(ctx, -80 * wf, -5, 1.3); flower(ctx, 82 * wf, -5, 1.2, '#845ef7'); });
+    at2(1, () => { hopper(ctx, -70 * wf, -8, 1.7, t); hopper(ctx, 70 * wf, -8, 1.7, t + 1.3); });
+    at2(2, () => { frog(ctx, -72 * wf, -18, 1.8); snake(ctx, 76 * wf, -14, 1.25, t); });
+    at2(3, () => hawk(ctx, 0, -24, 0.95, t));
+    ctx.restore();
+    label(ctx, CAP[tg], cx, sm ? Y + 12 : Y + H - 13, { size: sm ? 10 : 12, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+    if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', cx + (sm ? 50 : 74), cy - (sm ? 30 : 40), t);
+    if (!sm) {
+      label(ctx, 'besin piramidi', 560, 24, { size: 11, w: 800, color: COL.muted });
+      pillFit(ctx, tg ? `adım ${tg} / 3` : 'hazır', 761, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 728, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 742, y, { size: 14, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 742, y + 20, { size: 12.5, w: 700, color: COL.muted }); }
+      pillFit(ctx, 'her tıklamada bir basamak: besin piramidi', 761, 294, 392, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
+      if (tg === 3) pillFit(ctx, 'en üstte yalnız atmaca', 161, 218, 280, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir basamak', 138, 218, 190, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', 292, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · trofik düzeyler ve üreticiler ---- */
+scene('sc-duzey', st => {
+  /* basamak: piramidin her basamağı bir trofik düzey · uretici: kara bitkisi ve su yosunu (fotosentez), kemosentez */
+  let mod = 'basamak', k = 0, sT = -9;
+  const MODS = ['basamak', 'uretici'];
+  const N5 = ['Üretici', '1. tüketici', '2. tüketici', '3. tüketici', '4. tüketici'], N3 = ['Kara bitkisi', 'Su yosunu', 'Kemosentez'];
+  const FB = ['Birinci trofik düzey: üreticiler. Besinini fotosentez ya da kemosentezle kendi üretir.',
+              'İkinci trofik düzey: birinci tüketiciler (otçullar). "Birinci tüketici" birinci trofik düzeyde değildir; kelime oyununa düşme!',
+              'Üçüncü trofik düzey: ikinci tüketiciler (etçiller).',
+              'Dördüncü trofik düzey: üçüncü tüketiciler (etçiller).',
+              'Beşinci trofik düzey: dördüncü tüketiciler. Piramit yukarı doğru 4, 5 diye gider.'];
+  const FB2 = ['Kara bitkileri (çim, ağaç) fotosentez yapar: birinci trofik düzeyde üreticidir.',
+               'Suda fotosentez yapan canlılar da üreticidir: su yosunları, fitoplankton. Kemosentez yapanları da üretici olarak unutma!',
+               'Kemosentezde ışık ve klorofil yoktur; inorganik bileşikler oksitlenerek, karbondioksit kullanılarak besin üretilir. Bazı bakteri ve arkeler (prokaryotlar) yapar.'];
+  const TXT = ['Üreticiler: fotosentez ya da kemosentezle besin üretir.', 'Üreticiyi yer. Otçuldur ve ikinci trofik düzeydedir.', 'Birinci tüketicileri yer. Etçildir.', 'İkinci tüketicileri yer. Etçildir.', 'Üçüncü tüketicileri yer: en uç yırtıcı.'];
+  const TXT2 = ['Çimen, ağaç: ışık enerjisiyle fotosentez yapar.', 'Su yosunları ve fitoplankton: suda fotosentez yapar, üreticidir.', 'Okyanus tabanında, ışık olmadan inorganik bileşikleri oksitleyip besin üretir.'];
+  const WHO = ['üretici', 'otçul', 'etçil', 'etçil', 'etçil'];
+  const say = () => setFb(st, (mod === 'basamak' ? FB : FB2)[k], '');
+  const btns = sm => (mod === 'basamak' ? pbtns(sm) : vbtns(3, sm)), names = () => (mod === 'basamak' ? N5 : N3);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % btns(p.small).length; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t;
+    const S = stage(st, g, ctx => {
+      if (mod === 'basamak') {
+        pyramid(ctx, 5, { sel: k });
+        const a = i => (k === i ? 1 : 0.55);   /* seçili olmayan basamağın canlıları hafif soluk */
+        ctx.globalAlpha = a(0); [52, 106, 160, 214].forEach(x => grass(ctx, x, 318, 1.25)); tree(ctx, 316, 319, 0.68); flower(ctx, 268, 318, 1.25);
+        ctx.globalAlpha = a(1); hopper(ctx, 128, 267, 1.35, t); hopper(ctx, 250, 267, 1.35, t + 1.1);
+        ctx.globalAlpha = a(2); frog(ctx, 140, 205, 1.5); frog(ctx, 236, 207, 1.5);
+        ctx.globalAlpha = a(3); snake(ctx, 188, 151, 1.25, t);
+        ctx.globalAlpha = a(4); hawk(ctx, 188, 99, 0.95, t);
+        ctx.globalAlpha = 1;
+      } else if (k === 0) {
+        sun(ctx, 322, 74, 22); cloud(ctx, 90, 70, 1.5); arrow(ctx, 300, 100, 232, 176, '#fab005', 3);
+        box(ctx, 14, 262, 348, 60, { bg: '#b2f2bb', r: 16 }); tree(ctx, 188, 290, 2.2); [58, 108, 268, 318].forEach(x => grass(ctx, x, 286, 1.6)); flower(ctx, 248, 286, 1.9); flower(ctx, 128, 286, 1.6, '#845ef7');
+      } else if (k === 1) {
+        sun(ctx, 44, 38, 15); for (let i = 0; i < 3; i++) line(ctx, 92 + i * 40, 50, 150 + i * 60, 190, 'rgba(250,176,5,.45)', 4);
+        box(ctx, 14, 60, 348, 262, { bg: '#a5d8ff', r: 16 });
+        weed(ctx, 70, 314, 86, t); weed(ctx, 118, 316, 64, t + 1); weed(ctx, 238, 316, 96, t + 0.5); weed(ctx, 306, 314, 74, t + 2);
+        phyto(ctx, 180, 132, 1.3, t); phyto(ctx, 268, 112, 1.1, t + 1); phyto(ctx, 118, 184, 1.0, t + 2); phyto(ctx, 300, 212, 1.2, t + 3);
+      } else {
+        box(ctx, 14, 20, 348, 302, { bg: '#343a40', r: 16 });
+        sun(ctx, 326, 58, 15, '#868e96'); mark(ctx, 326, 58, 'bad', COL.bad, 9);
+        box(ctx, 14, 300, 348, 22, { bg: '#495057', r: 10 }); rock(ctx, 60, 316, 1.4, '#868e96'); rock(ctx, 302, 318, 1.6, '#868e96');
+        vent(ctx, 150, 316, 1.5, t); germ(ctx, 205, 212, 1.5, { rot: 0.4, col: '#63e6be' }); arkea(ctx, 245, 252, 1.3, t); arkea(ctx, 278, 284, 1.0, t + 1); arkea(ctx, 104, 268, 1.15, t + 2);
+      }
+    });
+    const { ctx, M } = S, p = M(188, 38);
+    if (mod === 'uretici') {
+      const q1 = M(188, k === 2 ? 150 : 244), q2 = M(326, 88);
+      if (k === 1) label(ctx, 'su yosunları ve fitoplankton', q1[0], q1[1], { size: 11, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+      if (k === 2) ['inorganik bileşikleri oksitleyen', 'bakteri ve arkeler'].forEach((s, i) => { const q = M(188, 142 + i * 17); label(ctx, s, q[0], q[1], { size: 11, w: 900, color: '#fff', align: 'center' }); });
+      if (k === 2) label(ctx, 'ışık yok', q2[0], q2[1], { size: 10.5, w: 800, color: '#dee2e6', align: 'center' });
+    }
+    tag(ctx, mod === 'basamak' ? `${k + 1}. TROFİK DÜZEY · ${WHO[k]}` : ['FOTOSENTEZ', 'FOTOSENTEZ', 'KEMOSENTEZ'][k], p[0], p[1], 300, { bg: ACC, color: '#fff', size: 12 });
+    if (mod === 'basamak') side(S, { title: 'TROFİK DÜZEYLER', btns: pbtns, names: N5, on: k, y0: 294, my0: 362, box: TXT[k], pill: `${k + 1}. TROFİK DÜZEY`,
+      mnote: 'Her basamak bir trofik düzeydir. "Birinci tüketici" ikinci trofik düzeydedir.' });
+    else side(S, { title: 'ÜRETİCİLER: OTOTROFLAR', btns, names, on: k, y0: 208, my0: 322, sub: 'kendi besinini kendi üretir', box: TXT2[k], pill: ['FOTOSENTEZ', 'FOTOSENTEZ', 'KEMOSENTEZ'][k],
+      note: k === 2 ? 'Işık ve klorofil yok; karbondioksitle besin üretir.' : 'Işık, klorofil ve karbondioksitle besin üretir.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · otçul, etçil, hepçil ---- */
+scene('sc-tuketici', st => {
+  /* zincir: besin zincirindeki her canlının rolü ve trofik düzeyi · hepçil: ayı hangi basamağa yazılır? */
+  let mod = 'zincir', k = 0, sT = -9;
+  const MODS = ['zincir', 'hepcil'];
+  const ORG = ['Ot', 'Çekirge', 'Kurbağa', 'Yılan', 'Atmaca'], ROLE = ['üretici', 'otçul', 'etçil', 'etçil', 'etçil'];
+  const FB = ['Ot: üreticidir (ototrof). Birinci trofik düzeydedir.', 'Çekirge otu yer: birinci tüketicidir ve otçuldur. İkinci trofik düzeydedir.', 'Kurbağa çekirgeyi yer: ikinci tüketicidir ve etçildir.', 'Yılan kurbağayı yer: üçüncü tüketicidir ve etçildir.', 'Atmaca yılanı yer: dördüncü tüketicidir ve etçildir.'];
+  const FB2 = ['Ayı ot yerken otçuldur: ikinci trofik düzeye yazılır.', 'Ayı et (balık) yerken etçildir: onu yediği canlının bir üst basamağına yazılır.', 'Yazılmaz! Birinci trofik düzey yalnız üreticilerindir; ayı üretici değildir.'];
+  const TXT = ['Kendi besinini kendisi üretir. Zincirin başı.', 'Otu yer. Otçul: otla beslenen. Ototrof değildir!', 'Birinci tüketiciyi yer.', 'İkinci tüketiciyi yer.', 'Üçüncü tüketiciyi yer.'];
+  const TXT2 = ['Otçul: otla beslenen. Ayı, ot yediği basamağa yazılır.', 'Etçil: etle beslenen. Ayı, balık yediği basamağa yazılır.', 'Birinci trofik düzey yalnız üreticilerindir. Hepçil bile olsa ayı oraya yazılmaz.'];
+  const say = () => setFb(st, (mod === 'zincir' ? FB : FB2)[k], mod === 'hepcil' ? (k === 2 ? 'bad' : 'good') : '');
+  const btns = sm => (mod === 'zincir' ? pbtns(sm) : vbtns(3, sm)), names = () => (mod === 'zincir' ? ORG : ['Ot yiyor', 'Balık yiyor', '1. düzey?']);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % btns(p.small).length; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, z = mod === 'zincir';
+    const S = stage(st, g, ctx => {
+      if (z) chain(ctx, t, { sel: k });
+      else {
+        box(ctx, 24, 250, 152, 66, { bg: '#b2f2bb', r: 10 }); box(ctx, 176, 186, 106, 64, { bg: '#ffe066', r: 10 }); if (k === 1) box(ctx, 282, 122, 70, 64, { bg: '#ffa94d', r: 10 });
+        [44, 74, 104, 134, 158].forEach(x => grass(ctx, x, 310, 1.2)); tree(ctx, 100, 312, 0.72); flower(ctx, 60, 311, 1.3); flower(ctx, 140, 311, 1.1, '#845ef7');
+        const num = (s, x, y) => label(ctx, s, x, y, { size: 13, w: 900, color: INK, align: 'center' });
+        num('1.', 14, 289); num('2.', 166, 224); if (k === 1) num('3.', 272, 160);
+        if (k === 0) { bear(ctx, 228, 165, 0.95); arrow(ctx, 128, 242, 194, 186, '#868e96', 2.4); }
+        else if (k === 1) { fish(ctx, 229, 230, 1.3); bear(ctx, 318, 101, 0.8); arrow(ctx, 254, 214, 294, 152, '#868e96', 2.4); }
+        else { bear(ctx, 100, 231, 0.95); ctx.strokeStyle = COL.bad; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(62, 276); ctx.lineTo(138, 212); ctx.moveTo(138, 276); ctx.lineTo(62, 212); ctx.stroke(); }
+      }
+    });
+    const { ctx, M } = S, p = M(188, 38);
+    tag(ctx, z ? `${ROLE[k]} · ${k + 1}. trofik düzey` : ['OT YİYOR → OTÇUL', 'ET YİYOR → ETÇİL', '1. DÜZEY? YAZILMAZ'][k], p[0], p[1], 300, z ? { bg: ACC, color: '#fff', size: 12 } : { bg: k === 2 ? COL.bad : ACC, color: '#fff', size: 12 });
+    if (!z) [[229, 236, 'otçul · 2. düzey'], [214, 204, '1. tüketici'], [317, 176, 'etçil']].filter((s, i) => k === 0 ? i === 0 : k === 1 && i > 0).forEach(s => { const q = M(s[0], s[1]); label(ctx, s[2], q[0], q[1], { size: 10.5, w: 800, color: INK, align: 'center' }); });
+    if (z) {
+      for (let i = 0; i < 4; i++) { const a = M(CX[i] + 14, 84), b = M(CX[i + 1] - 14, 84); arrow(ctx, a[0], a[1], b[0], b[1], '#adb5bd', 2.2); }
+      ROLE.forEach((s, i) => { const q = M(CX[i], 226); tag(ctx, s, q[0], q[1], 66, i === k ? { bg: ACC, color: '#fff' } : { color: COL.muted }); });
+      ['1. düzey', '2. düzey', '3. düzey', '4. düzey', '5. düzey'].forEach((s, i) => { const q = M(CX[i], 256); label(ctx, s, q[0], q[1], { size: 11, w: i === k ? 900 : 800, color: i === k ? ACC_DK : COL.muted, align: 'center' }); });
+      label(ctx, 'yenen → yiyen', p[0], p[1] + 22, { size: 11, w: 800, color: COL.muted, align: 'center' });
+    }
+    if (z) side(S, { title: 'BESİN ZİNCİRİ', btns: pbtns, names: ORG, on: k, y0: 294, my0: 362, box: TXT[k], pill: `${k + 1}. TROFİK DÜZEY`, pillCol: k ? '#1971c2' : ACC,
+      mnote: 'Ototrof: kendi besinini üreten · Otçul: otla beslenen.' });
+    else side(S, { title: 'HEPÇİL: AYI', btns, names, on: k, y0: 208, my0: 322, sub: 'hem ot hem et yer', box: TXT2[k], pill: ['YAZILIR: OTÇUL', 'YAZILIR: ETÇİL', 'YAZILMAZ'][k], pillCol: k === 2 ? COL.bad : ACC,
+      note: 'Hepçilleri farklı basamaklara yazabilirsin; birinci trofik düzeye ve ayrıştırıcıların yerine yazma.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · ayrıştırıcılar ---- */
+scene('sc-ayristirici', st => {
+  /* her: her basamaktan ayrıştırıcılara · kimler: bazı bakteri, arke, mantar ve cıvık mantar (hepsi değil) */
+  let mod = 'her', k = 0, sT = -9;
+  const MODS = ['her', 'kimler'];
+  const ORG = ['Bitki', 'Çekirge', 'Kurbağa', 'Yılan', 'Atmaca'], KIM = ['Bakteri', 'Arke', 'Mantar', 'Cıvık mantar'];
+  const FB = ORG.map(s => `${s} de ölür: ayrıştırıcılar onu parçalar. Ayrıştırıcılar (saprotroflar) her basamakta bulunur; artıklar madde döngüsüne girer.`);
+  const FB2 = ['Bazı bakteriler ayrıştırıcıdır: ölü organizmaları parçalar. Bütün bakteriler değil, bazıları.', 'Bazı arkeler ayrıştırıcıdır (prokaryot).', 'Bazı mantarlar (fungiler) ayrıştırıcıdır: hepsi değil, bazıları.', 'Cıvık mantar gibi bazı protistler de ayrıştırıcıdır.'];
+  const TXT = 'Her basamakta bulunurlar: her canlı ölür, artıkları saprotroflarla madde döngüsüne girer.';
+  const TXT2 = ['Bazı bakteriler ayrıştırıcıdır.', 'Bazı arkeler ayrıştırıcıdır (prokaryot).', 'Bazı mantarlar (fungiler) ayrıştırıcıdır.', 'Cıvık mantar gibi bazı protistler de ayrıştırıcıdır.'];
+  const say = () => setFb(st, (mod === 'her' ? FB : FB2)[k], '');
+  const btns = sm => (mod === 'her' ? pbtns(sm) : qbtns(sm)), names = () => (mod === 'her' ? ORG : KIM);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % btns(p.small).length; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, her = mod === 'her';
+    const S = stage(st, g, ctx => {
+      if (her) {
+        chain(ctx, t, { y: 118, u: 0.8 });
+        const hx = k === 4, x = CX[k], yc = hx ? 78 : 96;
+        ctx.fillStyle = 'rgba(248,249,250,.62)'; ctx.beginPath(); ctx.ellipse(x, yc, 25, hx ? 17 : 24, 0, 0, TAU); ctx.fill(); mark(ctx, x, yc - 30, 'bad', COL.bad, 7);
+        ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 24; arrow(ctx, x, hx ? 98 : 122, x, 192, COL.bad, 2.4); ctx.setLineDash([]);
+        line(ctx, 24, 250, 12, 250, ACC_DK, 2.4); line(ctx, 12, 250, 12, 118, ACC_DK, 2.4); arrow(ctx, 12, 118, 30, 118, ACC_DK, 2.4);
+        box(ctx, 24, 196, 328, 104, { bg: '#fff4e6', r: 14 });
+        label(ctx, 'ayrıştırıcılar (saprotroflar)', 188, 214, { size: 11.5, w: 900, color: INK, align: 'center' });
+        mushroom(ctx, 80, 286, 1.5); mushroom(ctx, 112, 290, 1.1, { col: '#ffa94d' }); slime(ctx, 160, 280, 1.25, t); germ(ctx, 214, 284, 1.7, { rot: 0.4 }); arkea(ctx, 262, 282, 1.1, t); worm(ctx, 318, 288, 1.2, t);
+      } else {
+        const CR = [[24, 30, 160, 128], [192, 30, 160, 128], [24, 174, 160, 128], [192, 174, 160, 128]];
+        CR.forEach((r, i) => { const on = k === i; box(ctx, r[0], r[1], r[2], r[3], { bg: on ? TINTC : '#f8f9fa', lw: on ? 3 : 2, col: on ? ACC : INK, r: 14 }); label(ctx, KIM[i], r[0] + 80, r[1] + 24, { size: 13, w: 900, color: INK, align: 'center' }); if (on) mark(ctx, r[0] + r[2] - 18, r[1] + 18, 'ok', COL.ok, 6); });
+        germ(ctx, 104, 108, 2.2); arkea(ctx, 272, 108, 2.0, t); mushroom(ctx, 100, 290, 2.3); mushroom(ctx, 128, 292, 1.5, { col: '#ffa94d' }); slime(ctx, 272, 266, 2.4, t);
+      }
+    });
+    const { ctx, M } = S;
+    if (her) {
+      const p = M(188, 40), q = M(188, 320);
+      tag(ctx, `${ORG[k]} öldü → ayrıştırıcı`, p[0], p[1], 260, { bg: ACC, color: '#fff', size: 12 });
+      if (!S.sm) label(ctx, 'madde döngüsü: artıklar ayrıştırıcılarla üreticilere döner', q[0], q[1], { size: 10.5, w: 800, color: INK, align: 'center' });
+      side(S, { title: 'AYRIŞTIRICILAR: SAPROTROFLAR', btns: pbtns, names: ORG, on: k, y0: 294, my0: 362, box: TXT, pill: 'HER BASAMAKTA', mnote: 'Saprotroflar her basamakta bulunur: herkes ölür, madde döngüsüne katılır.' });
+    } else {
+      const q = M(188, 322); label(ctx, 'hepsi değil: bazı bakteri, arke, mantar ve protistler', q[0], q[1], { size: 10.5, w: 800, color: INK, align: 'center' });
+      side(S, { title: 'KİM AYRIŞTIRICI?', btns, names, on: k, y0: 254, my0: 362, sub: 'hepsi değil, bazıları', box: TXT2[k], pill: 'AYRIŞTIRICI', mnote: 'Hepsi değil: bazı bakteri, bazı arke, bazı mantarlar.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · biyokütle ---- */
+scene('sc-biyokutle', st => {
+  /* karasal: üreticiden son tüketiciye biyokütle azalır · sucul: fitoplankton → zooplankton → balık; zooplankton aşırı beslenir,
+     fitoplankton hızla ürer (act: 0 boşta · 1 zooplankton besleniyor · 2 fitoplankton ürüyor; f: fitoplanktonun var olan oranı) */
+  let mod = 'karasal', k = 0, act = 0, f = 1, sT = -9;
+  const MODS = ['karasal', 'sucul'];
+  const N4 = ['Üreticiler', '1. tüketici', '2. tüketici', '3. tüketici'];
+  const FB = ['Üreticiler (1. düzey): en fazla biyokütle. Bir trofik düzeydeki bütün bireylerin toplam kütlesine biyokütle denir.',
+              'Birinci tüketiciler: sayıları ve toplam kütleleri üreticilerden azdır.', 'İkinci tüketiciler: daha az birey, daha az biyokütle.',
+              'Üçüncü tüketici: en az biyokütle. Karasal ekosistemde üreticiden son tüketiciye doğru biyokütle azalır.'];
+  const SFB = ['Sucul ekosistemde biyokütle fitoplanktonla başlayan zincirde artabilir: zooplanktonun biyokütlesi fitoplanktonunkinden çok daha büyük olabilir.',
+               'Zooplanktonlar aşırı derecede beslenir: fitoplanktonu hızla tüketir. Buna rağmen biyokütleri fitoplanktonunkinden büyük kalır.',
+               'Fitoplanktonlar çok fazla ve hızlı ürer: bu yüzden soyu tükenmez.'];
+  const TXT = ['En fazla biyokütle: çok sayıda bitkinin toplam kütlesi.', 'Sayıları ve toplam kütleleri üreticilerden azdır.', 'Daha az birey, daha az biyokütle.', 'En az biyokütle.'];
+  const FP = [[206, 300], [252, 306], [300, 298], [334, 308], [226, 286], [316, 284]], ZP = [[212, 238], [262, 250], [308, 230], [336, 258], [242, 220]];
+  const say = () => setFb(st, mod === 'karasal' ? FB[k] : SFB[act], mod === 'sucul' && act === 2 ? 'good' : '');
+  const btns = sm => (mod === 'karasal' ? qbtns(sm) : hbtns(sm)), names = () => (mod === 'karasal' ? N4 : ['Yesinler', 'Üresinler']);
+  onClick(st, (x, y) => {
+    const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y));
+    if (mod === 'karasal') k = b >= 0 ? b : (k + 1) % 4;
+    else { act = b >= 0 ? b + 1 : (act ? 0 : 1); if (act === 1) f = Math.max(f, 0.5); }
+    sT = st.t; say();
+  });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; act = 0; f = 1; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.update = dt => {
+    if (mod !== 'sucul') return;
+    if (act === 1) { f -= dt * 0.4; if (f <= 0.5) { f = 0.5; act = 2; say(); } }
+    else if (act === 2) { f += dt * 0.5; if (f >= 1) { f = 1; act = 0; } }   /* bitince açıklama "tükenmez" olarak kalır */
+  };
+  st.draw = g => {
+    const t = st.t, kar = mod === 'karasal';
+    const S = stage(st, g, ctx => {
+      if (kar) {
+        pyramid(ctx, 4, { sel: k });
+        const a = i => (k === i ? 1 : 0.6);   /* seçili olmayan basamağın canlıları hafif soluk */
+        ctx.globalAlpha = a(0); [46, 80, 114, 148, 182, 216, 250, 284, 318].forEach(x => grass(ctx, x, 317, 1.3)); tree(ctx, 330, 318, 0.66); tree(ctx, 300, 318, 0.6); flower(ctx, 262, 317, 1.2);
+        ctx.globalAlpha = a(1); [100, 150, 230, 280].forEach((x, i) => hopper(ctx, x, 261, 1.3, t + i));
+        ctx.globalAlpha = a(2); [150, 228].forEach(x => frog(ctx, x, 206, 1.5));
+        ctx.globalAlpha = a(3); snake(ctx, 188, 151, 1.3, t);
+        ctx.globalAlpha = 1;
+        arrow(ctx, 338, 214, 338, 100, ACC_DK, 2.6);
+      } else {
+        box(ctx, 14, 60, 348, 262, { bg: '#a5d8ff', r: 16 });
+        line(ctx, 30, 302, 180, 302, INK, 2);
+        [[38, 24 * f, '#69db7c'], [88, 86, '#ffa94d'], [138, 52, '#ff922b']].forEach(b => box(ctx, b[0], 302 - b[1], 34, b[1], { bg: b[2], r: 5 }));
+        if (act === 2) spark(ctx, 55, 292, 12, '#fff3bf', (t * 1.4) % 1);
+        FP.slice(0, Math.round(6 * f)).forEach((p, i) => phyto(ctx, p[0], p[1], 1.15, t + i));
+        const dy = act === 1 ? (1 - f) * 2 * 36 : 0;
+        ZP.forEach((p, i) => zoo(ctx, p[0] + (act === 1 ? Math.sin(t * 4 + i) * 4 : 0), p[1] + dy, 1.25, t + i));
+        fish(ctx, 296, 118, 1.5, { col: '#ff922b', t }); fish(ctx, 236, 168, 1.1, { col: '#fab005', t: t + 1, flip: true });
+      }
+    });
+    const { ctx, M } = S, p = M(188, 38);
+    tag(ctx, kar ? `${k + 1}. DÜZEY` : ['ZOOPLANKTON DAHA AĞIR', 'FITOPLANKTONU TÜKETİYORLAR', 'FITOPLANKTON HIZLA ÜRÜYOR'][act], p[0], p[1], 300, { bg: kar ? ACC : act === 1 ? '#1971c2' : ACC, color: '#fff', size: 12 });
+    if (!kar) [[55, 268, 'fitoplankton'], [105, 206, 'zooplankton'], [155, 240, 'balık']].forEach(s => { const q = M(s[0], s[1]); label(ctx, s[2], q[0], q[1], { size: 10, w: 800, color: INK, align: 'center' }); });
+    if (kar) {
+      const q = M(188, 92); label(ctx, '↑ yukarı doğru: bireyler ve biyokütle azalır', q[0], q[1], { size: 11, w: 800, color: COL.muted, align: 'center' });
+      side(S, { title: 'BİYOKÜTLE: KARASAL', btns: qbtns, names: N4, on: k, y0: 254, my0: 362, sub: 'bütün bireylerin toplam kütlesi', box: TXT[k], pill: `${k + 1}. DÜZEY`, note: 'Üreticiden son tüketiciye doğru biyokütle azalır.' });
+    } else side(S, { title: 'BİYOKÜTLE: SUCUL', btns: hbtns, names: ['Yesinler', 'Üresinler'], on: act === 1 ? 0 : act === 2 ? 1 : -1, y0: 118, my0: 322, sub: 'fitoplankton → zooplankton → balık',
+      box: 'Zooplanktonlar aşırı derecede beslenir: biyokütleri fitoplanktonunkinden çok daha büyük olabilir.', pill: 'DÖNÜK PİRAMİT', note: 'Fitoplankton tükenmez: çok sayıdadır ve çok hızlı ürer.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · enerji: %10 kuralı ---- */
+scene('sc-enerji', st => {
+  /* aktarim: 3-6 basamaklı enerji piramidi (1000 → 100 → 10 → …) · kayip: %90 kayıp nereye gider (çöp, dışkı, ısı) */
+  let mod = 'aktarim', k = 0, sT = -9;
+  const MODS = ['aktarim', 'kayip'];
+  const JOULE = ['1000 J', '100 J', '10 J', '1 J', '0,1 J', '0,01 J'], NB = ['3 basamak', '4 basamak', '5 basamak', '6 basamak'], NK = ['Çöp', 'Dışkı', 'Isı'];
+  const FB = ['Üç basamakta en üstte 10 J kalır: üreticideki 1000 J’den her basamakta %10 aktarılır, %90 kaybolur.',
+              'Dört basamakta en üstte 1 J kalır: enerji her basamakta onda bire iner.',
+              'Beş basamakta en üstte 0,1 J kalır: basamak sayısı arttıkça kayıp artar.',
+              'Altı basamakta en üstte 0,01 J kalır: 1000 → 100 → 10 → 1 → 0,1 → 0,01. Basamak sayısı arttıkça kayıp artar.'];
+  const FB2 = ['Çöp: elmanın çekirdekli kısmı gibi yenmeyen parçalar. Üst basamağa hiç geçmez.', 'Dışkı: selüloz gibi sindirilemeyen kısımlar vücuttan atılır.', 'Isı: solunum tepkimeleri ekzotermiktir; besinin bir kısmı ısı olarak kaybolur.'];
+  const TXT = ['1000 → 100 → 10 J. Her basamakta %90 kayıp.', '1000 → 100 → 10 → 1 J.', 'En üstte 0,1 J kalır: kayıp büyüyor.', 'En üstte 0,01 J kalır: kayıp gittikçe artar.'];
+  const TXT2 = ['Elmanın çekirdekli kısmı gibi yenmeyen parçalar.', 'Selüloz gibi sindirilemeyen kısımlar vücuttan atılır.', 'Solunum ekzotermiktir: açığa çıkan ısı kaybolur.'];
+  const say = () => setFb(st, (mod === 'aktarim' ? FB : FB2)[k] + (mod === 'kayip' ? ' Her basamakta enerjinin %90’ı kaybolur, %10’u üst basamağa geçer.' : ''), '');
+  const btns = sm => (mod === 'aktarim' ? qbtns(sm) : vbtns(3, sm)), names = () => (mod === 'aktarim' ? NB : NK);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % btns(p.small).length; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ak = mod === 'aktarim';
+    const S = stage(st, g, ctx => {
+      if (ak) {
+        const n = k + 3, R = pyramid(ctx, n);
+        R.forEach(r => label(ctx, JOULE[r.i], r.x + r.w / 2, r.y + r.h / 2 + 5, { size: r.w < 90 ? 12.5 : 14, w: 900, color: INK, align: 'center' }));
+      } else {
+        person(ctx, 62, 190, 1.05); apple(ctx, 112, 168, 1.5);
+        [96, 196, 296].forEach((y, i) => { ctx.globalAlpha = k === i ? 1 : 0.35; arrow(ctx, 104, 176, 172, y, '#868e96', 2.2); });
+        ctx.globalAlpha = 1;
+        [96, 196, 296].forEach((y, i) => { if (k === i) dot(ctx, 204, y - 10, 30, 'rgba(255,243,191,.95)'); });
+        ctx.globalAlpha = k === 0 ? 1 : 0.35; apple(ctx, 204, 96, 1.5, { core: true });
+        ctx.globalAlpha = k === 1 ? 1 : 0.35; poo(ctx, 204, 206, 1.5);
+        ctx.globalAlpha = k === 2 ? 1 : 0.35; heat(ctx, 204, 306, 1.5, t);
+        ctx.globalAlpha = 1;
+      }
+    });
+    const { ctx, M } = S, p = M(188, 38);
+    tag(ctx, ak ? 'her basamakta %10 aktarılır' : ['ÇÖP', 'DIŞKI', 'ISI'][k], p[0], p[1], 300, { bg: ACC, color: '#fff', size: 12 });
+    if (ak) { const n = k + 3, h = Math.min(50, 250 / n); for (let i = 1; i < n; i++) { const w = 320 - i * 50, q = M(188 - w / 2 + w + 26, 322 - (i + 1) * h); tag(ctx, '%10', q[0], q[1], 44, { bg: ACC, color: '#fff', size: 10.5 }); } }
+    else {
+      [['çöp: yenmeyen', 100], ['dışkı: sindirilemez', 200], ['ısı: solunum', 280]].forEach(s => { const q = M(238, s[1]); label(ctx, s[0], q[0], q[1], { size: 10.5, w: 800, color: INK }); });
+      if (!S.sm) { const q = M(188, 322); pillFit(ctx, '100 birim yenir → 10 birim üst basamağa geçer', q[0], q[1], 330, { bg: TINTC, color: INK, border: INK, size: 11.5 }); }
+    }
+    if (ak) side(S, { title: 'ENERJİ PİRAMİDİ', btns: qbtns, names: NB, on: k, y0: 254, my0: 362, sub: '%10 kuralı', box: TXT[k], pill: `${k + 3} BASAMAK`, note: 'Basamak sayısı arttıkça kayıp artar.' });
+    else side(S, { title: '%90 KAYIP NEREYE?', btns: sm => vbtns(3, sm), names: NK, on: k, y0: 208, my0: 322, sub: 'elma örneği', box: TXT2[k], pill: ['ÇÖP', 'DIŞKI', 'ISI'][k], note: 'Kalan %10 üst basamağa geçer: %10 kuralı.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · biyolojik birikim ve piramitten okuma ---- */
+scene('sc-birikim', st => {
+  /* gol: gölde zehirli madde birikimi (ppm) · okuma: üreticiden son tüketiciye hangi ölçüt azalır, hangisi artar */
+  let mod = 'gol', k = 0, sT = -9;
+  const MODS = ['gol', 'okuma'];
+  const NG = ['Mikro canlı', 'Küçük balık', 'Büyük balık', 'Balıkçı'], PPM = [1, 3, 6, 12];
+  const QN = ['Biyokütle', 'Enerji', 'Birikim', 'Birey sayısı', 'Üreme hızı', 'Birey kütlesi'], JOULE2 = ['1000 J', '100 J', '10 J', '1 J', '0,1 J'], BY = [312, 250, 174, 70];
+  const FB = ['Mikroorganizmalar gölde 1 ppm zehirli madde alır.', 'Küçük balık üç mikroorganizma yer: içinde 3 ppm birikir.', 'Büyük balık iki küçük balık yer: içinde 6 ppm birikir.', 'Balıkçı büyük balıkları yer: biriken zehirli madde üreticiden son tüketiciye doğru artar.'];
+  const FB2 = ['Üreticiden son tüketiciye doğru biyokütle azalır (karasal ekosistemde).', 'Üreticiden son tüketiciye doğru potansiyel enerji azalır: her basamakta %10 aktarılır.', 'Üreticiden son tüketiciye doğru dokularda biriken zehirli madde miktarı artar.', 'Üreticiden son tüketiciye doğru birey sayısı azalır.', 'Üreticiden son tüketiciye doğru üreme hızı azalır: ot çok ve hızlı ürer, atmaca az ve yavaş.', 'Üreticiden son tüketiciye doğru bireyin kütlesi genellikle artar: tek bir atmaca, tek bir ottan ağırdır.'];
+  const TXT = ['Her biri 1 ppm zehirli madde alır.', 'Üç mikroorganizma yer: 3 ppm birikir.', 'İki küçük balık yer: 6 ppm birikir.', 'İki büyük balık yer: 12 ppm birikir.'];
+  const TXT2 = ['Üst basamaklarda daha az canlı vardır.', 'Her basamakta yalnız %10 aktarılır.', 'Zehir çözünmez, vücuttan atılamaz: üst üste birikir.', 'Ottan çok, atmacadan az vardır.', 'Ot çok ve hızlı ürer; atmaca az ve yavaş.', 'Tek bir atmaca, tek bir ottan ağırdır.'];
+  const VERDICT = ['AZALIR', 'AZALIR', 'ARTAR', 'AZALIR', 'AZALIR', 'GENELLİKLE ARTAR'], up = q => q === 2 || q === 5;
+  const say = () => setFb(st, (mod === 'gol' ? FB : FB2)[k], '');
+  const btns = sm => (mod === 'gol' ? qbtns(sm) : kbtns(sm)), names = () => (mod === 'gol' ? NG : QN);
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % btns(p.small).length; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say();
+  st.ui = btns;
+  st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, gol = mod === 'gol';
+    const S = stage(st, g, ctx => {
+      if (gol) {
+        box(ctx, 14, 14, 348, 308, { bg: '#e7f5ff', r: 16 }); box(ctx, 14, 76, 348, 246, { bg: '#a5d8ff', r: 16 });
+        const BAND = [[24, 284, 328, 34], [24, 212, 328, 46], [24, 118, 328, 64], [24, 14, 328, 62]];
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; rr(ctx, BAND[k][0], BAND[k][1], BAND[k][2], BAND[k][3], 10); ctx.fill(); ctx.strokeStyle = ACC; ctx.lineWidth = 2.5; ctx.stroke();
+        person(ctx, 318, 44, 0.62); line(ctx, 334, 62, 262, 138, INK, 1.4);
+        ctx.beginPath(); ctx.ellipse(306, 76, 38, 8, 0, 0, Math.PI); ctx.fillStyle = '#a9825f'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+        fish(ctx, 210, 150, 1.9, { col: '#ff922b', t }); fish(ctx, 200, 238, 0.95, { col: '#4dabf7', t }); fish(ctx, 272, 230, 0.95, { col: '#4dabf7', t: t + 1, flip: true });
+        for (let i = 0; i < 12; i++) dot(ctx, 170 + i * 15, 300 + (i % 2) * 8, 4.5, i % 3 ? '#69db7c' : '#63e6be');
+        /* zehir noktaları (mor): 1, 3, 6, 12 */
+        for (let i = 0; i < PPM[k]; i++) dot(ctx, 46 + (i % 6) * 11, [300, 234, 150, 32][k] + Math.floor(i / 6) * 11, 3.6, '#7048e8');
+      } else {
+        const R = pyramid(ctx, 5);
+        if (k === 1) R.forEach(r => label(ctx, JOULE2[r.i], r.x + r.w - 10, r.y + r.h / 2 + 4, { size: 12.5, w: 900, color: INK, align: 'right' }));
+        const COUNT = [null, null, [1, 2, 4, 8, 12], [12, 8, 5, 2, 1]][k];
+        if (k === 0) R.forEach(r => box(ctx, r.x + 16, r.y + r.h / 2 - 8, [150, 120, 90, 60, 30][r.i], 16, { bg: '#69db7c', lw: 1.5, r: 5 }));
+        if (COUNT) R.forEach((r, i) => { for (let j = 0; j < COUNT[i]; j++) dot(ctx, r.x + 16 + (j % 6) * 10, r.y + r.h / 2 - 5 + Math.floor(j / 6) * 10, 3.4, k === 2 ? '#7048e8' : '#2f9e44'); });
+        if (k === 4) R.forEach((r, i) => { for (let j = 0; j < 5 - i; j++) grass(ctx, r.x + 18 + j * 13, r.y + r.h - 9, 0.9, '#37b24d'); });
+        if (k === 5) R.forEach((r, i) => { dot(ctx, r.x + 26, r.y + r.h / 2, 2.5 + i * 2, '#845ef7'); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(r.x + 26, r.y + r.h / 2, 2.5 + i * 2, 0, TAU); ctx.stroke(); });
+      }
+    });
+    const { ctx, M } = S, p = M(188, 38);
+    if (gol) {
+      const q = M(182, 30), q2 = M(182, 48);
+      label(ctx, 'biriken zehirli madde', q[0], q[1], { size: 11.5, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+      label(ctx, 'yukarı doğru artar ↑', q2[0], q2[1], { size: 11.5, w: 900, color: '#7048e8', align: 'center', stroke: '#fff', sw: 4 });
+      PPM.forEach((v, i) => label(ctx, v + ' ppm', M(73, BY[i])[0], M(73, BY[i])[1], { size: 11.5, w: 900, color: i === k ? '#7048e8' : '#5f6b7e', stroke: '#fff', sw: 3 }));
+      side(S, { title: 'BİYOLOJİK BİRİKİM', btns: qbtns, names: NG, on: k, y0: 254, my0: 362, box: TXT[k], pill: `${PPM[k]} ppm`, pillCol: '#7048e8', note: 'Zehir çözünmez, atılamaz: üst üste birikir.' });
+    } else {
+      tag(ctx, VERDICT[k] + (up(k) ? ' ↑' : ' ↓'), p[0], p[1], 300, { bg: up(k) ? ACC : '#1971c2', color: '#fff', size: 12 });
+      side(S, { title: 'PİRAMİTTEN OKUMA', btns: kbtns, names: QN, on: k, y0: 208, my0: 362, sub: 'üreticiden son tüketiciye', box: TXT2[k], pill: VERDICT[k], pillCol: up(k) ? ACC : '#1971c2', mnote: 'Genelde sorular karasal ekosistem için sorulur.' });
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Trofik düzey",
+      "Besin piramidinin bir basamağı; üretici birinci, otçul ikinci düzeydedir."
+    ],
+    [
+      "Ototrof",
+      "Besinini kendi üreten canlı (üretici): fotosentez ya da kemosentez yapar."
+    ],
+    [
+      "Otçul",
+      "Otla beslenen, birinci tüketici; ototrof değildir."
+    ],
+    [
+      "Hepçil",
+      "Hem ot hem etle beslenen; yediğine göre basamağa yazılır."
+    ],
+    [
+      "Saprotrof",
+      "Ayrıştırıcı: ölü canlıları parçalar; bazı bakteri, arke, mantar."
+    ],
+    [
+      "Biyokütle",
+      "Bir trofik düzeydeki bütün bireylerin toplam kütlesi."
+    ],
+    [
+      "Kemosentez",
+      "Işık olmadan, inorganik bileşikleri oksitleyerek besin üretme."
+    ],
+    [
+      "Biyolojik birikim",
+      "Çözünmeyen, atılamayan zehirli maddelerin dokularda üst üste birikmesi."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-duzey", "sc-tuketici", "sc-ayristirici", "sc-biyokutle", "sc-enerji", "sc-birikim"];
+  const SCENE_AD = ["1 · Trofik düzeyler", "2 · Otçul, etçil", "3 · Ayrıştırıcılar", "4 · Biyokütle", "5 · Enerji (%10)", "6 · Birikim"];
+  const QS = [
+    [
+      "Besin piramidinin her basamağı bir trofik düzeydir.",
+      1,
+      "İfade doğru. En altta üreticiler (1. trofik düzey), yukarı doğru tüketiciler bulunur.",
+      0
+    ],
+    [
+      "Birinci tüketiciler (otçullar) birinci trofik düzeyde bulunur.",
+      0,
+      "İfade yanlış. Üreticiyi yiyen birinci tüketici ikinci trofik düzeydedir.",
+      0
+    ],
+    [
+      "Kemosentez yapan bakteri ve arkeler de üretici sayılır.",
+      1,
+      "İfade doğru. Kemosentezde ışık ve klorofil yoktur; inorganik bileşikler oksitlenerek besin üretilir.",
+      0
+    ],
+    [
+      "Ototrof, otla beslenen canlıdır.",
+      0,
+      "İfade yanlış. Otla beslenen otçuldur; ototrof kendi besinini kendi üretir.",
+      1
+    ],
+    [
+      "Hepçil bir ayı, ot yerken otçulların bulunduğu basamağa yazılabilir.",
+      1,
+      "İfade doğru. Et yerken etçillerin basamağına yazılır; birinci trofik düzeye yazılmaz.",
+      1
+    ],
+    [
+      "Bütün mantarlar ayrıştırıcıdır.",
+      0,
+      "İfade yanlış. Bazı mantarlar ayrıştırıcıdır; ayrıca bazı bakteriler, bazı arkeler ve cıvık mantar gibi bazı protistler.",
+      2
+    ],
+    [
+      "Ayrıştırıcılar yalnızca en alt basamakta bulunur.",
+      0,
+      "İfade yanlış. Her basamakta bulunurlar: her canlı ölür, artıklar madde döngüsüne girer.",
+      2
+    ],
+    [
+      "Karasal ekosistemde biyokütle üreticiden son tüketiciye doğru azalır.",
+      1,
+      "İfade doğru. Biyokütle bir trofik düzeydeki bütün bireylerin toplam kütlesidir.",
+      3
+    ],
+    [
+      "Sucul ekosistemde zooplanktonun biyokütlesi fitoplanktonunkinden büyük olabilir.",
+      1,
+      "İfade doğru. Zooplanktonlar aşırı beslenir; fitoplankton çok ve hızlı ürer, tükenmez.",
+      3
+    ],
+    [
+      "Bir besin zincirinde bir basamaktan üst basamağa geçen enerji yaklaşık %90dır.",
+      0,
+      "İfade yanlış. Yüzde 10 geçer, yüzde 90 kaybolur (çöp, dışkı, ısı).",
+      4
+    ],
+    [
+      "Solunum tepkimeleri ekzotermiktir; besinin bir kısmı ısı olarak kaybolur.",
+      1,
+      "İfade doğru. Enerjinin bir bölümü çöp ve dışkıyla, bir bölümü ısıyla kaybolur.",
+      4
+    ],
+    [
+      "Üreticideki 1000 J enerjiden üçüncü trofik düzeydeki canlıya 1 J ulaşır.",
+      0,
+      "İfade yanlış. Üçüncü düzey iki aktarım sonrası gelir: 1000 → 100 → 10 J.",
+      4
+    ],
+    [
+      "Biyolojik birikimde zehirli madde, çözünmediği ve atılamadığı için dokularda birikir.",
+      1,
+      "İfade doğru. Tarım ilaçları ve ağır metaller örnek verilebilir; miktar üst basamaklarda artar.",
+      5
+    ],
+    [
+      "Üreticiden son tüketiciye doğru dokularda biriken zehirli madde azalır.",
+      0,
+      "İfade yanlış. Artar; azalan biyokütle ve potansiyel enerjidir.",
+      5
+    ],
+    [
+      "Üreticiden son tüketiciye doğru bireyin kütlesi genellikle azalır.",
+      0,
+      "İfade yanlış. Genellikle artar: tek bir ot mu, tek bir atmaca mı daha ağırdır?",
+      5
+    ],
+    [
+      "Basamak sayısı arttıkça enerji kaybı artar.",
+      1,
+      "İfade doğru. 1000 → 100 → 10 → 1 → 0,1 J.",
+      4
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Besin piramidi konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
