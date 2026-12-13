@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4a6b8a">
+<title>Besin Zinciri ve Ağı — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#f5f9fd; --card:#fff; --accent:#4a6b8a; --accent-dk:#34506c; --tint:#dbe9f5; --sun:#b8d4ea;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#b8d4ea 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(245,249,253,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #a9c8e3; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #a9c8e3;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#a9c8e3; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#e8f1f9; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#e8f1f9; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#e8f1f9; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#e8f1f9; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #dbe9f5; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+@media (max-width:400px) { th, td { padding:7px 5px; } table { font-size:13px; } }
+@media (max-width:351px) { .tbl { overflow-x:auto; } }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #dbe9f5; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#dbe9f5; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · EKOLOJİ 3 · BESİN ZİNCİRİ VE AĞI</span>
+  <h1>BESİN<em>AĞI</em></h1>
+  <p class="lead">Tek sıra <b>besin zinciri</b>, kesişen zincirler <b>besin ağı</b>. Okun ucu avcıyı gösterir; aynı canlı farklı düzeylerde bulunabilir.</p>
+  <canvas class="sim" aria-label="Her tıklamada besin ağına bir zincir eklenir: önce bitki, çekirge, serçe, yılan ve kartal; sonra bitki, fare, kartal; sonra bitki, çekirge, kurbağa, yılan, kartal"></canvas>
+  <p class="hint">Tuvale tıkla: zincir zincir besin ağı</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-ag">
+  <div class="head"><span class="num">1</span><h2>Zincirden ağa: besin ağı</h2>
+    <p class="sub">Birden fazla besin zinciri birbirine bağlanınca besin ağı oluşur; ÖSYM genelde ağ şeklinde sorar.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Besin ağı görünümünde bitki, çekirge, fare, kurbağa, serçe, yılan ve kartal bulunur; seçili canlının bulunduğu zincirler ve trofik düzeyi vurgulanır. Kurallar görünümünde besin piramidi üzerinde biyokütle, enerji ya da biriken zehirli maddeden biri seçilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="ag" class="on">Besin ağı</button><button data-v="kurallar">Yukarı çıkınca</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Kahvaltıda peynir, haşlanmış yumurta ve bal yiyorsun. Üçü de aynı sofradan çıkıyor; peki kaç farklı besin zincirinden geliyor?</b>
+        Peynir: çayır → inek → sen. Yumurta: buğday → tavuk → sen. Bal: çiçek nektarı → arı → sen. Her biri ayrı bir <b>besin zinciri</b>; ama hepsi senin sofranda kesişiyor.
+        İşte bu kesişme <b>besin ağı</b>dır: bir canlı birden fazla zincirde yer alır. Doğada da öyle: çekirgeyi hem serçe hem kurbağa yer, yılanı kartal yer.
+        Yukarı çıkıldıkça piramitte öğrendiğimiz kurallar ağılda da geçerlidir: biyokütle ve potansiyel enerji azalır, dokularda biriken zehirli madde artar.
+        Ayrıştırıcılar (mikroorganizmalar) şekilde gösterilmez ama her basamakta vardır.
+        <b class="bag">Birden fazla besin zinciri birbirine bağlanınca besin ağı oluşur.</b></p></div>
+    <div class="check" data-yes="Doğru. Kesişen besin zincirleri besin ağını oluşturur." data-no="Birbirine bağlanan besin zincirleri besin ağını oluşturur. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Birden fazla besin zinciri birbirine bağlanınca ne oluşur?</p>
+      <div class="opts">
+        <button data-l="A">Tek bir trofik düzey</button>
+        <button data-l="B" data-ok>Besin ağı</button>
+        <button data-l="C">Ayrıştırıcı basamağı</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Besin zinciri:</b> tek sıra, yenen → yiyen · <b>Besin ağı:</b> kesişen zincirler; ÖSYM genelde böyle sorar ·
+        <b>Yukarı çıkınca:</b> biyokütle ↓ · potansiyel enerji ↓ · biriken zehirli madde ↑ ·
+        <b>Ayrıştırıcılar</b> her basamaktadır; ayrı bir basamak değildir.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-adlar">
+  <div class="head"><span class="num">2</span><h2>Beslenme şekillerinin adları</h2>
+    <p class="sub">Üretici ototrof, tüketici heterotrof, ayrıştırıcı saprotroftur; etçile karnivor, otçula herbivor, hepçile omnivor denir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Adlar görünümünde üretici, tüketici ve ayrıştırıcı sütunlarından biri seçilir; ototrof, heterotrof ve saprotrof adları vurgulanır. Hepçil görünümünde ayı piramidin birinci, ikinci, dördüncü düzeyinde ya da ayrıştırıcılar arasında gösterilir; yazılıp yazılamayacağı işaretle belirtilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="adlar" class="on">Adları</button><button data-v="omnivor">Hepçil nereye?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Market poşetinde domates, köpek maması ve tavuk var. Domatesi bitki kendi üretti. Peki köpeğin ya da tavuk besinini kendisi üretebiliyor mu?</b>
+        Hayır. Domates <b>üretici</b>dir: besinini fotosentezle kendi yapar, buna <b>ototrof</b> denir. Işiksiz okyanus diplerinde bazı bakteri ve arkeler de kemosentezle besin üretir; onlar da ototroftur.
+        Köpek, tavuk ve sen <b>tüketici</b>siniz: hazır besinle beslenirsiniz, buna <b>heterotrof</b> denir. Karnivor (etçil), herbivor (otçul) ve omnivor (hepçil) bunların alt grubudur.
+        Poşetteki ekmekte küf bitmişse o küf <b>ayrıştırıcı</b>, yani <b>saprotrof</b>tur.
+        <b class="bag">Üretici = ototrof · tüketici = heterotrof · ayrıştırıcı = saprotrof.</b></p></div>
+    <div class="check" data-yes="Doğru. Kartal hazır besinle beslenir: heterotroftur; etçil olduğu için karnivordur." data-no="Kartal besinini kendisi üretmez, hazır besinle beslenir: heterotrof (karnivor). Ototrof üreticidir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Etçil bir kartal, beslenme şekli bakımından hangi gruptur?</p>
+      <div class="opts">
+        <button data-l="A">Ototrof</button>
+        <button data-l="B" data-ok>Heterotrof</button>
+        <button data-l="C">Saprotrof</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ototrof:</b> üretici; fotosentez (prokaryot ve ökaryot) ya da kemosentez (bazı bakteri ve arkeler) yapar ·
+        <b>Heterotrof:</b> tüketici; karnivor (etçil), herbivor (otçul), omnivor (hepçil), parazit ·
+        <b>Saprotrof:</b> ayrıştırıcı; bazı bakteri, bazı arke, protist, mantar ·
+        <b>Hepçil</b> piramide tek başına yazılmaz; üretici ve ayrıştırıcı basamağına yazılmaz.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-sindirim">
+  <div class="head"><span class="num">3</span><h2>Besine göre sindirim sistemi</h2>
+    <p class="sub">Tükettiği besine göre canlının diş yapısı, mide yapısı ve bağırsak uzunluğu farklılaşır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Karşılaştır görünümünde tilki ve koyun; altlarında diş, mide ve bağırsak satırları gösterilir, seçili olan vurgulanır. Mide görünümünde dört bölmeli koyun midesi ve seçili bölme vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="karsilastir" class="on">Etçil – otçul</button><button data-v="mide">Dört bölmeli mide</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Evcil köpeğin mamasını birkaç çiğnemeyle bitirir. Bir inek ise bütün gün ot çiğner; yuttuğunu sonra ağzına geri getirip bir daha çiğner. Neden bu kadar uğraşıyor?</b>
+        Etin sindirimi kolaydır: köpeğin <b>köpek dişleri</b> ön plandadır, midesi tek bölmeli, bağırsağı <b>kısa</b>tır; tilki de böyledir.
+        Ottaki <b>selüloz</b>u sindirmek zordur ve memeliler selülozu kendi başına sindiremez; bağırsaktaki mikroorganizmalar sindirir.
+        Bu yüzden otçulun <b>azı dişleri</b> ön plandadır, bağırsağı <b>uzun</b>dur (koyun), midesi birden fazla bölmeli olabilir:
+        <b>işkembe, börkenec, kırkbayır, şirden</b>.
+        <b class="bag">Etçil: köpek dişi, tek bölmeli mide, kısa bağırsak · otçul: azı dişi, bölmeli mide, uzun bağırsak.</b></p></div>
+    <div class="check" data-yes="Doğru. Selülozu sindirmek zordur; uzun bağırsak ve bağırsaktaki mikroorganizmalar işe yarar." data-no="Ottaki selülozu sindirmek zordur; memeliler onu kendi başına sindiremez. Etin sindirimi kolaydır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Otçul bir koyunun bağırsağı, etçile göre uzundur. Neden?</p>
+      <div class="opts">
+        <button data-l="A">Eti sindirmek zordur</button>
+        <button data-l="B" data-ok>Ottaki selülozu sindirmek zordur</button>
+        <button data-l="C">Koyun çok su içer</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Etçil:</b> köpek dişleri ön planda, mide tek bölmeli, bağırsak kısa (tilki) ·
+        <b>Otçul:</b> azı dişleri ön planda, mide çok bölmeli olabilir, bağırsak uzun (koyun) ·
+        <b>Geviş getirenin mide bölmeleri:</b> işkembe → börkenec → kırkbayır → şirden (şırdan değil) ·
+        <b>Selülozu</b> memeli sindiremez, mikroorganizmalar sindirir ·
+        <b>Lifli gıda:</b> bağırsak hareketlerini artırır, dışkının yumuşak kalmasını ve kolay ilerlemesini sağlar.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-ayristir">
+  <div class="head"><span class="num">4</span><h2>Ayrıştırıcı (saprotrof) nasıl çalışır?</h2>
+    <p class="sub">Ayrıştırıcı organik artığı enzimle yapı taşlarına ayırır, hücresine alır, solunumda kullanır ve doğaya inorganik madde bırakır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Dört adım görünümünde ölü yaprak ve ayrıştırıcılar; enzimlerin salgılanması, yaprağın monomerlerine ayrılması, monomerlerin hücreye alınması ve solunumla açığa çıkan gazlar adım adım gösterilir. Tuzak görünümünde hücre dışı ve hücre içi bölmeleri gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="adimlar" class="on">Dört adım</button><button data-v="tuzak">Tuzak: nerede?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Sonbaharda mahallenin zemini yaprakla kaplanır. Bahar geldiğinde hepsi yok olmuştur. Yapraklar çöpe mi gitti?</b>
+        Hayır, <b>ayrıştırıcılar</b> yedi onları: mantarlar ve bakteriler. Olmasaydı dünya organik artık dolu bir çöplük olurdu.
+        İşleri dört adım: önce artığın üzerine <b>enzim salgılarlar</b> (dış ortama), enzimler artığı <b>monomerlerine</b>, yani yapı taşlarına ayırır,
+        sonra bu yapı taşlarını <b>hücre içine alırlar</b> ve <b>solunumda</b> kullanırlar. Sonunda karbondioksit, amonyak gibi maddeler doğaya bırakılır:
+        organik artık inorganik bileşenlere dönmüş olur. Dikkat: dışarıda olan yalnız monomerlere ayrışmadır; solunum hücre içindedir.
+        <b class="bag">Organik artık → (dış ortamda enzimle) monomer → hücre içine → solunum → inorganik madde.</b></p></div>
+    <div class="check" data-yes="Doğru. Dış ortamdaki enzimler artığı yapı taşlarına, yani monomerlerine ayırır; karbondioksit ve su solunumda açığa çıkar." data-no="Dışarıda olan monomerlere ayrışmadır. Karbondioksit ve su, monomerler hücreye alınıp solunumda kullanılınca açığa çıkar. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Ayrıştırıcı, hücre dışındaki organik artığı önce neye çevirir?</p>
+      <div class="opts">
+        <button data-l="A">Karbondioksit ve suya</button>
+        <button data-l="B" data-ok>Monomerlerine</button>
+        <button data-l="C">Oksijene</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Ayrıştırıcı = saprotrof:</b> bazı bakteriler, bazı arkeler, protistler, mantarlar ·
+        <b>Hücre yapısı:</b> prokaryot ya da ökaryot olabilir; "ikisi de" ·
+        <b>Adımlar:</b> enzim salgıla (dış) → monomerlere ayır (dış) → hücreye al → solunum (iç) → karbondioksit, amonyak doğaya ·
+        <b>Tuzak:</b> organik artığın dışarıda karbondioksit ve suya ayrışması solunum değildir · Her basamakta çalışırlar.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-ok">
+  <div class="head"><span class="num">5</span><h2>Okun yönü ve avcı – av grafiği</h2>
+    <p class="sub">Okun ucu avcıyı, kuyruğu avı gösterir; avcı sayısı genellikle av sayısından azdır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Okun yönü görünümünde A ve B canlıları arasında ok, yön seçildikçe tersine döner; avcı ve av etiketleri yer değiştirir. Grafik görünümünde tavşan ve vaşak sayılarının zamanla değişimi gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="ok" class="on">Okun yönü</button><button data-v="grafik">Avcı – av grafiği</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Okçulukta ok, ucunun değdiği hedefe saplanır. Besin ağında da ok öyledir: ucunun değdiği canlı, oku yiyen avcıdır. Peki mahallenizde kediler mi çok, fareler mi?</b>
+        Fareler. <b>Avcı sayısı genellikle av sayısından azdır</b>: kediler farelerden, vaşaklar tavşanlardan azdır.
+        A’dan B’ye çizilen okta <b>B avcıdır</b>, A’yı yer. Aynı şey grafikte de görülür: tavşan (av) 50–100 arasında, vaşak (avcı) 10’ların katlarında seyreder.
+        Çekirge – örnekte kimin kimi yediği bellidir; ama soruda A ve B yazıyorsa okun <b>ucuna</b> bak.
+        <b class="bag">Okun ucu avcıyı gösterir; avcı sayısı genellikle av sayısından azdır.</b></p></div>
+    <div class="check" data-yes="Doğru. Okun ucu B’de: B avcıdır ve A’yı yer." data-no="Okun ucu kimi gösteriyorsa o avcıdır: B, A’yı yer. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Besin ağında A’dan B’ye çizilen ok neyi gösterir?</p>
+      <div class="opts">
+        <button data-l="A">A, B’yi yer</button>
+        <button data-l="B" data-ok>B, A’yı yer</button>
+        <button data-l="C">A ve B aynı besini yer</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>A → B oku:</b> B avcı, A av (yenen besin) · <b>Avcı sayısı</b> genellikle av sayısından azdır ·
+        <b>Vaşak – tavşan grafiği:</b> av (tavşan) yüksek ve dalgalı, avcı (vaşak) düşükte; ÖSYM bu grafiği sever ·
+        Bariz örneklerde (ot → çekirge) ok yönü yazılmaz; A ve B yazılırsa okun ucuna bak.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-etki">
+  <div class="head"><span class="num">6</span><h2>Bir canlı eksilirse ne olur?</h2>
+    <p class="sub">Bir canlının azalması ya da ortadan kalkması diğerlerini de etkiler; aynı canlı farklı zincirlerde farklı trofik düzeylerde bulunabilir.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Eksilirse görünümünde besin ağından seçili canlı kaldırılır; onunla ilgili oklar kesik kırmızı çizgiye döner, onu yiyen canlılar halkayla işaretlenir. Düzey görünümünde uzun ve kısa iki zincir karşılaştırılır, kartalın düzeyi vurgulanır"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="eksil" class="on">Bir canlı eksilirse</button><button data-v="duzey">Değişen trofik düzey</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Salyangozların akvaryumundaki bitkilere zarar verdiğini düşündün ve hepsini attın. İlk gün her şey yolunda. Peki sonra ne olur?</b>
+        Camdaki yosunlar artar: onları yiyen azalmıştır. Besin zincirinde ya da ağında bir canlının sayısının azalması ya da ortadan kalkması <b>diğerlerini de etkiler</b>;
+        "hiçbir şekilde etkilenmez" denemez. Serçeyi kaldırırsan yılanın besini azalır; "zaten kurbağayı da yiyor" deme, serçe de onun sofrasındaydı.
+        Hiçbir canlı için "bu niye var" denmez: her canlının bir <b>nişi</b> vardır.
+        <b class="bag">Bir canlının eksilmesi diğerlerini etkiler; aynı canlı farklı zincirlerde farklı düzeylerde bulunabilir.</b></p></div>
+    <div class="check" data-yes="Doğru. Serçeyi yiyen yılanın besini azalır; kartal da dolaylı olarak etkilenir." data-no="Serçeyi yiyen yılanın besini azalır; diğer canlılar da etkilenir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Serçelerin zincirden tamamen kaldırılmasıyla ilgili hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Hiçbir canlı etkilenmez</button>
+        <button data-l="B" data-ok>Serçeyle beslenen canlıların besini azalır</button>
+        <button data-l="C">Üretici sayısı azalır</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Bir canlı eksilirse:</b> onu yiyenlerin besini azalır, onu yediği canlı çoğalabilir; "etkilenmez" seçeneği yanlış ·
+        <b>Her canlının bir nişi vardır</b> ·
+        <b>Trofik düzey:</b> aynı canlı farklı zincirlerde farklı düzeyde olabilir (kartal bir zincirde 5., diğerinde 3. düzey) ·
+        <b>Üretici</b> her zaman 1. düzey · <b>Tüketici ve ayrıştırıcı</b> her düzeyde olabilir.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Beslenme şekillerinin adları, etçille otçulun sindirimi ve ayrıştırıcının dört adımı: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Beslenme şekilleri</h3>
+      <table>
+        <tr><th>Grup</th><th>Başka adı</th><th>Kimler</th></tr>
+        <tr><td><b>Üretici</b></td><td>Ototrof</td><td>Fotosentez yapan prokaryot ve ökaryotlar; kemosentez yapan bazı bakteri ve arkeler</td></tr>
+        <tr><td><b>Tüketici</b></td><td>Heterotrof</td><td>Karnivor (etçil), herbivor (otçul), omnivor (hepçil), parazit</td></tr>
+        <tr><td><b>Ayrıştırıcı</b></td><td>Saprotrof</td><td>Bazı bakteriler, bazı arkeler, protistler, mantarlar</td></tr>
+      </table>
+      <p>Ayrıştırıcılar prokaryot ya da ökaryot olabilir; her basamakta çalışırlar.</p></div>
+    <div class="tbl"><h3>Etçilde ve otçulda sindirim</h3>
+      <table>
+        <tr><th>Özellik</th><th>Etçil (tilki)</th><th>Otçul (koyun)</th></tr>
+        <tr><td><b>Diş</b></td><td>Köpek dişleri ön planda</td><td>Azı dişleri ön planda</td></tr>
+        <tr><td><b>Mide</b></td><td>Tek bölmeli</td><td>Çok bölmeli olabilir</td></tr>
+        <tr><td><b>Bağırsak</b></td><td>Kısa</td><td>Uzun</td></tr>
+        <tr><td><b>Sebep</b></td><td>Etin sindirimi kolay</td><td>Ottaki selülozu sindirmek zor</td></tr>
+      </table>
+      <p>Selülozu memeli değil, bağırsaktaki mikroorganizmalar sindirir.</p></div>
+    <div class="tbl"><h3>Ayrıştırıcının işi</h3>
+      <table>
+        <tr><th>Adım</th><th>Nerede</th><th>Ne olur</th></tr>
+        <tr><td><b>1. Enzim</b></td><td>Dış ortam</td><td>Artığın üzerine enzim salgılanır</td></tr>
+        <tr><td><b>2. Parçalanma</b></td><td>Dış ortam</td><td>Organik artık monomerlerine ayrılır</td></tr>
+        <tr><td><b>3. Alma</b></td><td>Hücre içi</td><td>Monomerler hücreye alınır</td></tr>
+        <tr><td><b>4. Solunum</b></td><td>Hücre içi</td><td>Besin kullanılır; karbondioksit, amonyak doğaya bırakılır</td></tr>
+      </table>
+      <p>Dışarıda karbondioksit ve suya ayrışma yoktur; o solunumdur ve hücre içindedir.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Besin Zinciri ve Ağı · TYT Biyoloji · Dr. Biyoloji Besin Zinciri ve Ağı videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Besin Zinciri ve Ağı — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#4a6b8a', ACC_DK = '#34506c';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: besin zinciri ve ağı — ağaç, çekirge, serçe, fare, kurbağa, yılan, kartal, tilki, koyun, ayı, yaprak, diş, mide, bağırsak
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#e8f1f9';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* ağaç: gövde + üç daireli tep. s ölçek, o.col yaprak, o.trunk gövde */
+function tree(ctx, x, y, s, o = {}) {
+  const c = o.col || '#37b24d';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 4.5 * s, y); ctx.lineTo(x - 3 * s, y - 30 * s); ctx.lineTo(x + 3 * s, y - 30 * s); ctx.lineTo(x + 4.5 * s, y); ctx.closePath(); ctx.fillStyle = o.trunk || '#a9825f'; ctx.fill(); ctx.stroke();
+  dot(ctx, x - 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x + 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x, y - 44 * s, 13 * s, c);
+  ctx.beginPath(); ctx.arc(x - 10 * s, y - 33 * s, 12 * s, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10 * s, y - 33 * s, 12 * s, Math.PI * 1.65, Math.PI * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 44 * s, 13 * s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+}
+/* çim tutamı */
+function grass(ctx, x, y, s, col = '#51cf66') {
+  for (let i = -1; i <= 1; i++) line(ctx, x + i * 3 * s, y, x + i * 5 * s, y - (8 - Math.abs(i) * 2) * s, col, 1.8 * s);
+}
+/* çiçek: sap + beş taç yaprağı */
+function flower(ctx, x, y, s, col = '#f783ac') {
+  line(ctx, x, y, x, y - 8 * s, '#51cf66', 1.8 * s);
+  for (let i = 0; i < 5; i++) dot(ctx, x + Math.cos(i * TAU / 5 - 0.3) * 3.6 * s, y - 11 * s + Math.sin(i * TAU / 5 - 0.3) * 3.6 * s, 2.7 * s, col);
+  dot(ctx, x, y - 11 * s, 2.1 * s, '#ffe066');
+}
+/* kurbağa */
+function frog(ctx, x, y, s, o = {}) {
+  const c = o.col || '#69db7c';
+  ctx.beginPath(); ctx.ellipse(x, y, 11 * s, 7.5 * s, 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
+  [-5, 5].forEach(dx => { dot(ctx, x + dx * s, y - 8 * s, 4.2 * s, c); ctx.beginPath(); ctx.arc(x + dx * s, y - 8 * s, 4.2 * s, 0, TAU); ctx.stroke(); dot(ctx, x + dx * s, y - 9 * s, 1.4 * s, INK); });
+  line(ctx, x - 8 * s, y + 6 * s, x - 13 * s, y + 10 * s, INK, 1.8 * s); line(ctx, x + 8 * s, y + 6 * s, x + 13 * s, y + 10 * s, INK, 1.8 * s);
+}
+/* solucan: kıvrılarak ilerleyen kalın çizgi */
+function worm(ctx, x, y, s, t = 0, col = '#e8a79a') {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 12; i++) { const u = i / 12, px = x + (u - 0.5) * 30 * s, py = y + Math.sin(u * 8 + t * 4) * 3.5 * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 6.5 * s; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 4 * s; ctx.stroke();
+}
+/* mantar */
+function mushroom(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff8787';
+  box(ctx, x - 3.5 * s, y - 8 * s, 7 * s, 9 * s, { bg: '#fff4e6', r: 2 * s, lw: 1.3 * s });
+  ctx.beginPath(); ctx.moveTo(x - 11 * s, y - 8 * s); ctx.quadraticCurveTo(x, y - 27 * s, x + 11 * s, y - 8 * s); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.stroke();
+  dot(ctx, x - 4 * s, y - 13 * s, 1.7 * s, '#fff'); dot(ctx, x + 3.5 * s, y - 15 * s, 1.3 * s, '#fff');
+}
+function cloud(ctx, x, y, s, col = '#f1f3f5') {
+  const cs = [[-11, 3, 8], [11, 3, 9], [0, -3, 10]];
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, c[2] * s, INK));
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, (c[2] - 1.6) * s, col));
+}
+/* bakteri: kapsül + kirpikler */
+function germ(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) { line(ctx, i * 4, -6, i * 5 - 3, -11, INK, 1); line(ctx, i * 4, 6, i * 5 + 3, 11, INK, 1); }
+  box(ctx, -12, -6, 24, 12, { bg: o.col || '#b197fc', r: 6, lw: 1.3 });
+  dot(ctx, -4, 0, 2.2, 'rgba(255,255,255,.75)'); dot(ctx, 4, 1, 1.5, 'rgba(255,255,255,.75)');
+  ctx.restore();
+}
+/* güneş */
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+/* kıvılcım: k 0→1'de açılan parıltı */
+function spark(ctx, x, y, r, col, k = 1) {
+  for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.3, q = clamp(k * 1.6 - 0.3, 0, 1); if (q <= 0.01) continue; line(ctx, x + Math.cos(an) * r * 0.4 * q, y + Math.sin(an) * r * 0.4 * q, x + Math.cos(an) * r * q, y + Math.sin(an) * r * q, col, 2); }
+  if (k > 0.2) dot(ctx, x, y, r * 0.22, col);
+}
+/* tilki (yandan; baş sağda): x, y gövde merkezi; yaklaşık 110×85 (s = 1) */
+function fox(ctx, x, y, s, o = {}) {
+  const col = o.col || '#e8590c', eh = 10 + 22 * (o.ear == null ? 0.5 : o.ear), N = o.snout == null ? 0.5 : o.snout, lw = Math.max(1.2, 2.2 * s);
+  ctx.save(); ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-30, 4); ctx.quadraticCurveTo(-52, 6, -56, -20); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.stroke();
+  dot(ctx, -56, -20, 7.5, '#ffffff'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.6 * s); ctx.beginPath(); ctx.arc(-56, -20, 7.5, 0, TAU); ctx.stroke();
+  [[-22, 0], [-10, 0], [12, 0], [24, 0]].forEach(p => line(ctx, p[0], 14, p[0] + 2, 32, INK, 5.5));
+  ctx.beginPath(); ctx.ellipse(0, 4, 34, 19, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  const tri = (a, b, c, fill) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); };
+  tri([14, -27], [9, -29 - eh], [23, -32], col); tri([28, -32], [35, -31 - eh], [40, -25], col);
+  tri([16.5, -29], [12.5, -30 - eh * 0.72], [21, -31], '#ffd8a8'); tri([30.5, -32.5], [35, -32 - eh * 0.72], [37.5, -28], '#ffd8a8');
+  dot(ctx, 26, -20, 14, col); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(26, -20, 14, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, -27); ctx.lineTo(38 + 16 * N, -20); ctx.lineTo(32, -12); ctx.closePath(); ctx.fillStyle = '#fff4e6'; ctx.fill(); ctx.stroke();
+  dot(ctx, 38 + 16 * N, -20, 2.6, INK); dot(ctx, 29, -23, 2.2, INK);
+  ctx.restore();
+}
+
+/* ---- 29 · besin zinciri ve ağı birimleri ---- */
+/* çekirge (baş sağda): t ile zıplar; x, y ayakların bastığı yer */
+function hopper(ctx, x, y, s, t = 0) {
+  const j = Math.max(0, Math.sin(t * 2.2));
+  ctx.save(); ctx.translate(x, y - j * 9 * s); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = '#69db7c';
+  line(ctx, -5, 3, -13, -3, INK, 2.2); line(ctx, -13, -3, -17, 9, INK, 2.2); line(ctx, 2, 4, 4, 9, INK, 1.6); line(ctx, 7, 3, 10, 9, INK, 1.6);
+  ctx.beginPath(); ctx.ellipse(-1, 0, 8, 4.2, -0.18, 0, TAU); ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke();
+  dot(ctx, 7, -2.6, 3.6, '#69db7c'); ctx.beginPath(); ctx.arc(7, -2.6, 3.6, 0, TAU); ctx.stroke();
+  line(ctx, 9, -5, 12, -11, INK, 1.1); line(ctx, 6.5, -5.6, 7.5, -12, INK, 1.1); dot(ctx, 8.6, -3.4, 1, INK);
+  ctx.restore();
+}
+/* yılan (baş sağda): t ile kıvrılır; x, y gövde merkezi */
+function snake(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20; i ? ctx.lineTo(-26 + 44 * u, Math.sin(u * 7 + t * 2) * 4) : ctx.moveTo(-26, 0); } };
+  path(); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); path(); ctx.strokeStyle = '#94d82d'; ctx.lineWidth = 4.4; ctx.stroke();
+  dot(ctx, 21, -3, 4.8, '#94d82d'); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(21, -3, 5, 4, 0, 0, TAU); ctx.stroke();
+  dot(ctx, 23, -4.4, 1.1, INK); line(ctx, 26, -3, 30.5, -3.8, '#e8590c', 1.3);
+  ctx.restore();
+}
+/* kartal (yandan; baş sağda): x, y gövde merkezi; t ile kanat çırpar */
+function eagle(ctx, x, y, s, t = 0) {
+  const w = Math.sin(t * 2.6), up = Math.max(0, w), dn = Math.max(0, -w);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = '#a9825f'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-14, -3); ctx.lineTo(-32, -8); ctx.lineTo(-33, 2); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (dn > 0.03) { ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(2, 12 + 20 * dn, 14, 16 + 24 * dn); ctx.quadraticCurveTo(12, 10 + 8 * dn, 10, 3); ctx.closePath(); ctx.fillStyle = '#8a6d4a'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#a9825f'; }
+  ctx.beginPath(); ctx.ellipse(0, 0, 20, 8, -0.08, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8, -3); ctx.quadraticCurveTo(-4, -12 - 16 * up, 8, -20 - 22 * up); ctx.quadraticCurveTo(10, -10 - 6 * up, 10, -2); ctx.closePath(); ctx.fillStyle = '#8a6d4a'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(19, -7, 8, 0, TAU); ctx.fillStyle = '#b08968'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(25, -11); ctx.lineTo(34, -8); ctx.quadraticCurveTo(36, -3, 31, -4); ctx.lineTo(25, -3); ctx.closePath(); ctx.fillStyle = '#fab005'; ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
+  dot(ctx, 21, -9.5, 1.7, INK);
+  ctx.restore();
+}
+/* serçe (yandan; baş sağda): x, y ayakların bastığı yer */
+function sparrow(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 3) * 0.6 * s); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  line(ctx, -1, -2, -1, 0, INK, 1.4); line(ctx, 3, -2, 3, 0, INK, 1.4);
+  ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(-17, -6); ctx.lineTo(-16, -3); ctx.lineTo(-8, -5); ctx.closePath(); ctx.fillStyle = '#8a6d4a'; ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -8, 10, 7.5, -0.1, 0, TAU); ctx.fillStyle = '#b08968'; ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(1, -6, 5.5, 3.6, -0.1, 0, TAU); ctx.fillStyle = '#f1e4d6'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-3, -9, 6, 3.4, -0.3, 0, TAU); ctx.fillStyle = '#8a6d4a'; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(8, -16, 6, 0, TAU); ctx.fillStyle = '#b08968'; ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(13, -16.5); ctx.lineTo(18, -15); ctx.lineTo(13, -13.5); ctx.closePath(); ctx.fillStyle = '#fab005'; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+  dot(ctx, 10, -17.5, 1.3, INK);
+  ctx.restore();
+}
+/* fare (yandan; baş sağda): x, y ayakların bastığı yer; kuyruk t ile sallanır */
+function mouse(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  line(ctx, -3, -1.5, -3, 0, INK, 1.3); line(ctx, 4, -1.5, 4, 0, INK, 1.3);
+  ctx.beginPath(); ctx.moveTo(-9, -4); ctx.quadraticCurveTo(-16, 0, -22, -2 + Math.sin(t * 3) * 2); ctx.strokeStyle = '#e8a79a'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.strokeStyle = INK; ctx.beginPath(); ctx.ellipse(0, -7, 10, 6.5, 0, 0, TAU); ctx.fillStyle = '#dee2e6'; ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(8, -10, 5.5, 0, TAU); ctx.fill(); ctx.stroke();
+  dot(ctx, 5, -15, 3.6, '#ffd8a8'); ctx.beginPath(); ctx.arc(5, -15, 3.6, 0, TAU); ctx.lineWidth = 1.1; ctx.stroke();
+  line(ctx, 12, -9, 17, -8.5, INK, 0.8); line(ctx, 12, -9.5, 17, -10.5, INK, 0.8);
+  dot(ctx, 9.5, -11.5, 1.2, INK); dot(ctx, 13.5, -9.5, 1.4, '#fa5252');
+  ctx.restore();
+}
+/* koyun (yandan; baş sağda): x, y ayakların bastığı yer */
+function sheep(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  [-12, -5, 5, 12].forEach(p => line(ctx, p, -10, p, 0, INK, 2.4));
+  const W = [[-10, -16, 9], [0, -20, 10], [10, -16, 9], [-4, -12, 7], [5, -12, 7], [-14, -10, 6]];
+  W.forEach(c => dot(ctx, c[0], c[1], c[2], '#ffffff')); W.forEach(c => { ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, TAU); ctx.lineWidth = 1.3; ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(17, -18, 7, 5.5, 0.1, 0, TAU); ctx.fillStyle = '#868e96'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(13, -22, 4, 2, -0.4, 0, TAU); ctx.fill(); ctx.stroke();
+  dot(ctx, 16, -25, 3.5, '#ffffff'); ctx.beginPath(); ctx.arc(16, -25, 3.5, 0, TAU); ctx.stroke();
+  dot(ctx, 19, -19, 1.3, '#ffffff');
+  ctx.restore();
+}
+/* ölü yaprak: o.a saydamlık; x, y merkez */
+function leaf(ctx, x, y, s, o = {}) {
+  const a = o.a == null ? 1 : o.a; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.rotate(o.rot == null ? -0.2 : o.rot); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(-4, -11, 11, -2); ctx.quadraticCurveTo(13, 0, 11, 2); ctx.quadraticCurveTo(-4, 11, -13, 0); ctx.closePath(); ctx.fillStyle = o.col || '#b08968'; ctx.fill(); ctx.stroke();
+  line(ctx, -10, 0, 8, 0, INK, 1);
+  ctx.restore();
+}
+/* diş: kind 'canine' (köpek dişi) ya da 'molar' (azı dişi); x, y diş eti çizgisi */
+function tooth(ctx, x, y, s, kind) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.fillStyle = '#ffffff';
+  if (kind === 'canine') {
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-3.5, -14); ctx.quadraticCurveTo(0, -23, 3.5, -14); ctx.lineTo(5, 0); ctx.quadraticCurveTo(0, 3, -5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-3.5, 2); ctx.quadraticCurveTo(-2.5, 10, 0, 14); ctx.quadraticCurveTo(2.5, 10, 3.5, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -6); ctx.quadraticCurveTo(-9, -11, -4.5, -11); ctx.quadraticCurveTo(-1, -11, 0, -8); ctx.quadraticCurveTo(1, -11, 4.5, -11); ctx.quadraticCurveTo(9, -11, 9, -6); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    [-7, 1].forEach(p => { ctx.beginPath(); ctx.moveTo(p, 1); ctx.lineTo(p + 2, 9); ctx.lineTo(p + 5, 1); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+  }
+  ctx.restore();
+}
+/* tek bölmeli mide: x, y merkez */
+function stom1(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillStyle = '#ffc9c9';
+  ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(-8, -6); ctx.quadraticCurveTo(-20, 4, -8, 12); ctx.quadraticCurveTo(6, 20, 14, 8); ctx.quadraticCurveTo(18, 0, 8, -4); ctx.quadraticCurveTo(0, -8, -4, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+/* dört bölmeli mide: işkembe, börkenec, kırkbayır, şirden; x, y merkez; o.sel seçili bölme (turuncu), o.num numaralar */
+function stom4(ctx, x, y, s, o = {}) {
+  const C = [[-58, 6, 46, 40], [22, -38, 24, 20], [70, -14, 24, 24], [66, 56, 19, 26]], lw = Math.max(0.8, 1.4 * s);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = INK;
+  C.forEach((c, i) => {
+    const px = x + c[0] * s, py = y + c[1] * s, rx = c[2] * s, ry = c[3] * s, on = o.sel === i;
+    ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, TAU); ctx.fillStyle = on ? '#ffa94d' : '#ffc9c9'; ctx.fill(); ctx.strokeStyle = on ? ACC : INK; ctx.lineWidth = (on ? 2.8 : 1.4) * Math.max(0.6, s); ctx.stroke();
+    if (s >= 0.7) {
+      ctx.strokeStyle = 'rgba(38,34,46,.45)'; ctx.lineWidth = 1;
+      if (i === 0) [[-22, -8], [-4, 12], [-34, 22], [6, -12], [-16, 28]].forEach(p => dot(ctx, px + p[0] * s, py + p[1] * s, 1.6 * s, 'rgba(38,34,46,.4)'));
+      if (i === 1) [[-9, -4], [4, 3], [9, -7], [-2, -10]].forEach(p => { ctx.beginPath(); ctx.arc(px + p[0] * s, py + p[1] * s, 4 * s, 0, TAU); ctx.stroke(); });
+      if (i === 2) for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(px + j * 9 * s, py - 17 * s); ctx.quadraticCurveTo(px + j * 9 * s - 5 * s, py, px + j * 9 * s, py + 17 * s); ctx.stroke(); }
+      if (i === 3) [[-7, -8], [6, -3], [-4, 8], [7, 12]].forEach(p => dot(ctx, px + p[0] * s, py + p[1] * s, 1.5 * s, 'rgba(38,34,46,.4)'));
+      ctx.strokeStyle = INK;
+    }
+    if (o.num) { dot(ctx, px, py, 9 * s, INK); label(ctx, String(i + 1), px, py + 4.5 * s, { size: 12 * s, w: 900, color: '#fff', align: 'center' }); }
+  });
+  ctx.restore();
+}
+/* bağırsak: kıvrımlı boru; x, y sol üst uç, w genişlik, n geçiş, dy sıra aralığı */
+function gut(ctx, x, y, w, n, dy, col = '#ffc9c9') {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const path = () => { ctx.beginPath(); ctx.moveTo(x, y); for (let i = 0; i < n; i++) ctx.lineTo(i % 2 === 0 ? x + w : x, y + (i + 1) * dy); };
+  path(); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); path(); ctx.strokeStyle = col; ctx.lineWidth = 5.5; ctx.stroke();
+}
+/* arke: yuvarlak hücre */
+function arkea(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2) * 0.25); ctx.scale(s, s);
+  dot(ctx, 0, 0, 11, INK); dot(ctx, 0, 0, 9.5, '#63e6be'); dot(ctx, -3, -3, 2.4, 'rgba(255,255,255,.75)'); dot(ctx, 3.5, 2, 1.6, 'rgba(255,255,255,.75)');
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.3; line(ctx, Math.cos(a) * 11, Math.sin(a) * 11, Math.cos(a) * 15, Math.sin(a) * 15, INK, 1.1); }
+  ctx.restore();
+}
+/* cıvık mantar (protist) */
+function slime(ctx, x, y, s, t = 0) {
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, r = (13 + Math.sin(a * 3 + t * 1.4) * 2.5) * s; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8); }
+  ctx.closePath(); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  dot(ctx, x - 3 * s, y - 2 * s, 2.6 * s, '#f08c00'); dot(ctx, x + 4 * s, y + 3 * s, 1.8 * s, '#f08c00'); dot(ctx, x + 2 * s, y - 5 * s, 1.3 * s, '#f08c00');
+}
+/* ayı (yandan; baş sağda): x, y gövde merkezi */
+function bear(ctx, x, y, s, o = {}) {
+  const c = o.col || '#a9825f';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = c; ctx.lineWidth = 1.5;
+  [[-20, 14], [-10, 14], [8, 14], [18, 14]].forEach(p => { ctx.beginPath(); ctx.ellipse(p[0], p[1], 5, 8, 0, 0, TAU); ctx.fill(); ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  dot(ctx, -27, -6, 4, c); ctx.beginPath(); ctx.arc(-27, -6, 4, 0, TAU); ctx.stroke();
+  dot(ctx, 24, -8, 11, c); ctx.beginPath(); ctx.arc(24, -8, 11, 0, TAU); ctx.stroke();
+  [[17, -18], [30, -18]].forEach(p => { dot(ctx, p[0], p[1], 4.4, c); ctx.beginPath(); ctx.arc(p[0], p[1], 4.4, 0, TAU); ctx.stroke(); });
+  ctx.beginPath(); ctx.ellipse(32, -4.5, 6, 4.4, 0, 0, TAU); ctx.fillStyle = '#d9bfa6'; ctx.fill(); ctx.stroke(); dot(ctx, 35.5, -6, 1.8, INK); dot(ctx, 27, -11, 1.5, INK);
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+
+/* ---- ders yerleşim yardımcıları ----
+   çizim alanı (stage): masaüstünde sol kutunun üstü 376x332 birim, mobilde üst kutu 310x250. Aynı resim ölçeklenir;
+   d(ctx) şekilleri 0..376 x 0..332 koordinatında çizer, yazılar dönüşümün dışına M(x, y) ile konur.
+   o.h: sol kutunun yüksekliği (varsayılan 392; altta kalan yer masaüstünde örnek ve istatistik için) */
+const SK = sm => (sm ? Math.min(310 / 376, 250 / 332) : 1), SOX = sm => (sm ? 6 + (310 - 376 * SK(sm)) / 2 : 8);
+function stage(st, g, d, o = {}) {
+  const B = start(st, g), { ctx } = B, sm = B.small, k = SK(sm), ox = SOX(sm);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : (o.h || 392), { bg: '#fff', r: 16 });
+  ctx.save(); ctx.translate(ox, 8); ctx.scale(k, k); d(ctx, k); ctx.restore();
+  return { ctx, sm, k, M: (x, y) => [ox + x * k, 8 + y * k] };
+}
+/* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
+const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* wrapText gibi satırlara böler ama çizmez; satır sayısını döndürür (kutu yüksekliği için) */
+function wrapLines(ctx, text, maxW, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = String(text).split(' '); let ln = '', n = 0;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t).width > maxW) { n++; ln = wd; } else ln = t; }
+  return n + (ln ? 1 : 0);
+}
+/* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı
+   masaüstünde kutu metne göre boyutlanır (o.boxH: en küçük yükseklik), hap ve not kutunun altına gelir;
+   kutu yalnız masaüstünde, msub / mnote yalnız mobilde çizilir */
+const BOXT = { size: 11, w: 700, color: INK, align: 'center' };
+function side(B, o) {
+  const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
+  if (!sm) {
+    box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
+    btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
+    let y = o.y0;
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 4;
+    if (o.box) { const h = Math.max(o.boxH || 0, 14 + wrapLines(ctx, o.box, 181, BOXT) * 15.5 + 6); box(ctx, 404, y, 197, h, { bg: TINTC, r: 12 }); wrapText(ctx, o.box, 502, y + 17, 181, 15.5, BOXT); y += h + 7; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 32; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y + 3, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' }) + 2;
+    if (o.lines) bullets(ctx, o.lines, 404, y + 6, 197, { size: 10.5, lh: 13.5 });
+    return;
+  }
+  box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+  btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
+  let y = o.my0;
+  /* my0: hapın merkezi (alt başlık varsa ilk satır); o.mpill === false ise mobilde hap çizilmez */
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 21; }
+  if (o.pill && o.mpill !== false) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 27; }
+  const note = o.mnote || o.note;
+  if (note) y = wrapText(ctx, note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
+}
+/* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2;
+   qbtns dört düğme: masaüstünde dikey sıra, mobilde 2x2 (tek sıraya dört düğme sığmaz) */
+const vbtns = (n, sm) => Array.from({ length: n }, (_, i) => sm ? [12 + i * (294 / n), 274, 294 / n - 5, 32] : [404, 54 + i * 46, 197, 38]);
+const hbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]];
+const gbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32], [12, 312, 144, 32], [166, 312, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]];
+const qbtns = sm => (sm ? gbtns(sm) : vbtns(4, false));
+
+/* ---- 29 · ortak sahne parçaları ---- */
+const PCOL = ['#b2f2bb', '#d8f5a2', '#ffe066', '#ffc078', '#ffa94d', '#ffb9b9'];
+/* piramit basamakları (resim koordinatı 376x332): i = 0 en alt. Dönüş: [{x, y, w, h, i}] (y üst kenar) */
+function pyrects(n, o = {}) {
+  const h = o.h || Math.min(50, 250 / n), R = [];
+  for (let i = 0; i < n; i++) { const w = 320 - i * 50, x = 188 - w / 2, y = 322 - (i + 1) * h; R.push({ x, y, w, h, i }); }
+  return R;
+}
+function pyramid(ctx, n, o = {}) {
+  const R = pyrects(n, o);
+  R.forEach(r => { const on = o.sel === r.i; box(ctx, r.x, r.y, r.w, r.h, { bg: (o.cols || PCOL)[r.i], lw: on ? 3 : 2, col: on ? ACC : INK, r: 8 }); if (on) { ctx.fillStyle = 'rgba(255,255,255,.38)'; rr(ctx, r.x + 2, r.y + 2, r.w - 4, r.h - 4, 6); ctx.fill(); } });
+  return R;
+}
+/* düğme dizileri: pbtns beş düğme (masaüstünde dikey, mobilde 3+2), kbtns altı düğme (2x3, mobil 3x2), rbtns üç düğme
+   (masaüstünde dikey, mobilde alt alta üç geniş satır: uzun etiket sığsın) */
+const pbtns = sm => Array.from({ length: 5 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : vbtns(5, false)[i]);
+const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
+const rbtns = sm => (sm ? [[12, 274, 298, 30], [12, 308, 298, 30], [12, 342, 298, 30]] : vbtns(3, false));
+
+/* besin ağı (resim koordinatı 376x332). Zincirler: 0 bitki→çekirge→serçe→yılan→kartal · 1 bitki→fare→kartal ·
+   2 bitki→çekirge→kurbağa→yılan→kartal. WN: okların bağlandığı gövde merkezleri */
+const WN = { bitki: [50, 238], cekirge: [150, 211], fare: [150, 262], kurbaga: [242, 255], serce: [250, 157], yilan: [322, 232], kartal: [338, 122] };
+const GAP = { bitki: 26, cekirge: 18, fare: 18, kurbaga: 15, serce: 15, yilan: 22, kartal: 26 };
+const WL = [{ a: 'bitki', b: 'cekirge', ch: [0, 2] }, { a: 'cekirge', b: 'serce', ch: [0] }, { a: 'serce', b: 'yilan', ch: [0] }, { a: 'yilan', b: 'kartal', ch: [0, 2] }, { a: 'bitki', b: 'fare', ch: [1] }, { a: 'fare', b: 'kartal', ch: [1] }, { a: 'cekirge', b: 'kurbaga', ch: [2] }, { a: 'kurbaga', b: 'yilan', ch: [2] }];
+const WO = [
+  ['bitki', (c, x, y) => { tree(c, x, y + 22, 0.85); grass(c, x - 20, y + 22, 1.2); grass(c, x + 18, y + 22, 1.1); flower(c, x + 30, y + 23, 1.2); }],
+  ['cekirge', (c, x, y, t) => hopper(c, x, y + 9, 1.5, t)], ['fare', (c, x, y, t) => mouse(c, x, y + 8, 1.6, t)],
+  ['kurbaga', (c, x, y) => frog(c, x, y + 7, 1.6)], ['serce', (c, x, y, t) => sparrow(c, x, y + 9, 1.7, t)],
+  ['yilan', (c, x, y, t) => snake(c, x, y, 1.15, t)], ['kartal', (c, x, y, t) => eagle(c, x, y, 0.62, t)]];
+const WLBL = [['bitki', 50, 280], ['çekirge', 150, 180], ['fare', 150, 290], ['kurbağa', 242, 286], ['serçe', 216, 138], ['yılan', 322, 260], ['kartal', 338, 86]];
+/* o.show: görünen zincir sayısı (0..3), o.q: son eklenen zincirin çizilme oranı, o.hot: vurgulu oklar (Set), o.hotN: vurgulu canlılar,
+   o.fade: vurgu dışını soluklaştır, o.dead: kaldırılan canlı (okları kırmızı kesik çizgi, kendisi soluk) */
+function web(ctx, t, o = {}) {
+  const sh = o.show == null ? 3 : o.show, q = o.q == null ? 1 : o.q, dim = !!o.fade, hot = o.hot || new Set(), hotN = o.hotN || new Set(), a0 = ctx.globalAlpha;
+  const seen = n => WL.some(l => Math.min(...l.ch) < sh && (l.a === n || l.b === n));
+  ctx.save(); ctx.lineCap = 'round';
+  WL.forEach(l => {
+    const c = Math.min(...l.ch); if (c >= sh) return;
+    const A = WN[l.a], B = WN[l.b], dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    const x1 = A[0] + ux * GAP[l.a], y1 = A[1] + uy * GAP[l.a], x2 = B[0] - ux * GAP[l.b], y2 = B[1] - uy * GAP[l.b], k = c === sh - 1 ? q : 1;
+    if (k < 0.05) return;
+    const dead = o.dead === l.a || o.dead === l.b, on = hot.has(l);
+    ctx.globalAlpha = a0 * (dim && !on && !dead ? 0.2 : 1);
+    if (dead) ctx.setLineDash([6, 5]);
+    arrow(ctx, x1, y1, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, dead ? COL.bad : on ? ACC_DK : '#868e96', on || dead ? 3 : 2.2);
+    ctx.setLineDash([]);
+  });
+  WO.forEach(g => { const n = g[0]; if (!seen(n)) return; const P = WN[n]; ctx.globalAlpha = a0 * (o.dead === n ? 0.3 : dim && !hotN.has(n) ? 0.25 : 1); ctx.save(); g[1](ctx, P[0], P[1], t); ctx.restore(); });
+  ctx.restore();
+}
+/* ağındaki canlı adları (stage'in dışında, M ile) */
+function webLbl(ctx, M, o = {}) {
+  const dim = !!o.fade, hot = o.hotN || new Set();
+  WLBL.forEach(l => { const p = M(l[1], l[2]), dead = o.dead === l[0]; label(ctx, l[0], p[0], p[1], { size: 10, w: 800, color: dead ? COL.bad : dim && !hot.has(l[0]) ? COL.muted : INK, align: 'center', stroke: '#fff', sw: 3 }); });
+}
+const XPOS = { cekirge: [126, 204], serce: [280, 134], fare: [106, 240], kurbaga: [274, 230], yilan: [352, 206], kartal: [306, 100] };
+const EATEN = { serce: ['yilan'], cekirge: ['serce', 'kurbaga'], fare: ['kartal'], yilan: ['kartal'], kartal: [] };
+
+/* ---- açılış: zincir zincir besin ağı ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 tek zincir · 1 ikinci zincir · 2 üçüncü zincir · 3 artık besin ağı */
+  const ROWS = ['bitki → çekirge → serçe → yılan → kartal', 'bitki → fare → kartal', 'bitki → çekirge → kurbağa → yılan → kartal', 'üç zincir kesişiyor: besin ağı'];
+  const NOTE = ['tek sıra: besin zinciri', 'kartal burada 3. düzeyde', 'kurbağa da çekirgeyi yer', 'ÖSYM böyle sorar'];
+  const CAP = ['besin zinciri', 'ikinci zincir', 'üçüncü zincir', 'artık besin ağı'], SMP = ['1. zincir', '2. zincir', '3. zincir', 'besin ağı'];
+  let tg = 0, t0 = -9;
+  onClick(st, () => { tg = (tg + 1) % 4; t0 = st.t; });
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = anim(t - t0, 1.0), X = sm ? 8 : 40, Y = sm ? 44 : 76, W = sm ? 254 : 440, H = sm ? 148 : 208, cx = X + W / 2, cy = Y + H / 2, u = sm ? 0.52 : 0.74;
+    const pop = tg === 3 ? 1 + 0.08 * back(clamp(e * 1.2, 0, 1)) : 1;
+    box(ctx, X, Y, W, H, { bg: TINTC, r: 12 });
+    ctx.save(); ctx.beginPath(); rr(ctx, X, Y, W, H, 12); ctx.clip(); ctx.translate(cx, cy); ctx.scale(u * pop, u * pop); ctx.translate(-195, -184);
+    web(ctx, t, { show: tg + 1, q: tg ? e : 1 });
+    ctx.restore();
+    label(ctx, CAP[tg], cx, sm ? Y + 12 : Y + H - 13, { size: sm ? 10 : 12, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+    if (!sm && tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', cx + 76, cy - 62, t);
+    if (!sm) {
+      label(ctx, 'besin zinciri ve ağı', 500, 24, { size: 11, w: 800, color: COL.muted });
+      pillFit(ctx, tg === 3 ? 'besin ağı' : `zincir ${tg + 1} / 3`, 800, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 508, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 522, y, { size: 13, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 522, y + 20, { size: 12.5, w: 700, color: COL.muted }); }
+      pillFit(ctx, 'her tıklamada bir zincir: besin ağı', 730, 294, 440, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
+      if (tg === 3) pillFit(ctx, 'artık besin ağı', 161, 218, 280, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir zincir', 138, 218, 190, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', 292, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · zincirden ağa ---- */
+scene('sc-ag', st => {
+  const MODS = ['ag', 'kurallar'], NA = ['Yeşil bitki', 'Çekirge', 'Serçe', 'Yılan', 'Kartal', 'Fare'], KA = ['bitki', 'cekirge', 'serce', 'yilan', 'kartal', 'fare'];
+  const NK = ['Biyokütle', 'Enerji', 'Zehirli madde'], VERD = ['BİYOKÜTE AZALIR', 'ENERJİ AZALIR', 'ZEHİR BİRİKİR'], EV = ['1000 J', '100 J', '10 J', '1 J', '0,1 J'], BW = [130, 100, 70, 42, 20];
+  const FBI = ['Yeşil bitki üç zincirin de başında: üretici, yani 1. trofik düzey. Onu yiyenler yukarı doğru sıralanır.',
+    'Çekirge iki zincirde var: onu serçe ve kurbağa yer. İkisinde de 2. trofik düzeydedir.',
+    'Serçe tek zincirde: çekirgeyi yer, yılan onu yer. 3. trofik düzeydedir.',
+    'Yılan iki zincirde avcıdır: serçe ve kurbağayı yer, kartal onu yer. 4. trofik düzeydedir.',
+    'Kartal üç zincirin de sonunda: iki zincirde 5., fareyle başlayan zincirde 3. trofik düzeydedir.',
+    'Fare tek zincirde: bitkiyi yer, kartal onu yer. 2. trofik düzeydedir.'];
+  const TXTA = ['Üç zincirin de başı: üretici, 1. düzey.', 'Serçe ve kurbağa onu yer: 2. düzey.', 'Çekirgeyi yer; yılan onu yer: 3. düzey.', 'Serçe ve kurbağayı yer: 4. düzey.', 'İki zincirde 5., birinde 3. düzey.', 'Bitkiyi yer; kartal onu yer: 2. düzey.'];
+  const FBK = ['Biyokütle azalır: üreticiden son tüketiciye her basamakta toplam canlı kütle düşer.',
+    'Potansiyel enerji azalır: her basamakta yaklaşık onda biri sonrakine geçer (1000 J → 100 J → 10 J → 1 J).',
+    'Dokularda biriken zehirli madde artar: çözünmeyen ve atılamayan zehir üst basamaklarda üst üste birikir.'];
+  const TXTK = ['Her basamakta toplam canlı kütle düşer.', 'Her basamakta yaklaşık onda biri geçer.', 'Atılamayan zehir üstte birikir.'];
+  let mod = 'ag', k = 0, sT = -9;
+  const btns = sm => (mod === 'ag' ? kbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'ag' ? FBI : FBK)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'ag' ? 6 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ag = mod === 'ag';
+    const S = stage(st, g, c => {
+      if (ag) {
+        const node = KA[k], hot = new Set(WL.filter(l => l.a === node || l.b === node)), hotN = new Set([node]); hot.forEach(l => { hotN.add(l.a); hotN.add(l.b); });
+        web(c, t, { hot, hotN, fade: true, q: anim(t - sT, 0.5) });
+      } else {
+        const R = pyramid(c, 5), gr = anim(t - sT, 0.7);
+        grass(c, 210, 320, 1.2); grass(c, 236, 320, 1.1); tree(c, 300, 320, 0.6);
+        hopper(c, 222, 268, 1.2, t); mouse(c, 278, 268, 1.2, t + 1);
+        sparrow(c, 232, 218, 1.0, t); frog(c, 282, 208, 1.1);
+        snake(c, 222, 147, 0.75, t); eagle(c, 222, 97, 0.42, t);
+        R.forEach((r, i) => {
+          const w = BW[i] * gr; if (w < 2) return;
+          if (k < 2) box(c, r.x + 14, r.y + r.h / 2 - 9, w, 18, { bg: k ? '#ffa94d' : '#40c057', col: INK, lw: 1.2, r: 5 });
+          else for (let j = 0; j < 12 * gr; j++) { if (j >= [1, 2, 4, 8, 12][i]) break; dot(c, r.x + 22 + (j % 4) * 15, r.y + r.h / 2 - 7 + ((j / 4) | 0) * 15, 4.2, '#9c36b5'); }
+        });
+      }
+    });
+    const { ctx, M } = S;
+    let p = M(188, ag ? 38 : 38);
+    if (ag) {
+      const node = KA[k], hot = new Set(WL.filter(l => l.a === node || l.b === node)), hotN = new Set([node]); hot.forEach(l => { hotN.add(l.a); hotN.add(l.b); });
+      webLbl(ctx, M, { fade: true, hotN });
+      tag(ctx, NA[k].toUpperCase(), p[0], p[1], 200, { bg: '#fff', size: 11 });
+      side(S, { title: 'BESİN AĞI', btns: kbtns, names: NA, on: k, y0: 208, my0: 362, sub: 'üç zincir, tek ağ', box: TXTA[k], note: 'Birden fazla besin zinciri birbirine bağlanınca besin ağı oluşur.', mnote: 'Birden fazla besin zinciri birbirine bağlanınca besin ağı oluşur.' });
+    } else {
+      const R = pyrects(5), up = k === 2;
+      if (k === 1) R.forEach((r, i) => { const q = M(r.x + 14 + BW[i] + 8, r.y + r.h / 2); label(ctx, EV[i], q[0], q[1], { size: 11, w: 900, color: ACC_DK, base: 'middle' }); });
+      tag(ctx, VERD[k], p[0], p[1], 300, { bg: up ? ACC : '#1971c2', color: '#fff', size: 11 });
+      side(S, { title: 'YUKARI ÇIKTIKÇA', btns: sm => vbtns(3, sm), names: NK, on: k, y0: 208, my0: 322, sub: 'piramit kuralları ağılda da geçerli', box: TXTK[k], pill: up ? 'ARTAR ↑' : 'AZALIR ↓', pillCol: up ? ACC : '#1971c2', note: 'Ayrıştırıcılar (mikroorganizmalar) şekilde gösterilmez ama her basamakta vardır.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · ototrof, heterotrof ---- */
+scene('sc-adlar', st => {
+  const MODS = ['adlar', 'omnivor'], NA = ['Üretici', 'Tüketici', 'Ayrıştırıcı'], NO = ['1. düzey', '2. düzey', '4. düzey', 'Ayrıştırıcılar'];
+  const AD = ['OTOTROF', 'HETEROTROF', 'SAPROTROF'];
+  const FB = ['Üreticilere ototrof denir: besinini kendi üretir. Fotosentez yapan prokaryot ve ökaryotlar ile kemosentez yapan bazı bakteri ve arkeler üreticidir.',
+    'Tüketicilere heterotrof denir: hazır besinle beslenir. Etçiller karnivor, otçullar herbivor, hepçiller omnivordur; parazit ve saprotroflar da heterotrof beslenir.',
+    'Ayrıştırıcılara saprotrof denir: organik artıkları parçalar. Bazı bakteriler, bazı arkeler, protistler ve mantarlar ayrıştırıcı olabilir; prokaryot ya da ökaryot olabilir.'];
+  const TXT = ['Ototrof: fotosentez ya da kemosentezle besin üretir.', 'Heterotrof: etçil, otçul, hepçil, parazit.', 'Saprotrof: bazı bakteri, arke, protist, mantar.'];
+  const FB2 = ['Yazılmaz! Birinci trofik düzey yalnız üreticilerindir; hepçil besinini kendi üretmez.',
+    'Yazılır: hepçil ot yerken otçulların (birinci tüketici) bulunduğu 2. düzeydedir.',
+    'Yazılır: hepçil et yerken etçillerin bulunduğu düzeydedir; 4. düzey de olabilir.',
+    'Yazılmaz! Ayrıştırıcı basamağı saprotroflarındır; hepçil yediği için oraya yazılmaz.'];
+  const TXT2 = ['Üretici basamağı yalnız ototroflarındır.', 'Ot yiyorsa otçulların arasında: 2. düzey.', 'Et yiyorsa etçillerin arasında: 4. düzey.', 'Ayrıştırıcı basamağı saprotroflarındır.'];
+  const BEAR = [[275, 302], [270, 264], [248, 178], [312, 92]];
+  let mod = 'adlar', k = 0, sT = -9;
+  const btns = sm => (mod === 'adlar' ? vbtns(3, sm) : qbtns(sm));
+  const say = () => setFb(st, (mod === 'adlar' ? FB : FB2)[k], mod === 'omnivor' ? (k === 1 || k === 2 ? 'good' : 'bad') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'adlar' ? 3 : 4); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ad = mod === 'adlar';
+    const S = stage(st, g, c => {
+      if (ad) {
+        const X0 = [20, 136, 252], a0 = c.globalAlpha;
+        X0.forEach((x, i) => box(c, x, 52, 104, 264, { bg: i === k ? TINTC : '#f8f9fa', col: i === k ? ACC : INK, lw: i === k ? 3 : 2, r: 12 }));
+        [0, 1, 2].forEach(i => {
+          c.globalAlpha = a0 * (i === k ? 1 : 0.4);
+          if (i === 0) { tree(c, 60, 112, 0.75); grass(c, 100, 112, 0.9); sun(c, 108, 72, 7); arkea(c, 62, 192, 0.9, t); germ(c, 94, 192, 0.9, { rot: 0.5 }); }
+          if (i === 1) { fox(c, 180, 80, 0.4); hopper(c, 188, 174, 1.3, t); bear(c, 188, 242, 0.45); }
+          if (i === 2) { mushroom(c, 304, 104, 1.2); germ(c, 304, 172, 1.3, { rot: -0.4 }); slime(c, 304, 246, 1.2, t); }
+        });
+        c.globalAlpha = a0;
+      } else {
+        box(c, 24, 46, 328, 70, { bg: TINTC, r: 12, lw: 2 });
+        mushroom(c, 84, 110, 1.0); germ(c, 146, 96, 1.0, { rot: -0.4 }); slime(c, 204, 98, 0.95, t); arkea(c, 258, 96, 0.9, t);
+        pyramid(c, 4, { h: 42 });
+        grass(c, 120, 320, 1.2); grass(c, 150, 320, 1.1); tree(c, 200, 320, 0.6);
+        hopper(c, 150, 274, 1.3, t); frog(c, 186, 226, 1.2); sparrow(c, 250, 232, 1.1, t); snake(c, 200, 172, 0.65, t);
+        bear(c, BEAR[k][0], BEAR[k][1], k === 3 ? 0.45 : 0.5);
+      }
+    });
+    const { ctx, M } = S;
+    let p = M(188, ad ? 20 : 22);
+    if (ad) {
+      [['ÜRETİCİ', 72], ['TÜKETİCİ', 188], ['AYRIŞTIRICI', 304]].forEach((l, i) => { const q = M(l[1], 40); label(ctx, l[0], q[0], q[1], { size: 11, w: 900, color: i === k ? ACC_DK : INK, align: 'center', stroke: '#fff', sw: 3 }); });
+      [['fotosentez', 72, 132], ['prokaryot,', 72, 146], ['+ ökaryot', 72, 158], ['kemosentez', 72, 218], ['prokaryotlar', 72, 232], ['etçil', 188, 108], ['karnivor', 188, 122], ['otçul', 188, 194], ['herbivor', 188, 208], ['hepçil', 188, 266], ['omnivor', 188, 280], ['mantar', 304, 122], ['bakteri, arke', 304, 204], ['cıvık mantar', 304, 276]].forEach(l => { const q = M(l[1], l[2]); label(ctx, l[0], q[0], q[1], { size: 9.5, w: 800, color: COL.muted, align: 'center' }); });
+      [0, 1, 2].forEach(i => { const q = M([72, 188, 304][i], 300); label(ctx, ['ototrof', 'heterotrof', 'saprotrof'][i], q[0], q[1], { size: 12.5, w: 900, color: i === k ? ACC_DK : COL.muted, align: 'center' }); });
+      side(S, { title: 'BESLENME ŞEKLİ', btns: sm => vbtns(3, sm), names: NA, on: k, y0: 208, my0: 322, sub: 'her grubun bir adı var', box: TXT[k], pill: AD[k], note: 'Fotosentezi prokaryot ve ökaryotlar, kemosentezi bazı bakteri ve arkeler yapar.' });
+    } else {
+      const ok = k === 1 || k === 2, b = BEAR[k];
+      let q = M(188, 62); label(ctx, 'ayrıştırıcılar: her basamakta çalışır', q[0], q[1], { size: 9.5, w: 800, color: COL.muted, align: 'center' });
+      [[40, 301, '1. düzey'], [65, 259, '2. düzey'], [90, 217, '3. düzey'], [115, 175, '4. düzey']].forEach(l => { const w = M(l[0], l[1]); label(ctx, l[2], w[0], w[1], { size: 10, w: 900, align: 'left', stroke: 'rgba(255,255,255,.8)', sw: 3 }); });
+      q = M(b[0] + 30, b[1] - 16); mark(ctx, q[0], q[1], ok ? 'ok' : 'bad', ok ? '#2f9e44' : COL.bad, 6);
+      tag(ctx, ok ? 'YAZILIR' : 'YAZILMAZ', p[0], p[1], 200, { bg: ok ? ACC : COL.bad, color: '#fff', size: 11 });
+      side(S, { title: 'HEPÇİL NEREYE?', btns: qbtns, names: NO, on: k, y0: 254, my0: 362, sub: 'geviş getirenlerde', box: TXT2[k], pill: ok ? 'YAZILIR' : 'YAZILMAZ', pillCol: ok ? ACC : COL.bad, note: 'Hepçil yediğine göre tüketici düzeylerine yazılır.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · sindirim sistemi ---- */
+scene('sc-sindirim', st => {
+  const MODS = ['karsilastir', 'mide'], NK = ['Etçil', 'Otçul'], NM = ['İşkembe', 'Börkenec', 'Kırkbayır', 'Şirden'];
+  const FB = ['Etçilde köpek dişleri ön plandadır, mide tek bölmelidir, bağırsak kısadır: etin sindirimi kolaydır. Tilkinin bağırsağı kısadır.',
+    'Otçulda azı dişleri ön plandadır, mide birden fazla bölmeli olabilir, bağırsak uzundur: ottaki selülozu sindirmek zordur. Koyunun bağırsağı çok uzundur.'];
+  const TXT = ['Köpek dişi, tek bölmeli mide, kısa bağırsak: eti sindirmek kolay.', 'Azı dişi, bölmeli mide, uzun bağırsak: selülozu sindirmek zor.'];
+  const FB2 = ['İşkembe: en büyük bölme. Yenen ot burada mikroorganizmalarla mayalanır; geviş getirilen ot buradan ağza yükselir.',
+    'Börkenec: iç yüzeyi petek görünümlüdür; geviş getirme sırasında otun ağza yükselmesine yardım eder.',
+    'Kırkbayır: iç yüzeyinde çok sayıda yaprakçık vardır; otu ezerek sıkıştırır, suyunu emer.',
+    'Şirden: gerçek midedir. Mide sıvısı (HCl ve enzim) burada salgılanır; proteinlerin sindirimi burada başlar.'];
+  const TXT2 = ['En büyük bölme: otu mikroorganizmalar mayalar.', 'Petek görünümlü: otun ağza yükselmesine yardım eder.', 'Yaprakçıklı: otu ezer, suyunu emer.', 'Gerçek mide: mide sıvısı ve enzimler burada.'];
+  let mod = 'karsilastir', k = 0, sT = -9;
+  const btns = sm => (mod === 'karsilastir' ? hbtns(sm) : qbtns(sm));
+  const say = () => setFb(st, (mod === 'karsilastir' ? FB : FB2)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'karsilastir' ? 2 : 4); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ka = mod === 'karsilastir';
+    const S = stage(st, g, c => {
+      if (ka) {
+        const a0 = c.globalAlpha;
+        [0, 1].forEach(i => {
+          c.globalAlpha = a0 * (i === k ? 1 : 0.35);
+          if (i === 0) { fox(c, 104, 87, 0.4); tooth(c, 104, 132, 1.0, 'canine'); tooth(c, 128, 132, 1.0, 'canine'); stom1(c, 116, 190, 1.1); gut(c, 92, 240, 48, 3, 14); }
+          else { sheep(c, 262, 100, 0.85); tooth(c, 240, 132, 1.0, 'molar'); tooth(c, 282, 132, 1.0, 'molar'); stom4(c, 258, 190, 0.38); gut(c, 214, 236, 92, 5, 10.5); }
+        });
+        c.globalAlpha = a0;
+      } else stom4(c, 160, 190, 1.25, { sel: k, num: true });
+    });
+    const { ctx, M } = S;
+    let p = M(188, ka ? 16 : 22);
+    if (ka) {
+      [['ETÇİL', 116], ['OTÇUL', 260]].forEach(l => { const q = M(l[1], 48); label(ctx, l[0], q[0], q[1], { size: 12, w: 900, align: 'center', stroke: '#fff', sw: 3 }); });
+      [['diş', 134], ['mide', 192], ['bağırsak', 262]].forEach(l => { const q = M(26, l[1]); label(ctx, l[0], q[0], q[1], { size: 10, w: 900, color: COL.muted }); });
+      [['köpek dişi', 116, 156], ['azı dişi', 261, 156], ['kısa', 116, 300], ['uzun', 260, 308]].forEach(l => { const q = M(l[1], l[2]); label(ctx, l[0], q[0], q[1], { size: 9.5, w: 800, color: ACC_DK, align: 'center' }); });
+      tag(ctx, k ? 'OTÇUL · HERBİVOR' : 'ETÇİL · KARNİVOR', p[0], p[1], 240, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'BESİNE GÖRE SİNDİRİM', btns: hbtns, names: NK, on: k, y0: 118, my0: 322, sub: 'tilki ile koyun', box: TXT[k], pill: k ? 'HERBİVOR' : 'KARNİVOR', note: 'Memeliler selülozu sindiremez; onu bağırsaktaki mikroorganizmalar sindirir.' });
+    } else {
+      [['işkembe', 87.5, 262], ['börkenec', 187.5, 104], ['kırkbayır', 324, 172], ['şirden', 314, 266]].forEach((l, i) => { const q = M(l[1], l[2]); label(ctx, l[0], q[0], q[1], { size: 11, w: 900, color: i === k ? ACC_DK : COL.muted, align: 'center', stroke: '#fff', sw: 3 }); });
+      tag(ctx, `${k + 1}. BÖLME`, p[0], p[1], 200, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'DÖRT BÖLMELİ MİDE', btns: qbtns, names: NM, on: k, y0: 254, my0: 362, sub: 'geviş getirenlerde', box: TXT2[k], pill: `${k + 1}. BÖLME`, mnote: 'Otçulun midesi birden fazla bölmeye sahip olabilir: işkembe, börkenec, kırkbayır, şirden.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · ayrıştırıcının işi ---- */
+scene('sc-ayristir', st => {
+  const MODS = ['adimlar', 'tuzak'], NA = ['Enzim salgılar', 'Monomerlere ayırır', 'Hücreye alır', 'Solunum'], NT = ['Monomerlere ayrılır', 'CO₂ ve suya ayrışır', 'Solunum olur'];
+  const FB = ['Birinci adım: ayrıştırıcı organik artığın üzerine, yani dış ortama enzim salgılar.',
+    'İkinci adım: dış ortamdaki enzimler organik artığı monomerlerine, yani yapı taşlarına ayırır. Bu sırada karbondioksit ve su açığa çıkmaz.',
+    'Üçüncü adım: ayrıştırıcı oluşan monomerleri hücresinin içine alır; besin ihtiyacını böyle karşılar.',
+    'Dördüncü adım: hücre içinde bu besinler solunumda kullanılır; açığa çıkan karbondioksit, amonyak gibi maddeler doğaya bırakılır. Organik artık böylece inorganik bileşenlere döner.'];
+  const TXT = ['Ayrıştırıcı artığın üzerine dış ortama enzim salgılar.', 'Enzimler artığı hücre dışında yapı taşlarına ayırır.', 'Monomerler hücre içine alınır: canlının besini olur.', 'Solunumda açığa çıkan CO₂ ve amonyak doğaya bırakılır.'];
+  const FB2 = ['Doğru: organik artık hücre dışında enzimlerle monomerlerine ayrılır; bu solunum değildir.',
+    'Yanlış! Dışarıda olan monomerlere ayrışmadır. Karbondioksit ve su, monomerler hücreye alınıp solunumda kullanılınca açığa çıkar.',
+    'Yanlış! Solunum hücre içinde gerçekleşir. Dışarıda yalnız enzimle parçalanma, yani monomerlere ayrılma olur.'];
+  const TXT3 = ['Evet: enzimler artığı hücre dışında monomerlerine ayırır.', 'Hayır: karbondioksit ve su solunumda, yani hücre içinde açığa çıkar.', 'Hayır: solunum hücre içinde gerçekleşir; dışarıda yalnız parçalanma olur.'];
+  const PD = [[-26, -6, '#ffd43b'], [-12, -22, '#69db7c'], [8, -24, '#ff8787'], [24, -10, '#74c0fc'], [28, 10, '#ffd43b'], [14, 24, '#69db7c'], [-6, 26, '#ff8787'], [-24, 16, '#74c0fc'], [2, -6, '#ffd43b'], [-4, 10, '#69db7c']];
+  let mod = 'adimlar', k = 0, sT = -9;
+  const btns = sm => (mod === 'adimlar' ? qbtns(sm) : rbtns(sm));
+  const say = () => setFb(st, (mod === 'adimlar' ? FB : FB2)[k], mod === 'tuzak' ? (k ? 'bad' : 'good') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'adimlar' ? 4 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ad = mod === 'adimlar';
+    const S = stage(st, g, c => {
+      if (ad) {
+        const e = anim(t - sT, 0.8);
+        box(c, 196, 120, 156, 110, { bg: TINTC, r: 12, lw: 2 });
+        leaf(c, 44, 224, 1.1, { rot: 0.5 }); leaf(c, 74, 196, 2.2, { a: k >= 1 ? 0.3 : 1 });
+        mushroom(c, 226, 224, 1.3); germ(c, 272, 196, 1.5, { rot: 0.4 }); slime(c, 322, 210, 1.1, t);
+        for (let i = 0; i < 5; i++) { const p = (t * 0.45 + i / 5) % 1; dot(c, 196 - 88 * p, 150 + 34 * p + Math.sin(p * 9 + i) * 4, 3.6, '#4dabf7'); }
+        if (k === 1) PD.forEach((d, i) => dot(c, 74 + d[0] * 1.5 + Math.sin(t * 2 + i) * 1.5, 196 + d[1] * 1.5 + Math.cos(t * 2.3 + i) * 1.5, 4, d[2]));
+        if (k >= 2) PD.forEach((d, i) => { const p = k === 2 ? e : 1, tx = 244 + (i % 3) * 16, ty = 160 + ((i / 3) | 0) * 9; dot(c, lerp(74 + d[0] * 1.5, tx, p), lerp(196 + d[1] * 1.5, ty, p), 4 * lerp(1, 0.7, p), d[2]); });
+        if (k === 3) for (let i = 0; i < 4; i++) { const p = (t * 0.4 + i * 0.25) % 1; dot(c, 226 + i * 26 + Math.sin(p * 8 + i) * 3, 114 - p * 40, 2 + 4 * p, 'rgba(116,192,253,' + (1 - p).toFixed(2) + ')'); }
+      } else {
+        box(c, 22, 64, 156, 196, { bg: k === 0 ? TINTC : '#f8f9fa', col: k === 0 ? ACC : INK, lw: k === 0 ? 3 : 2, r: 12 });
+        box(c, 198, 64, 156, 196, { bg: '#f8f9fa', r: 12, lw: 2 });
+        leaf(c, 66, 204, 1.4);
+        for (let i = 0; i < 4; i++) { const p = (t * 0.5 + i / 4) % 1; box(c, 90 + p * 26, 182 + Math.sin(p * 7 + i) * 3, 6, 6, { bg: '#4dabf7', r: 1.5, lw: 0 }); }
+        PD.slice(0, 6).forEach((d, i) => dot(c, 140 + d[0] * 0.5 + Math.sin(t * 2 + i) * 1.2, 206 + d[1] * 0.6 + Math.cos(t * 2.3 + i) * 1.2, 3.4, d[2]));
+        dot(c, 276, 184, 42, INK); dot(c, 276, 184, 40, '#ffffff'); dot(c, 276, 192, 28, TINTC);
+        dot(c, 296, 176, 11, INK); dot(c, 296, 176, 9.4, '#ffa94d');
+        PD.slice(6).forEach((d, i) => dot(c, 262 + d[0] * 0.5 + Math.sin(t * 2 + i) * 1.2, 202 + d[1] * 0.5, 3.4, d[2]));
+      }
+    });
+    const { ctx, M } = S;
+    let p = M(188, 38);
+    if (ad) {
+      const L = (s, x, y, o) => { const q = M(x, y); label(ctx, s, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+      L('organik artık', 74, 248); L('ayrıştırıcı (saprotrof)', 274, 246);
+      L('enzim', 150, 134, { color: '#1971c2' });
+      if (k === 1) L('yapı taşları (monomer)', 74, 146);
+      if (k === 2) L('hücre içine', 274, 106, { color: ACC_DK });
+      if (k === 3) { const a = M(274, 110), b = M(274, 66); arrow(ctx, a[0], a[1], b[0], b[1], ACC_DK, 2.4); L('CO₂, NH₃, H₂O → doğaya', 274, 52, { size: 10.5, color: ACC_DK, w: 900 }); }
+      p = M(188, 20); tag(ctx, ['1. ADIM: ENZİM', '2. ADIM: MONOMERLER', '3. ADIM: HÜCREYE ALMA', '4. ADIM: SOLUNUM'][k], p[0], p[1], 260, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'AYRIŞTIRICININ İŞİ', btns: qbtns, names: NA, on: k, y0: 254, my0: 362, sub: 'organik artık → inorganik madde', box: TXT[k], pill: ['DIŞ ORTAM', 'DIŞ ORTAM', 'HÜCRE İÇİ', 'HÜCRE İÇİ'][k], pillCol: k < 2 ? '#1971c2' : ACC, mnote: 'Solunum hücre içinde gerçekleşir; dışarıda yalnız monomerlere ayrılma olur.' });
+    } else {
+      let q = M(100, 84); label(ctx, 'HÜCRE DIŞI', q[0], q[1], { size: 11, w: 900, color: k === 0 ? ACC_DK : INK, align: 'center' });
+      q = M(276, 84); label(ctx, 'HÜCRE İÇİ', q[0], q[1], { size: 11, w: 900, align: 'center' });
+      [['organik artık', 62, 240], ['monomerler', 150, 240], ['enzim', 108, 166], ['CO₂ + H₂O', 276, 244]].forEach(l => { const w = M(l[1], l[2]); label(ctx, l[0], w[0], w[1], { size: 9.5, w: 800, color: COL.muted, align: 'center' }); });
+      q = M(296, 214); label(ctx, 'solunum', q[0], q[1], { size: 9, w: 800, color: ACC_DK, align: 'center' });
+      if (k === 0) { q = M(160, 84); mark(ctx, q[0], q[1], 'ok', '#2f9e44', 5.5); }
+      else { q = M(338, 84); mark(ctx, q[0], q[1], 'bad', COL.bad, 5.5); q = M(276, 128); label(ctx, 'solunum yalnız burada', q[0], q[1], { size: 9.5, w: 900, color: COL.bad, align: 'center', stroke: '#fff', sw: 3 }); }
+      tag(ctx, 'HÜCRE DIŞINDA NE OLUR?', p[0], p[1], 260, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'TUZAK: NEREDE?', btns: rbtns, names: NT, on: k, y0: 208, my0: 389, sub: 'hücre dışında olan hangisi?', box: TXT3[k], pill: k ? 'YANLIŞ' : 'DOĞRU', pillCol: k ? COL.bad : ACC, note: 'Ayrıştırıcılar prokaryot ya da ökaryot olabilir.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · ok ve avcı – av ---- */
+scene('sc-ok', st => {
+  const MODS = ['ok', 'grafik'], NO = ['A → B', 'B → A'], NG = ['Tavşan (av)', 'Vaşak (avcı)', 'İkisi birden'];
+  const FB = ['A’dan B’ye ok: okun ucu B’yi gösteriyor, B avcıdır. B, A’yı yer; A yenendir (av).',
+    'B’den A’ya ok: okun ucu A’yı gösteriyor, A avcıdır. A, B’yi yer; B yenendir (av).'];
+  const FB2 = ['Tavşan (av): eğri yukarıda, 50–100 arasında dalgalanır. Avın sayısı avcının sayısından fazladır.',
+    'Vaşak (avcı): eğri aşağıda, 10’ların katlarında seyreder. Avcı sayısı genellikle av sayısından azdır.',
+    'İki eğri birlikte dalgalanır: tavşan çoğalınca vaşak da artar, tavşan azalınca vaşak azalır. Ama vaşak her zaman daha azdır.'];
+  const TXT = ['Tavşan (av): yukarıda, 50–100 arasında dalgalanır.', 'Vaşak (avcı): aşağıda, 10’ların katlarında seyreder.', 'Tavşan çoğalınca vaşak da artar; ama vaşak hep daha az.'];
+  let mod = 'ok', k = 0, sT = -9;
+  const btns = sm => (mod === 'ok' ? hbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'ok' ? FB : FB2)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'ok' ? 2 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ok = mod === 'ok';
+    const S = stage(st, g, c => {
+      if (ok) {
+        line(c, 30, 264, 346, 264, '#b2f2bb', 5);
+        dot(c, 80, 92, 15, INK); dot(c, 296, 92, 15, INK);
+        label(c, 'A', 80, 98, { size: 18, w: 900, color: '#fff', align: 'center' }); label(c, 'B', 296, 98, { size: 18, w: 900, color: '#fff', align: 'center' });
+        if (k === 0) { hopper(c, 80, 262, 2.0, t); sparrow(c, 296, 262, 2.0, t + 1); }
+        else { eagle(c, 84, 196, 0.9, t); snake(c, 292, 250, 1.5, t); }
+        c.setLineDash([10, 6]); c.lineDashOffset = -(t * 40) % 16; arrow(c, k ? 264 : 112, 150, k ? 112 : 264, 150, ACC_DK, 3.5); c.setLineDash([]); c.lineDashOffset = 0;
+      } else {
+        const e = anim(t - sT, 1.4), X0 = 48, Y0 = 280, Wd = 304, a0 = c.globalAlpha;
+        line(c, X0, 58, X0, Y0, INK, 2); line(c, X0, Y0, X0 + Wd + 4, Y0, INK, 2);
+        [100, 50].forEach(v => { c.setLineDash([4, 5]); line(c, X0, Y0 - v * 2, X0 + Wd, Y0 - v * 2, '#ced4da', 1); c.setLineDash([]); });
+        const curve = (f, col, a) => { c.globalAlpha = a0 * a; c.beginPath(); for (let x = 0; x <= Wd * e; x += 2) { const y = Y0 - f(x / 48.5) * 2; x ? c.lineTo(X0 + x, y) : c.moveTo(X0, y); } c.strokeStyle = INK; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = col; c.lineWidth = 3; c.stroke(); };
+        curve(u => 75 + 25 * Math.sin(u), '#2f9e44', k === 1 ? 0.25 : 1); curve(u => 12 + 7 * Math.sin(u - 0.9), '#e8590c', k === 0 ? 0.25 : 1);
+        c.globalAlpha = a0;
+      }
+    });
+    const { ctx, M } = S;
+    let p = M(188, 38);
+    if (ok) {
+      [['av (yenen)', k ? 264 : 112, COL.muted], ['avcı (yiyen)', k ? 112 : 264, ACC_DK]].forEach(l => { const q = M(l[1], 176); label(ctx, l[0], q[0], q[1], { size: 10.5, w: 900, color: l[2], align: 'center', stroke: '#fff', sw: 3 }); });
+      tag(ctx, k ? 'A AVCIDIR: A, B’yi yer' : 'B AVCIDIR: B, A’yı yer', p[0], p[1], 280, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'OKUN YÖNÜ', btns: hbtns, names: NO, on: k, y0: 118, my0: 322, sub: 'okun ucu avcıyı gösterir', box: ['Uç B’de: B avcıdır, A avdır.', 'Uç A’da: A avcıdır, B avdır.'][k], pill: k ? 'A AVCI' : 'B AVCI', note: 'Okun kuyruğu yeneni, ucu yiyeni gösterir.' });
+    } else {
+      [['100', 38, 80], ['50', 38, 180]].forEach(l => { const q = M(l[1], l[2]); label(ctx, l[0], q[0], q[1], { size: 9.5, w: 700, color: COL.muted, align: 'right' }); });
+      let q = M(52, 56); label(ctx, 'birey sayısı', q[0], q[1], { size: 9.5, w: 700, color: COL.muted });
+      q = M(338, 296); label(ctx, 'zaman', q[0], q[1], { size: 9.5, w: 700, color: COL.muted, align: 'center' });
+      tag(ctx, 'tavşan', M(292, 66)[0], M(292, 66)[1], 100, { bg: k === 0 ? '#2f9e44' : '#fff', color: k === 0 ? '#fff' : INK, size: 10 });
+      tag(ctx, 'vaşak', M(292, 88)[0], M(292, 88)[1], 100, { bg: k === 1 ? '#e8590c' : '#fff', color: k === 1 ? '#fff' : INK, size: 10 });
+      tag(ctx, ['TAVŞAN: AV', 'VAŞAK: AVCI', 'AV > AVCI'][k], p[0], p[1], 240, { bg: ACC, color: '#fff', size: 11 });
+      side(S, { title: 'AVCI – AV GRAFİĞİ', btns: sm => vbtns(3, sm), names: NG, on: k, y0: 208, my0: 322, sub: 'vaşak ile tavşan', box: TXT[k], pill: ['AV', 'AVCI', 'AV > AVCI'][k], pillCol: ['#2f9e44', '#e8590c', ACC][k], note: 'Avcı sayısı genellikle av sayısından azdır.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · eksilirse, düzey ---- */
+scene('sc-etki', st => {
+  const MODS = ['eksil', 'duzey'], NE = ['Serçe', 'Çekirge', 'Fare', 'Yılan', 'Kartal'], KE = ['serce', 'cekirge', 'fare', 'yilan', 'kartal'];
+  const ND = ['Uzun zincir', 'Kısa zincir', 'Üretici 3. mi?'];
+  const FB = ['Serçe kaldırılırsa onu yiyen yılanın besini azalır. "Zaten kurbağayı da yiyor" deme: serçe de onun sofrasındaydı. Kartal da dolaylı olarak etkilenir.',
+    'Çekirge kaldırılırsa onu yiyen serçe ve kurbağa besinsiz kalır; bitkinin sayısı artabilir. Yılan ve kartal dolaylı olarak etkilenir.',
+    'Fare kaldırılırsa onu yiyen kartalın besini azalır; bitkinin sayısı artabilir.',
+    'Yılan kaldırılırsa onu yiyen kartalın besini azalır; avları olan serçe ve kurbağa çoğalabilir.',
+    'Kartal kaldırılırsa onu yiyen yoktur ama avı olan yılan çoğalabilir; artan yılanlar serçe ve kurbağayı daha çok yer.'];
+  const TXTE = ['Yılanın besini azalır; kartal da etkilenir.', 'Serçe ve kurbağa besinsiz kalır.', 'Kartalın besini azalır.', 'Kartalın besini azalır.', 'Yılanlar çoğalabilir.'];
+  const FBD = ['Uzun zincirde (bitki → çekirge → serçe → yılan → kartal) kartal 5. trofik düzeydedir.',
+    'Kısa zincirde (bitki → fare → kartal) kartal 3. trofik düzeydedir: aynı canlı, farklı düzey.',
+    'Yazılmaz! Üretici her zaman 1. trofik düzeydedir. Tüketici ve ayrıştırıcı ise her düzeyde bulunabilir.'];
+  const TXTD = ['Bitki 1, çekirge 2, serçe 3, yılan 4, kartal 5. düzey.', 'Bitki 1, fare 2, kartal 3: kartalın düzeyi düştü.', 'Üretici yalnız 1. düzeyde olur; 2. ya da 3. yazılmaz.'];
+  let mod = 'eksil', k = 0, sT = -9;
+  const btns = sm => (mod === 'eksil' ? pbtns(sm) : vbtns(3, sm));
+  const say = () => setFb(st, (mod === 'eksil' ? FB : FBD)[k], mod === 'duzey' ? (k === 2 ? 'bad' : 'good') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'eksil' ? 5 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ek = mod === 'eksil', dead = KE[k];
+    const S = stage(st, g, c => {
+      if (ek) web(c, t, { dead });
+      else {
+        const a0 = c.globalAlpha, row = (a, fn) => { c.globalAlpha = a0 * a; fn(); c.globalAlpha = a0; };
+        row(k === 0 ? 1 : 0.35, () => { tree(c, 40, 140, 0.6); hopper(c, 112, 140, 1.2, t); sparrow(c, 184, 140, 1.2, t + 1); snake(c, 258, 128, 0.8, t); eagle(c, 338, 112, 0.42, t); [[60, 118, 90, 124], [134, 126, 162, 124], [206, 126, 236, 128], [284, 120, 322, 116]].forEach(q => arrow(c, q[0], q[1], q[2], q[3], '#868e96', 1.8)); });
+        row(k === 0 ? 0.35 : 1, () => { tree(c, 40, 290, 0.6); mouse(c, 150, 290, 1.6, t); eagle(c, 320, 262, 0.62, t + 1); [[60, 268, 110, 276], [186, 272, 292, 262]].forEach(q => arrow(c, q[0], q[1], q[2], q[3], '#868e96', 1.8)); });
+      }
+    });
+    const { ctx, M } = S;
+    let p = M(188, 38);
+    const ring = (x, y, col) => { const q = M(x, y); ctx.beginPath(); ctx.ellipse(q[0], q[1], 30 * S.k, 22 * S.k, 0, 0, TAU); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); };
+    if (ek) {
+      webLbl(ctx, M, { dead });
+      const q = M(XPOS[dead][0], XPOS[dead][1]); mark(ctx, q[0], q[1], 'bad', COL.bad, 6);
+      EATEN[dead].forEach(n => ring(WN[n][0], WN[n][1] - 2, ACC));
+      tag(ctx, `${NE[k].toUpperCase()} KALDIRILDI`, p[0], p[1], 240, { bg: '#fff', color: COL.bad, size: 11 });
+      side(S, { title: 'BİR CANLI EKSİLİRSE', btns: pbtns, names: NE, on: k, y0: 294, my0: 362, box: TXTE[k], pill: 'DİĞERLERİ ETKİLENİR', mnote: 'Hiçbir canlı gereksiz değildir: her birinin bir nişi vardır.' });
+    } else {
+      const LT = (x, y, s, on, bad) => tag(ctx, s, M(x, y)[0], M(x, y)[1], 80, { bg: bad ? COL.bad : on ? ACC : '#fff', color: on || bad ? '#fff' : INK, size: 10 });
+      [[40, '1.'], [112, '2.'], [184, '3.'], [258, '4.'], [338, '5.']].forEach((l, i) => LT(l[0], 166, l[1] + ' düzey', k === 0 && i === 4, false));
+      [[40, '1.'], [150, '2.'], [320, '3.']].forEach((l, i) => LT(l[0], 224, l[1] + ' düzey', k === 1 && i === 2, k === 2 && i === 0));
+      if (k === 0) ring(338, 112, ACC); else ring(k === 1 ? 320 : 40, k === 1 ? 262 : 270, k === 1 ? ACC : COL.bad);
+      tag(ctx, ['KARTAL: 5. TROFİK DÜZEY', 'KARTAL: 3. TROFİK DÜZEY', 'ÜRETİCİ HER ZAMAN 1. DÜZEY'][k], p[0], p[1], 320, { bg: k === 2 ? COL.bad : ACC, color: '#fff', size: 11 });
+      side(S, { title: 'DEĞİŞEN DÜZEY', btns: sm => vbtns(3, sm), names: ND, on: k, y0: 208, my0: 322, sub: 'aynı kartal, iki zincir', box: TXTD[k], pill: ['5. DÜZEY', '3. DÜZEY', 'YAZILMAZ'][k], pillCol: k === 2 ? COL.bad : ACC, note: 'Üretici her zaman 1.; tüketici ve ayrıştırıcı her düzeyde olabilir.' });
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Besin zinciri",
+      "Tek sıra hâlde yenen → yiyen ilişkisi: bitki → çekirge → serçe."
+    ],
+    [
+      "Besin ağı",
+      "Birbirine bağlanan, kesişen besin zincirleri."
+    ],
+    [
+      "Ototrof",
+      "Üreticinin başka adı: besinini kendi üretir (fotosentez, kemosentez)."
+    ],
+    [
+      "Heterotrof",
+      "Tüketicinin başka adı: hazır besinle beslenir."
+    ],
+    [
+      "Saprotrof",
+      "Ayrıştırıcının başka adı: organik artıkları enzimle parçalar."
+    ],
+    [
+      "Karnivor",
+      "Etçil hayvan: etle beslenir."
+    ],
+    [
+      "Herbivor",
+      "Otçul hayvan: otla, bitkiyle beslenir."
+    ],
+    [
+      "Omnivor",
+      "Hepçil hayvan: hem ot hem et yer."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-ag", "sc-adlar", "sc-sindirim", "sc-ayristir", "sc-ok", "sc-etki"];
+  const SCENE_AD = ["1 · Zincirden ağa", "2 · Ototrof, heterotrof", "3 · Sindirim sistemi", "4 · Ayrıştırıcının işi", "5 · Ok ve avcı–av", "6 · Eksilirse, düzey"];
+  const QS = [
+    [
+      "Birden fazla besin zincirinin birbirine bağlanmasıyla besin ağı oluşur.",
+      1,
+      "İfade doğru. Kesişen zincirler besin ağını oluşturur.",
+      0
+    ],
+    [
+      "Üreticiden son tüketiciye doğru dokularda biriken zehirli madde azalır.",
+      0,
+      "İfade yanlış. Biriken zehirli madde artar; biyokütle ve potansiyel enerji azalır.",
+      0
+    ],
+    [
+      "Üreticilere ototrof, tüketicilere heterotrof, ayrıştırıcılara saprotrof denir.",
+      1,
+      "İfade doğru. Her grubun bir adı var.",
+      1
+    ],
+    [
+      "Fotosentezi yalnızca ökaryotlar yapabilir.",
+      0,
+      "İfade yanlış. Fotosentezi prokaryotlar ve ökaryotlar yapabilir; kemosentezi bazı bakteri ve arkeler yapar.",
+      1
+    ],
+    [
+      "Etçillere karnivor, otçullara herbivor, hepçillere omnivor denir.",
+      1,
+      "İfade doğru. Herbivor bitki yiyen demektir.",
+      1
+    ],
+    [
+      "Hepçiller besin piramidinde üretici ve ayrıştırıcı basamağına yazılabilir.",
+      0,
+      "İfade yanlış. Hepçil yediğine göre tüketici düzeylerine yazılır; üretici ve ayrıştırıcı basamağına yazılmaz.",
+      1
+    ],
+    [
+      "Etçil bir canlının bağırsağı, otçula göre daha uzundur.",
+      0,
+      "İfade yanlış. Etçilinki kısadır; otçulununki uzundur, çünkü selülozu sindirmek zordur.",
+      2
+    ],
+    [
+      "Geviş getiren bir canlının midesi işkembe, börkenec, kırkbayır ve şirden olmak üzere bölmeli olabilir.",
+      1,
+      "İfade doğru. Otçulun midesi birden fazla bölmeye sahip olabilir.",
+      2
+    ],
+    [
+      "Ayrıştırıcılar organik artığın üzerine enzim salgılayarak onu monomerlerine ayırır.",
+      1,
+      "İfade doğru. Bu parçalanma hücre dışında, dış ortamda gerçekleşir.",
+      3
+    ],
+    [
+      "Organik artığın hücre dışında karbondioksit ve suya ayrışması solunumdur.",
+      0,
+      "İfade yanlış. Dışarıda olan monomerlere ayrışmadır; solunum hücre içindedir.",
+      3
+    ],
+    [
+      "Ayrıştırıcılar yalnızca prokaryot canlılardır.",
+      0,
+      "İfade yanlış. Prokaryot (bakteri, arke) ya da ökaryot (mantar, protist) olabilir.",
+      3
+    ],
+    [
+      "Besin ağında A’dan B’ye çizilen okun ucu B’yi gösteriyorsa B avcıdır.",
+      1,
+      "İfade doğru. Okun ucu avcıyı, kuyruğu avı gösterir.",
+      4
+    ],
+    [
+      "Bir ekosistemde avcı sayısı genellikle av sayısından azdır.",
+      1,
+      "İfade doğru. Vaşaklar tavşanlardan, kediler farelerden azdır.",
+      4
+    ],
+    [
+      "Besin ağında bir canlının ortadan kalkması diğer canlıları etkilemez.",
+      0,
+      "İfade yanlış. Onu yiyenlerin besini azalır; diğerleri de etkilenir.",
+      5
+    ],
+    [
+      "Aynı canlı farklı besin zincirlerinde farklı trofik düzeylerde bulunabilir.",
+      1,
+      "İfade doğru. Kartal bir zincirde 5., başka bir zincirde 3. düzeydedir.",
+      5
+    ],
+    [
+      "Üretici bir canlı besin piramidinde 2. ya da 3. trofik düzeye yazılabilir.",
+      0,
+      "İfade yanlış. Üretici her zaman 1. trofik düzeydedir.",
+      5
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Besin zinciri ve ağı konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
