@@ -31,6 +31,7 @@ Her ders tek bir HTML dosyası: tarayıcıda aç, düğmelere bas, izle. CSS ve 
 - **28 · [Besin Piramidi](28_Besin_Piramidi_Animasyon.html)**
 - **29 · [Besin Zinciri ve Ağı](29_Besin_Zinciri_ve_Agi_Animasyon.html)**
 - **30 · [Madde Döngüleri](30_Madde_Donguleri_Animasyon.html)**
+- **31 · [Güncel Çevre Sorunları](31_Guncel_Cevre_Sorunlari_Animasyon.html)**
 
 Dosya adları `NN_Konu_Animasyon.html` biçiminde; baştaki sayı dersin numarası. 01–05 numaralı dersler bu repoda yer almıyor.
 
@@ -42,8 +43,8 @@ Bir dosyayı çift tıkla ya da tarayıcı penceresine sürükle. GitHub’da do
 
 - **Açılış tuvali** — sayfanın en üstündeki çizim. Tıkladıkça değişir: karakterler sıçrar, hücreler bölünür, çaprazlamadan yeni bireyler oluşur.
 - **Bölümler** — her bölümde bir benzetim var. Düğmelerle seç, değiştir, tetikle; altındaki satır sonucu açıklar.
-- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–18 ile 20–30’da **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
-- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–18 ile 20–30’da özet tabloları.
+- **Üç kart** — her bölümün yanında **Gerçek hayatta** (konuyu günlük hayata bağlayan örnek) ve **Sınavda** (konunun sınav için özeti) kartları, bir de üçüncü bir kart: 09–18 ile 20–31’de **Sence ne olur?** (üç seçenekli tahmin sorusu), 06–08 ile 19’da **Kodlama** (ezber kodu).
+- **Kapanış** — 06–08 ile 19’da altın kurallar ve kodlama kartları; 09–18 ile 20–31’de özet tabloları.
 - **Kendini dene** — tanımı kavramla eşleştirme ve doğru mu / yanlış mı oyunları.
 
 En üstteki çubuk sayfada nerede olduğunu gösterir ve bölümlere atlama bağlantıları sunar; son bağlantı kapanışa gider.
