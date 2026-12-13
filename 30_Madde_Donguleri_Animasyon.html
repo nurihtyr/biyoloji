@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f5539">
+<title>Madde Döngüleri — Animasyonlu TYT Biyoloji</title>
+<style>
+:root { --ink:#26222e; --muted:#5f6b6e; --bg:#fbf7f1; --card:#fff; --accent:#7f5539; --accent-dk:#5e3d28; --tint:#f1e3d3; --sun:#e3c8a8;
+  --ok:#2f9e44; --bad:#d9455a; --bw:2px; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; overflow-x:clip; }
+body { margin:0; color:var(--ink); font-family:"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  background-color:var(--bg); background-image:radial-gradient(#e3c8a8 1.1px, transparent 1.4px); background-size:22px 22px; -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
+.wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+sup { font-size:.68em; line-height:0; }
+
+/* üst çubuk */
+.topbar { position:sticky; top:0; z-index:30; background:rgba(251,247,241,.94); backdrop-filter:blur(10px); border-bottom:var(--bw) solid var(--ink); }
+.progress { height:5px; background:var(--accent); width:0; border-radius:0 4px 4px 0; }
+.nav { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:9px 0; align-items:center; }
+.nav::-webkit-scrollbar { display:none; }
+.nav a { position:relative; flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; color:var(--ink); text-decoration:none;
+  background:#fff; border:2px solid var(--ink); box-shadow:0 2.5px 0 var(--ink); transition:.18s; }
+.nav a:hover { transform:translateY(-2px) rotate(-6deg); }
+.nav a.on { background:var(--accent); color:#fff; transform:rotate(-7deg) scale(1.16); }
+.nav a.last { width:auto; border-radius:999px; padding:0 14px; }
+.nav a.done::after { content:"✓"; position:absolute; top:-7px; right:-8px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center;
+  background:var(--ok); color:#fff; border:1.5px solid var(--ink); font-size:9px; line-height:1; transform:rotate(7deg); }
+
+/* açılış */
+.hero { min-height:calc(100vh - 52px); display:flex; flex-direction:column; justify-content:center; text-align:center; padding:36px 20px 20px; }
+.kicker { display:inline-block; align-self:center; font-size:13px; font-weight:900; letter-spacing:.16em; color:#fff; background:var(--ink); padding:5px 14px; border-radius:999px; transform:rotate(-2deg); }
+.hero h1 { font-size:clamp(42px,10vw,116px); font-weight:900; line-height:1.04; letter-spacing:-.035em; margin:16px 0 14px; }
+.hero h1 em { font-style:normal; color:var(--accent); display:block; text-shadow:5px 5px 0 #d9bfa6; }
+.lead { font-size:clamp(18px,2.4vw,24px); font-weight:800; max-width:920px; margin:0 auto; }
+.lead b { color:var(--accent-dk); }
+canvas.sim { display:block; width:100%; }
+.hero canvas { height:clamp(270px,30vw,340px); cursor:pointer; }
+.hint { color:var(--muted); font-size:14px; font-weight:700; margin-top:2px; animation:bob 2s ease-in-out infinite; }
+
+/* sahne */
+.scene { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:28px; padding:46px 0 54px; border-top:2px dashed #d9bfa6;
+  opacity:0; transform:translateY(10px); transition:opacity .32s ease, transform .32s ease; }
+.scene.in { opacity:1; transform:none; }
+.scene.wide { grid-template-columns:1fr; }
+.head { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px; }
+.num { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#fff; font-weight:900; font-size:15px; border:var(--bw) solid var(--ink); box-shadow:2px 2px 0 var(--ink); transform:rotate(-6deg); flex:none; }
+.head h2 { margin:0; font-size:clamp(23px,3.3vw,34px); font-weight:900; line-height:1.12; text-decoration:underline; text-decoration-color:#d9bfa6; text-decoration-thickness:5px; text-underline-offset:6px; }
+.sub { flex-basis:100%; margin:2px 0 0 56px; font-size:16.5px; font-weight:800; color:var(--accent-dk); }
+.stage { position:sticky; top:70px; align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.panel { border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; }
+.stage canvas.sim { height:clamp(340px,33vw,420px); }
+.stage canvas.sim.click { cursor:pointer; }
+.ctl { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ctl label { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--muted); }
+.seg { display:inline-flex; background:#fff; border:var(--bw) solid var(--ink); border-radius:999px; padding:3px; gap:2px; box-shadow:0 3px 0 var(--ink); max-width:100%; }
+.seg button { border:0; background:none; padding:6px 12px; border-radius:999px; font:inherit; font-weight:900; font-size:13px; color:var(--muted); cursor:pointer; transition:.2s; white-space:nowrap; }
+.seg button.on { background:var(--ink); color:#fff; }
+/* seçenek çok ise iki satıra kırılır */
+.seg.wrap { flex-wrap:wrap; border-radius:20px; justify-content:center; }
+.seg button:disabled { opacity:.38; cursor:default; }
+.fb { min-height:22px; margin:0; text-align:center; font-weight:800; font-size:14.5px; line-height:1.4; color:var(--muted); }
+.fb.good { color:var(--ok); } .fb.bad { color:var(--bad); }
+
+/* yan sütun: gerçek hayat, pekiştirme, sınav notu */
+.notes { align-self:start; display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--card); border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--tint); }
+.k { display:block; font-size:11px; letter-spacing:.12em; font-weight:900; color:var(--muted); margin-bottom:4px; }
+.card p { margin:0; font-size:15px; line-height:1.5; }
+.card p b.hook { display:block; font-size:17.5px; line-height:1.3; margin:2px 0 6px; color:var(--ink); }
+.card p b.bag { display:block; margin-top:7px; color:var(--accent-dk); }
+.card.life { box-shadow:6px 6px 0 #d3f9d8; }
+.card.life p b.bag { color:#2b8a3e; }
+.card.exam { background:#f5e9dc; }
+.card.exam p b { color:var(--accent-dk); }
+.check { background:#fff8e1; border:var(--bw) solid var(--ink); border-radius:20px; padding:14px 16px; box-shadow:6px 6px 0 var(--sun); }
+.check .k { color:#a07d10; }
+.check .q { margin:0 0 10px; font-weight:900; font-size:15.5px; line-height:1.35; }
+.opts { display:grid; gap:8px; }
+.opts button { position:relative; text-align:left; border:2px solid var(--ink); background:#fff; border-radius:14px; padding:9px 12px 9px 40px; font:inherit; font-size:14px; font-weight:700; line-height:1.35; cursor:pointer; transition:.15s; }
+.opts button::before { content:attr(data-l); position:absolute; left:10px; top:8px; width:21px; height:21px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-size:11px; font-weight:900; background:#f5e9dc; color:var(--ink); }
+.opts button:hover:not(:disabled) { transform:translateX(3px); background:#f5e9dc; }
+.opts button.ok { background:var(--ok); color:#fff; } .opts button.ok::before { background:#fff; }
+.opts button.bad { background:var(--bad); color:#fff; animation:shake .4s; } .opts button.bad::before { background:#fff; }
+.opts button.dim { opacity:.45; }
+.opts button:disabled { cursor:default; }
+.cfb { margin:10px 0 0; font-weight:800; font-size:14px; line-height:1.4; }
+.cfb.ok { color:#2b8a3e; } .cfb.bad { color:#c92a2a; }
+
+/* özet tablolar, oyunlar */
+.tables { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,1fr); gap:16px; }
+@media (max-width:980px) { .tables { grid-template-columns:1fr; } }
+.tbl { align-self:start; background:var(--card); border:var(--bw) solid var(--ink); border-radius:18px; overflow:hidden; box-shadow:6px 6px 0 var(--tint); }
+.tbl h3 { margin:0; padding:10px 14px; font-size:15px; font-weight:900; background:#f5e9dc; border-bottom:2px solid var(--ink); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:7px 8px; border-bottom:1px solid #f1e3d3; text-align:left; vertical-align:top; line-height:1.32; }
+th { font-size:12px; color:var(--muted); }
+td { overflow-wrap:break-word; }
+td small { display:block; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; color:var(--muted); }
+@media (max-width:400px) { th, td { padding:7px 5px; } table { font-size:13px; } }
+@media (max-width:351px) { .tbl { overflow-x:auto; } }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:800; }
+.tbl > p { margin:0; padding:9px 14px 10px; font-size:12.5px; font-weight:700; color:var(--muted); border-top:1px solid #f1e3d3; }
+.games { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.gcard { background:var(--card); border:var(--bw) solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--tint); padding:20px; display:grid; gap:14px; align-content:start; }
+.gcard h3 { margin:0; font-size:19px; font-weight:900; }
+.dis { font-size:clamp(20px,2.6vw,30px); font-weight:900; text-align:center; padding:14px; border-radius:16px; background:#fff2c8; border:2px solid var(--ink); transform:rotate(-1deg); }
+.dis.mid { font-size:clamp(15px,1.9vw,19px); line-height:1.3; min-height:3.6em; display:grid; place-items:center; }
+.dis.pop { animation:pop .35s; }
+.qtext { margin:0; font-size:clamp(18px,2.4vw,23px); font-weight:900; line-height:1.35; min-height:2.7em; }
+.ans { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px; }
+.abtn { border:var(--bw) solid var(--ink); background:#fff; border-radius:14px; padding:12px; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:.15s; box-shadow:0 3px 0 var(--ink); }
+.abtn.ok { background:var(--ok); color:#fff; } .abtn.bad { background:var(--bad); color:#fff; animation:shake .4s; }
+.abtn:disabled { cursor:default; }
+.qfb { min-height:24px; margin:0; font-weight:900; font-size:16px; } .qfb.ok { color:var(--ok); } .qfb.bad { color:var(--bad); }
+.qfb.review { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.qfb a { display:inline-block; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; background:#fff2c8; color:var(--ink); font-size:13.5px; font-weight:900; text-decoration:none; box-shadow:0 3px 0 var(--ink); transition:.15s; }
+.qfb a:hover { transform:translateY(-2px) rotate(-2deg); background:var(--sun); }
+.qnext { justify-self:start; }
+.qbar { height:10px; background:#f1e3d3; border-radius:6px; overflow:hidden; border:2px solid var(--ink); } .qbar i { display:block; height:100%; background:var(--ok); width:0; transition:width .3s; }
+.vchips { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.vchip { border:var(--bw) solid var(--ink); background:var(--c); color:#fff; font-weight:900; text-shadow:0 1.5px 0 rgba(0,0,0,.28); border-radius:999px; padding:0 15px; height:44px; font:inherit; font-size:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:.15s; }
+.vchip:hover { transform:translateY(-3px) rotate(-2deg) scale(1.04); }
+.vchip.ok { background:var(--ok) !important; animation:pop .35s; } .vchip.bad { background:var(--bad) !important; animation:shake .4s; }
+.footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; font-weight:700; }
+@keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+@keyframes pop { 50% { transform:scale(1.12); } }
+@keyframes bob { 50% { transform:translateY(5px); } }
+
+@media (max-width:860px) {
+  .scene { grid-template-columns:1fr; gap:16px; padding:34px 0 40px; }
+  .sub { margin-left:0; }
+  .stage, .notes { position:static; }
+  .games { grid-template-columns:1fr; }
+  .hero { min-height:auto; padding-top:26px; }
+  .hero canvas { height:275px; }
+  .hero h1 { line-height:1.12; }
+  .stage canvas.sim { height:calc((100vw - 77px) * .62); }
+}
+@media (max-width:559px) {
+  .kicker { letter-spacing:.1em; font-size:12px; }
+  .nav { gap:5px; }
+  .nav a { width:28px; height:28px; font-size:12px; }
+  .nav a.last { padding:0 10px; font-size:12px; }
+  .ctl label { flex-wrap:wrap; }
+  .seg { flex-wrap:wrap; border-radius:20px; }
+  .seg button { padding:6px 10px; font-size:12.5px; }
+  .stage canvas.sim { height:calc((100vw - 77px) * 1.34); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; } .hint { animation:none; }
+  .scene { transition:none; opacity:1; transform:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><div class="progress" id="progress"></div><nav class="nav" id="nav" aria-label="Bölümler"></nav></div></div>
+
+<main class="wrap">
+<header class="hero" id="sc-hero">
+  <span class="kicker">TYT BİYOLOJİ · EKOLOJİ 4 · MADDE DÖNGÜLERİ</span>
+  <h1>MADDE<em>DÖNGÜSÜ</em></h1>
+  <p class="lead">Maddeler <b>döngüye</b> girer, enerji <b>akar</b>. Su, karbon ve azot döner; fosfor havada bulunmaz.</p>
+  <canvas class="sim" aria-label="Her tıklamada bir katman eklenir: önce üretici, tüketici, ayrıştırıcı ve toprak arasında dönen madde; sonra güneşten gelip ısı olarak çıkan enerji; sonra ikisi birden"></canvas>
+  <p class="hint">Tuvale tıkla: madde döner, enerji akar</p>
+</header>
+
+<!-- 1 -->
+<section class="scene" id="sc-su">
+  <div class="head"><span class="num">1</span><h2>Su ve fosfor döngüsü</h2>
+    <p class="sub">Dünyadaki su oranı değişmez, içilebilir su azalır; fosfor ise havada bulunmaz.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Su döngüsünde buharlaşma, yoğunlaşma ve yağış adımları okyanus, bulut ve akarsu üzerinde vurgulanır. Fosfor döngüsünde kaya, bitki, hayvan ve ayrıştırıcıdan biri seçilir; fosforun havaya çıkan yolu yoktur"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="su" class="on">Su döngüsü</button><button data-v="fosfor">Fosfor döngüsü</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Plajda dalga ağzına geldi: tuzlu. Okyanustaki su artık içilemez. Peki dünyadaki toplam su azalıyor mu?</b>
+        Hayır. Dünyadaki <b>su oranı değişmez</b>; ama okyanusa karışan su tuzludur, içilemez: <b>içilebilir su azalır</b>.
+        Su buharlaşıp bulut olur (<b>yoğunlaşma</b>), yağışla denize ve karaya iner, akarsularla denize döner.
+        Fosfor ise hiç havaya çıkmaz: kibrit kutusunun sürtme yerindeki, gübredeki ve kemiklerdeki fosfor kayadan ayrışıp toprağa, oradan bitkilere geçer.
+        <b class="bag">Su oranı değişmez, içilebilir su azalır · fosfor havada bulunmaz.</b></p></div>
+    <div class="check" data-yes="Doğru. Dünyadaki su oranı değişmez; okyanusa karışan su tuzlandığı için içilebilir su azalır." data-no="Dünyadaki su oranı değişmez. Okyanusa karışan su tuzlu olduğundan içilebilir su azalır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Dünyadaki toplam su miktarı ile içilebilir su miktarı için hangisi doğrudur?</p>
+      <div class="opts">
+        <button data-l="A">Toplam su azalır, içilebilir su artar</button>
+        <button data-l="B" data-ok>Toplam su değişmez, içilebilir su azalır</button>
+        <button data-l="C">İkisi de hiç değişmez</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Su:</b> buharlaşma → yoğunlaşma (yoğuşma) → yağış · su oranı değişmez, içilebilir su azalır ·
+        <b>Fosfor:</b> havada bulunmaz · kaya → toprak → bitki → hayvan → ayrıştırıcı → toprak.</p></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="sc-karbon">
+  <div class="head"><span class="num">2</span><h2>Karbon döngüsü</h2>
+    <p class="sub">Fotosentez ve kemosentez karbondioksiti azaltır; solunum, yanma ve fermantasyon artırır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Atmosferde karbondioksit molekülleri gösterilir. Azaltanlar görünümünde fotosentez ve kemosentez seçilir, oklar atmosferden aşağı doğrudur. Artıranlar görünümünde solunum, yanma ve fermantasyon seçilir, oklar atmosfere doğrudur"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="azalan" class="on">Azaltanlar</button><button data-v="artan">Artıranlar</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Sınıfta pencere kapalıyken 30 kişi ders çalıştınız. Teneffüste pencereyi açtığında neden hava değişmiş gibi oldu?</b>
+        Çünkü hepiniz solunumla <b>karbondioksit</b> verdiniz. Solunum atmosferdeki CO₂’yi <b>artırır</b>; soba, ocak ve egzoz da (yanma) artırır.
+        Azaltanlar ise <b>fotosentez</b> yapan bitkiler ve <b>kemosentez</b> yapan bazı bakteri ve arkelerdir: CO₂’yi besine çevirirler.
+        Ekşi mayalı hamurun kabarıp köpürmesi de fermantasyondan çıkan CO₂’dir.
+        <b class="bag">Fotosentez ve kemosentez CO₂’yi azaltır; solunum, yanma ve fermantasyon artırır.</b></p></div>
+    <div class="check" data-yes="Doğru. Fotosentez karbondioksiti besine çevirir; atmosferdeki miktarı azalır." data-no="Fotosentez karbondioksiti besine çevirerek azaltır. Solunum ve yanma artırır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Aşağıdakilerden hangisi atmosferdeki karbondioksit miktarını azaltır?</p>
+      <div class="opts">
+        <button data-l="A">Solunum</button>
+        <button data-l="B" data-ok>Fotosentez</button>
+        <button data-l="C">Yanma</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Azaltır:</b> fotosentez, kemosentez (CO₂ besine çevrilir) ·
+        <b>Artırır:</b> solunum (bütün canlılar), fosil yakıtların yanması, etil alkol fermantasyonu ·
+        <b>CO₂’yi tüketen:</b> ototrof canlılar.</p></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="sc-azot">
+  <div class="head"><span class="num">3</span><h2>Azot döngüsü</h2>
+    <p class="sub">Döngünün kralı: bitkiler serbest azotu doğrudan kullanamaz; nitrat ve amonyum tuzlarını kullanır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Döngünün haritasında atmosferdeki azot, amonyak ve nitrat kutuları ile bitki gösterilir; fiksasyon, nitrifikasyon, denitrifikasyon ve saprotroflardan biri seçilince ilgili ok vurgulanır. Bitki görünümünde serbest azot, nitrat, amonyum ve oksijenden biri seçilir; bitkinin kullanıp kullanamayacağı işaretle belirtilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="genel" class="on">Döngünün haritası</button><button data-v="bitki">Bitki nasıl alır?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Nefes aldığında havanın yaklaşık dörtte üçü azot. Peki bahçedeki fasulye bu azotu havadan doğrudan alabilir mi?</b>
+        Alamaz. Atmosferdeki azot oranı yaklaşık <b>%78</b>’dir ama bitkiler <b>serbest azotu (N₂) doğrudan kullanamaz</b>.
+        Bitkilerin en sevdiği iki bileşik <b>nitrat tuzları ve amonyum tuzları</b>dır.
+        Onları canlılar hazırlar: saprotroflar ölüleri amonyağa çevirir, kemosentetik canlılar nitrifikasyonla nitrata ulaştırır,
+        bazıları da denitrifikasyonla azotu havaya geri verir.
+        <b class="bag">Bitkiler nitrat ve amonyum tuzlarını kullanır; serbest azotu doğrudan kullanamaz.</b></p></div>
+    <div class="check" data-yes="Doğru. Bitkiler nitrat ve amonyum tuzlarını kullanır; serbest azotu doğrudan kullanamaz." data-no="Bitkiler nitrat ve amonyum tuzlarını kullanır; atmosferin serbest azotunu doğrudan kullanamaz. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Bitkiler azot için hangisini doğrudan kullanabilir?</p>
+      <div class="opts">
+        <button data-l="A">Atmosferdeki serbest azotu</button>
+        <button data-l="B" data-ok>Nitrat ve amonyum tuzlarını</button>
+        <button data-l="C">Atmosferdeki serbest oksijeni</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Atmosfer:</b> yaklaşık %78 azot ·
+        <b>Bitki:</b> serbest azotu (N₂) doğrudan kullanamaz; nitrat ve amonyum tuzlarını kullanır ·
+        <b>Dört işlem:</b> ayrıştırma (amonyak), fiksasyon, nitrifikasyon, denitrifikasyon · Anahtar kelimeler kıymetli.</p></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="sc-fiksasyon">
+  <div class="head"><span class="num">4</span><h2>Fiksasyon: azotun tutulması</h2>
+    <p class="sub">Azotun bir canlı tarafından tutulması ya da yıldırımla toprağa aktarılmasıdır; sonuç amonyaktır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Kim tutar görünümünde rizobiyum için kökünde yumrucuklar olan baklagil bitkisi, siyanobakteri için içinde hücreler bulunan gölet, yıldırım için buluttan çakan şimşek gösterilir. Karşılıklı yaşam görünümünde rizobiyum ve baklagil arasında azot ve besin okları gösterilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="kim" class="on">Kim tutar?</button><button data-v="mutual">Rizobiyum – baklagil</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Fasulye tarlasına azotlu gübre atılmaz ama bitki yine iyi büyür. Sırrı köklerindeki küçük topaklarda mı?</b>
+        Evet. Köklerdeki <b>yumrucuklarda</b> yaşayan <b>rizobiyum</b> bakterileri havanın azotunu tutar, bitkiye verir;
+        bitki de ona besin ve barınak verir: <b>mutualizm</b>. Canlı tarafından yapıldığı için bu, <b>biyotik fiksasyon</b>dur.
+        Siyanobakteriler de azot tutar. <b>Yıldırım</b> ise azotu tepkimeye sokup toprağa amonyak olarak düşmesine yol açar:
+        <b>abiyotik fiksasyon</b>.
+        <b class="bag">Fiksasyon = azotun tutulması: rizobiyum, siyanobakteri (biyotik) ya da yıldırım (abiyotik).</b></p></div>
+    <div class="check" data-yes="Doğru. Rizobiyum azotu tutup bitkiye verir, bitki ona besin ve barınak verir: mutualizm." data-no="Rizobiyum de bitki de kazanır: azot karşılığı besin ve barınak. Bu ilişki mutualizmdir. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Rhizobium bakterileriyle baklagil bitkisi arasında nasıl bir ilişki vardır?</p>
+      <div class="opts">
+        <button data-l="A">Parazitlik</button>
+        <button data-l="B" data-ok>Mutualizm</button>
+        <button data-l="C">Avcı – av</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Fiksasyon = tutma:</b> azotun bir canlı tarafından tutulması ya da yıldırımla toprağa aktarılması ·
+        <b>Biyotik:</b> rizobiyum (baklagil kökü), siyanobakteri, azotobakter ·
+        <b>Abiyotik:</b> yıldırım (elektriksel aktivite) ·
+        <b>Rizobiyum – baklagil:</b> mutualizm; rizobiyum azot verir, bitki besin verir.</p></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="sc-nitrifikasyon">
+  <div class="head"><span class="num">5</span><h2>Nitrifikasyon: amonyaktan nitrata</h2>
+    <p class="sub">Kemosentetik canlılar amonyağı nitrite, nitriti nitrata çevirir; bitki azotunu buradan alır.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Dört adım görünümünde organik artık, amonyak, nitrit ve nitrat kutuları ile bitki gösterilir; seçili adım vurgulanır. Tuzak görünümünde üç adımdan hangisinin kemosentez olduğu işaretle belirtilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="adimlar" class="on">Dört adım</button><button data-v="tuzak">Tuzak: kemosentez mi?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Yeni kurulan akvaryuma balığı hemen koymazlar; ‘birkaç hafta bekleyin’ derler. Kimi bekliyorlar?</b>
+        Bakterileri. Balık atıkları amonyağa dönüşür; amonyak balık için zehirlidir.
+        <b>Kemosentetik</b> bakteriler çoğalıp onu önce <b>nitrite</b>, sonra daha az zararlı <b>nitrate</b> çevirir: bu <b>nitrifikasyon</b>dur.
+        Ders bağlantısı: ölüleri amonyağa çevirme saprotrofların işidir (ayrıştırma); amonyaktan nitrata geçiş ise kemosentezdir.
+        <b class="bag">Amonyak → nitrit → nitrat: nitrifikasyon, bir kemosentez.</b></p></div>
+    <div class="check" data-yes="Doğru. Nitrifikasyon, amonyağın kemosentetik canlılarla nitrit ve nitrata çevrilmesidir." data-no="Amonyaktan nitrit ve nitrata geçiş nitrifikasyondur; fiksasyon azotun tutulmasıdır. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Amonyaktan nitrit ve nitrat oluşması hangi olaydır?</p>
+      <div class="opts">
+        <button data-l="A">Fiksasyon</button>
+        <button data-l="B" data-ok>Nitrifikasyon</button>
+        <button data-l="C">Denitrifikasyon</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Nitrifikasyon:</b> NH₃ → NO₂⁻ → NO₃⁻ (kemosentez; X ve Y canlıları) ·
+        <b>Ayrıştırma:</b> ölüleri amonyağa çevirme (saprotroflar; kemosentez değildir) ·
+        <b>Bitki:</b> nitrat ve amonyum tuzlarını kullanır.</p></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="sc-denitrifikasyon">
+  <div class="head"><span class="num">6</span><h2>Denitrifikasyon: nitrat serbest azota döner</h2>
+    <p class="sub">Bazı canlılar oksijensiz solunumda nitratı kullanır; açığa çıkan azot atmosfere gider.</p></div>
+  <div class="stage">
+    <div class="panel"><canvas class="sim click" aria-label="Tepkime görünümünde topraktaki nitratın bakteriye girişi, oksijensiz solunumda elektron tutucusu olarak kullanılması ve açığa çıkan azotun atmosfere dönmesi adım adım gösterilir. Kim yapar görünümünde heterotrof ve ototrof oranı ile üç yargı işaretle değerlendirilir"></canvas></div>
+    <div class="ctl">
+      <label>Konu <div class="seg" data-ctl="konu"><button data-v="tep" class="on">Tepkime</button><button data-v="kim">Kim yapar?</button></div></label>
+    </div>
+    <p class="fb" data-h="fb">…</p>
+  </div>
+  <aside class="notes">
+    <div class="card life"><span class="k">GERÇEK HAYATTA</span>
+      <p><b class="hook">Çiftçi azotlu gübre attı, ardından tarla günlerce su altında kaldı. Gübre ne oldu?</b>
+        Bir kısmı boşa gitti. Su altındaki toprakta <b>oksijen</b> azalır; bazı bakteriler oksijensiz solunum yaparken
+        <b>elektron tutucusu olarak nitratı</b> kullanır ve açığa çıkan <b>serbest azot</b> atmosfere kaçar.
+        Toprağın nitratı azalır: buna <b>denitrifikasyon</b> denir. Tepkimeleri çok yüksek oranda heterotroflar yapar;
+        arada Thiobacillus denitrificans gibi kemosentetik bir ototrof da olabilir.
+        <b class="bag">Denitrifikasyon: nitratın oksijensiz solunumda kullanılıp serbest azota dönüştürülmesi.</b></p></div>
+    <div class="check" data-yes="Doğru. Nitrat oksijensiz solunumda kullanılır; açığa çıkan serbest azot atmosfere döner." data-no="Denitrifikasyonda nitrat oksijensiz solunumda kullanılıp serbest azota dönüşür. Doğru cevap B.">
+      <span class="k">SENCE NE OLUR?</span>
+      <p class="q">Denitrifikasyon sırasında hangisi gerçekleşir?</p>
+      <div class="opts">
+        <button data-l="A">Azot amonyağa çevrilir</button>
+        <button data-l="B" data-ok>Nitrat, oksijensiz solunumda kullanılıp serbest azota dönüşür</button>
+        <button data-l="C">Amonyak nitrata çevrilir</button>
+      </div>
+      <p class="cfb" hidden></p>
+    </div>
+    <div class="card exam"><span class="k">SINAVDA</span>
+      <p><b>Denitrifikasyon:</b> NO₃⁻ → N₂ · oksijensiz solunum; nitrat son elektron tutucusudur ·
+        <b>Kim yapar:</b> çok yüksek oranda heterotroflar; arada kemosentetik ototrof da olabilir ·
+        <b>Sonuç:</b> toprağın nitratı azalır, bir denge oluşur.</p></div>
+  </aside>
+</section>
+
+<!-- 7 ve 8 -->
+<section class="scene wide" id="sc-ozet">
+  <div class="head"><span class="num">7</span><h2>Özet tabloları</h2>
+    <p class="sub">Azot döngüsünün dört işlemi, döngülerin havada bulunup bulunmadığı ve karbon döngüsü: sınavda karıştırılan her satır tek bakışta görülsün.</p></div>
+  <div class="tables">
+    <div class="tbl"><h3>Azot döngüsünün adımları</h3>
+      <table>
+        <tr><th>Adım</th><th>Ne olur</th><th>Kim yapar</th></tr>
+        <tr><td><b>Ayrıştırma</b></td><td>Ölü ve artıklar amonyağa (NH₃) çevrilir</td><td>Saprotroflar (ayrıştırıcılar)</td></tr>
+        <tr><td><b>Fiksasyon</b></td><td>Serbest azot (N₂) tutulur, amonyağa çevrilir</td><td>Rizobiyum, siyanobakteri (biyotik); yıldırım (abiyotik)</td></tr>
+        <tr><td><b>Nitrifikasyon</b></td><td>NH₃ → NO₂⁻ → NO₃⁻</td><td>Kemosentetik canlılar (kemosentez)</td></tr>
+        <tr><td><b>Denitrifikasyon</b></td><td>NO₃⁻ → N₂, atmosfere döner</td><td>Oksijensiz solunum yapan canlılar (çoğunlukla heterotrof)</td></tr>
+      </table>
+      <p>Bitkiler nitrat ve amonyum tuzlarını kullanır; serbest azotu doğrudan kullanamaz.</p></div>
+    <div class="tbl"><h3>Döngüler</h3>
+      <table>
+        <tr><th>Döngü</th><th>Havada bulunur mu?</th><th>Not</th></tr>
+        <tr><td><b>Su</b></td><td>Evet (su buharı)</td><td>Su oranı değişmez, içilebilir su azalır</td></tr>
+        <tr><td><b>Karbon</b></td><td>Evet (CO₂)</td><td>Fotosentez ve kemosentez azaltır; solunum, yanma artırır</td></tr>
+        <tr><td><b>Azot</b></td><td>Evet (N₂, yaklaşık %78)</td><td>Bitkiler serbest azotu doğrudan kullanamaz</td></tr>
+        <tr><td><b>Fosfor</b></td><td>Hayır</td><td>Kaya → toprak → canlılar → toprak</td></tr>
+      </table>
+      <p>Ağır maddeler havada bulunmaz: fosfor havada yoktur.</p></div>
+    <div class="tbl"><h3>Karbon döngüsü</h3>
+      <table>
+        <tr><th>Süreç</th><th>CO₂</th><th>Kim</th></tr>
+        <tr><td><b>Fotosentez</b></td><td>Azalır</td><td>Üretici canlılar (bitkiler)</td></tr>
+        <tr><td><b>Kemosentez</b></td><td>Azalır</td><td>Bazı bakteri ve arkeler</td></tr>
+        <tr><td><b>Solunum</b></td><td>Artar</td><td>Bütün canlılar</td></tr>
+        <tr><td><b>Yanma</b></td><td>Artar</td><td>Fosil yakıtların yakılması</td></tr>
+        <tr><td><b>Fermantasyon</b> (etil alkol)</td><td>Artar</td><td>CO₂ açığa çıkar</td></tr>
+      </table>
+      <p>Karbondioksiti besine çevirenler azaltır, atmosfere verenler artırır.</p></div>
+  </div>
+  <div class="head" style="margin-top:34px"><span class="num">8</span><h2>Kendini dene</h2></div>
+  <div class="games">
+    <div class="gcard"><h3>Tanımı kavramla eşleştir</h3><div class="qbar"><i id="mbar"></i></div>
+      <p class="dis mid" id="mdis">…</p><div class="vchips" id="mchips"></div><p class="qfb" id="mfb"></p></div>
+    <div class="gcard"><h3>Doğru mu, yanlış mı?</h3><div class="qbar"><i id="qbar"></i></div>
+      <p class="qtext" id="qtext">…</p><div class="ans"><button class="abtn" data-a="1">Doğru</button><button class="abtn" data-a="0">Yanlış</button></div>
+      <p class="qfb" id="qfb"></p><button class="btn light qnext" id="qnext">Sonraki →</button></div>
+  </div>
+</section>
+</main>
+<footer class="footer wrap">Madde Döngüleri · TYT Biyoloji · Dr. Biyoloji Madde Döngüleri videosunun animasyonlu özeti</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Madde Döngüleri — çekirdek yardımcılar ve sahne motoru
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t = clamp(t, 0, 1), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const back = t => (t = clamp(t, 0, 1), 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2));
+const TAU = Math.PI * 2;
+const INK = '#26222e';
+const FONT = '"Nunito","Quicksand","Varela Round","Noto Sans","Segoe UI",system-ui,sans-serif';
+const COL = { ink: INK, muted: '#5f6b6e', ok: '#2f9e44', bad: '#d9455a', org: '#f08c00', red: '#c92a2a', grn: '#2f9e44', gry: '#868e96' };
+const ACC = '#7f5539', ACC_DK = '#5e3d28';
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function label(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 600} ${o.size || 13}px ${FONT}`;
+  ctx.fillStyle = o.color || COL.muted;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw || 3; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+  ctx.fillText(s, x, y);
+  if (o.alpha != null) ctx.globalAlpha = 1;
+}
+function pill(ctx, s, x, y, o = {}) {
+  const size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  const w = ctx.measureText(s).width + 18, h = size + 12;
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  if (o.bg) { ctx.fillStyle = o.bg; ctx.fill(); }
+  if (o.border) { ctx.strokeStyle = o.border; ctx.lineWidth = o.bw || 2; ctx.stroke(); }
+  label(ctx, s, x, y + 0.5, { size, color: o.color || '#fff', align: 'center', base: 'middle', w: 800 });
+  ctx.globalAlpha = 1;
+  return w;
+}
+/* tuval içine oturan etiket: taşarsa yazı boyutunu tuvale sığana kadar küçültür */
+function pillIn(ctx, s, x, y, o = {}) {
+  const W = o.w || 1e4, pad = o.w ? 9 : 5;
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  let w = ctx.measureText(s).width + 18;
+  while (w > W - 2 * pad && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; w = ctx.measureText(s).width + 18; }
+  return pill(ctx, s, clamp(x, w / 2 + pad, W - w / 2 - pad), y, Object.assign({}, o, { size }));
+}
+/* belirli bir genişliğe sığan etiket (ör. panel başlığı) */
+function pillFit(ctx, s, x, y, maxW, o = {}) {
+  let size = o.size || 12;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (ctx.measureText(s).width + 18 > maxW && size > 6.5) { size -= 0.5; ctx.font = `800 ${size}px ${FONT}`; }
+  return pill(ctx, s, x, y, Object.assign({}, o, { size }));
+}
+function dot(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.2, r), 0, TAU); ctx.fill(); }
+function line(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 2;
+  line(ctx, x1, y1, x2, y2, color, lw);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(a - 0.45) * s, y2 - Math.sin(a - 0.45) * s);
+  ctx.lineTo(x2 - Math.cos(a + 0.45) * s, y2 - Math.sin(a + 0.45) * s);
+  ctx.closePath(); ctx.fill();
+}
+function box(ctx, x, y, w, h, o = {}) {
+  rr(ctx, x, y, w, h, o.r == null ? 14 : o.r);
+  ctx.fillStyle = o.bg || '#fff'; ctx.fill();
+  ctx.strokeStyle = o.col || INK; ctx.lineWidth = o.lw || 2; ctx.stroke();
+}
+function wrapText(ctx, text, x, y, maxW, lh, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = text.split(' '); let ln = '', yy = y;
+  for (const wd of words) {
+    const t = ln ? ln + ' ' + wd : wd;
+    if (ln && ctx.measureText(t).width > maxW) { label(ctx, ln, x, yy, o); yy += lh; ln = wd; } else ln = t;
+  }
+  if (ln) { label(ctx, ln, x, yy, o); yy += lh; }
+  return yy;
+}
+function at(ctx, x, y, rot, sc, fn) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sc != null && sc !== 1) ctx.scale(sc, sc); fn(); ctx.restore(); }
+
+/* ---- sahne motoru ---- */
+const stages = [];
+function reg(st) { st.t = 0; st.on = false; stages.push(st); return st; }
+function scene(id, build) {
+  const el = document.getElementById(id), st = { el, hud: {} };
+  $$('[data-h]', el).forEach(n => { st.hud[n.dataset.h] = n; });
+  build(st);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas')) st.done = true; });
+  el.__st = st;
+  return reg(st);
+}
+function setH(st, k, v) { const n = st.hud[k]; if (n && n.textContent !== v) n.textContent = v; }
+function cls(st, k, name, on) { const n = st.hud[k]; if (n) n.classList.toggle(name, on); }
+function size(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function sim(st) {
+  if (!st.cv) st.cv = $('.sim', st.el);
+  const g = size(st.cv);
+  st.g = g;
+  return g;
+}
+function fit(g, dw, dh) {
+  const k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { w: dw, h: g.h / k };
+}
+function begin(st, g, hs, hw) {
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  const small = g.w < 440, lay = fit(g, small ? 299 : 621, small ? hs : hw);
+  return { ctx: g.ctx, w: lay.w, h: lay.h, small };
+}
+function toLay(st, cx, cy, hs, hw) {
+  const g = st.g, small = g.w < 440, k = Math.min(g.w / (small ? 299 : 621), g.h / (small ? hs : hw)), dw = small ? 299 : 621;
+  return { x: (cx - (g.w / k - dw) / 2) / k, y: cy / k, small };
+}
+function onClick(st, fn) {
+  const cv = $('.sim', st.el);
+  cv.classList.add('click');
+  cv.addEventListener('click', e => {
+    const g = st.g; if (!g) return;
+    const rc = cv.getBoundingClientRect();
+    fn((e.clientX - rc.left) / rc.width * g.w, (e.clientY - rc.top) / rc.height * g.h);
+  });
+}
+function setFb(st, s, c) { setH(st, 'fb', s); cls(st, 'fb', 'good', c === 'good'); cls(st, 'fb', 'bad', c === 'bad'); }
+function seg(st, name, fn) {
+  const bs = $$(`.seg[data-ctl="${name}"] button`, st.el);
+  bs.forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on') && !b.disabled) fn(b.dataset.v); }));
+  return v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+}
+/* =====================================================================
+   ÇİZİM BİRİMLERİ: madde döngüleri — ağaç, çekirge, tilki, mantar, bakteri, hücre, yaprak, yıldırım, baklagil, fabrika
+/* =====================================================================
+ */
+const hitR = (r, x, y) => !!r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+/* iki rengi karıştırır (on altılık renkler) */
+function mix(a, b, k) {
+  const p = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], A = p(a), C = p(b);
+  return `rgb(${Math.round(lerp(A[0], C[0], k))},${Math.round(lerp(A[1], C[1], k))},${Math.round(lerp(A[2], C[2], k))})`;
+}
+/* onay / çarpı */
+function mark(ctx, x, y, k, col, s = 6) {
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+  if (k === 'ok') { ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.7); ctx.lineTo(x + s, y - s * 0.7); }
+  else { ctx.moveTo(x - s * 0.7, y - s * 0.7); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x - s * 0.7, y + s * 0.7); }
+  ctx.stroke();
+}
+const TINTC = '#f5e9dc';
+const tag = (ctx, s, x, y, maxW, o = {}) => pillFit(ctx, s, x, y, maxW, Object.assign({ bg: '#fff', color: INK, border: INK, size: 11 }, o));
+function hint(ctx, s, x, y, t, col = ACC) {
+  label(ctx, s, x, y, { size: 13, w: 900, color: col, align: 'center', base: 'middle', alpha: 0.55 + 0.45 * Math.sin(t * 3.2), stroke: '#fff', sw: 4 });
+}
+/* ağaç: gövde + üç daireli tep. s ölçek, o.col yaprak, o.trunk gövde */
+function tree(ctx, x, y, s, o = {}) {
+  const c = o.col || '#37b24d';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 4.5 * s, y); ctx.lineTo(x - 3 * s, y - 30 * s); ctx.lineTo(x + 3 * s, y - 30 * s); ctx.lineTo(x + 4.5 * s, y); ctx.closePath(); ctx.fillStyle = o.trunk || '#a9825f'; ctx.fill(); ctx.stroke();
+  dot(ctx, x - 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x + 10 * s, y - 33 * s, 12 * s, c); dot(ctx, x, y - 44 * s, 13 * s, c);
+  ctx.beginPath(); ctx.arc(x - 10 * s, y - 33 * s, 12 * s, Math.PI * 0.75, Math.PI * 1.35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10 * s, y - 33 * s, 12 * s, Math.PI * 1.65, Math.PI * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 44 * s, 13 * s, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+}
+/* çim tutamı */
+function grass(ctx, x, y, s, col = '#51cf66') {
+  for (let i = -1; i <= 1; i++) line(ctx, x + i * 3 * s, y, x + i * 5 * s, y - (8 - Math.abs(i) * 2) * s, col, 1.8 * s);
+}
+/* mantar */
+function mushroom(ctx, x, y, s, o = {}) {
+  const c = o.col || '#ff8787';
+  box(ctx, x - 3.5 * s, y - 8 * s, 7 * s, 9 * s, { bg: '#fff4e6', r: 2 * s, lw: 1.3 * s });
+  ctx.beginPath(); ctx.moveTo(x - 11 * s, y - 8 * s); ctx.quadraticCurveTo(x, y - 27 * s, x + 11 * s, y - 8 * s); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.stroke();
+  dot(ctx, x - 4 * s, y - 13 * s, 1.7 * s, '#fff'); dot(ctx, x + 3.5 * s, y - 15 * s, 1.3 * s, '#fff');
+}
+function cloud(ctx, x, y, s, col = '#f1f3f5') {
+  const cs = [[-11, 3, 8], [11, 3, 9], [0, -3, 10]];
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, c[2] * s, INK));
+  cs.forEach(c => dot(ctx, x + c[0] * s, y + c[1] * s, (c[2] - 1.6) * s, col));
+}
+/* bakteri: kapsül + kirpikler */
+function germ(ctx, x, y, s, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(s, s); ctx.lineCap = 'round';
+  for (let i = -2; i <= 2; i++) { line(ctx, i * 4, -6, i * 5 - 3, -11, INK, 1); line(ctx, i * 4, 6, i * 5 + 3, 11, INK, 1); }
+  box(ctx, -12, -6, 24, 12, { bg: o.col || '#b197fc', r: 6, lw: 1.3 });
+  dot(ctx, -4, 0, 2.2, 'rgba(255,255,255,.75)'); dot(ctx, 4, 1, 1.5, 'rgba(255,255,255,.75)');
+  ctx.restore();
+}
+/* güneş */
+function sun(ctx, x, y, r, col = '#fab005') {
+  for (let i = 0; i < 8; i++) { const an = i * TAU / 8; line(ctx, x + Math.cos(an) * (r + 3), y + Math.sin(an) * (r + 3), x + Math.cos(an) * (r + 8), y + Math.sin(an) * (r + 8), col, 2.4); }
+  dot(ctx, x, y, r, col); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+/* kıvılcım: k 0→1'de açılan parıltı */
+function spark(ctx, x, y, r, col, k = 1) {
+  for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.3, q = clamp(k * 1.6 - 0.3, 0, 1); if (q <= 0.01) continue; line(ctx, x + Math.cos(an) * r * 0.4 * q, y + Math.sin(an) * r * 0.4 * q, x + Math.cos(an) * r * q, y + Math.sin(an) * r * q, col, 2); }
+  if (k > 0.2) dot(ctx, x, y, r * 0.22, col);
+}
+/* tilki (yandan; baş sağda): x, y gövde merkezi; yaklaşık 110×85 (s = 1) */
+function fox(ctx, x, y, s, o = {}) {
+  const col = o.col || '#e8590c', eh = 10 + 22 * (o.ear == null ? 0.5 : o.ear), N = o.snout == null ? 0.5 : o.snout, lw = Math.max(1.2, 2.2 * s);
+  ctx.save(); ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-30, 4); ctx.quadraticCurveTo(-52, 6, -56, -20); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.stroke();
+  dot(ctx, -56, -20, 7.5, '#ffffff'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.6 * s); ctx.beginPath(); ctx.arc(-56, -20, 7.5, 0, TAU); ctx.stroke();
+  [[-22, 0], [-10, 0], [12, 0], [24, 0]].forEach(p => line(ctx, p[0], 14, p[0] + 2, 32, INK, 5.5));
+  ctx.beginPath(); ctx.ellipse(0, 4, 34, 19, 0, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+  const tri = (a, b, c, fill) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); };
+  tri([14, -27], [9, -29 - eh], [23, -32], col); tri([28, -32], [35, -31 - eh], [40, -25], col);
+  tri([16.5, -29], [12.5, -30 - eh * 0.72], [21, -31], '#ffd8a8'); tri([30.5, -32.5], [35, -32 - eh * 0.72], [37.5, -28], '#ffd8a8');
+  dot(ctx, 26, -20, 14, col); ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(26, -20, 14, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, -27); ctx.lineTo(38 + 16 * N, -20); ctx.lineTo(32, -12); ctx.closePath(); ctx.fillStyle = '#fff4e6'; ctx.fill(); ctx.stroke();
+  dot(ctx, 38 + 16 * N, -20, 2.6, INK); dot(ctx, 29, -23, 2.2, INK);
+  ctx.restore();
+}
+
+/* ---- 30 · madde döngüleri birimleri ---- */
+/* çekirge (baş sağda): t ile zıplar; x, y ayakların bastığı yer */
+function hopper(ctx, x, y, s, t = 0) {
+  const j = Math.max(0, Math.sin(t * 2.2));
+  ctx.save(); ctx.translate(x, y - j * 9 * s); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.fillStyle = '#69db7c';
+  line(ctx, -5, 3, -13, -3, INK, 2.2); line(ctx, -13, -3, -17, 9, INK, 2.2); line(ctx, 2, 4, 4, 9, INK, 1.6); line(ctx, 7, 3, 10, 9, INK, 1.6);
+  ctx.beginPath(); ctx.ellipse(-1, 0, 8, 4.2, -0.18, 0, TAU); ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke();
+  dot(ctx, 7, -2.6, 3.6, '#69db7c'); ctx.beginPath(); ctx.arc(7, -2.6, 3.6, 0, TAU); ctx.stroke();
+  line(ctx, 9, -5, 12, -11, INK, 1.1); line(ctx, 6.5, -5.6, 7.5, -12, INK, 1.1); dot(ctx, 8.6, -3.4, 1, INK);
+  ctx.restore();
+}
+/* yuvarlak prokaryot hücre (arke, siyanobakteri): t ile hafifçe döner; o.col hücre rengi */
+function cell(ctx, x, y, s, t = 0, col = '#63e6be') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2 + x) * 0.25); ctx.scale(s, s);
+  dot(ctx, 0, 0, 11, INK); dot(ctx, 0, 0, 9.5, col); dot(ctx, -3, -3, 2.4, 'rgba(255,255,255,.75)'); dot(ctx, 3.5, 2, 1.6, 'rgba(255,255,255,.75)');
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.3; line(ctx, Math.cos(a) * 11, Math.sin(a) * 11, Math.cos(a) * 15, Math.sin(a) * 15, INK, 1.1); }
+  ctx.restore();
+}
+/* cıvık mantar (protist) */
+function slime(ctx, x, y, s, t = 0) {
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, r = (13 + Math.sin(a * 3 + t * 1.4) * 2.5) * s; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8); }
+  ctx.closePath(); ctx.fillStyle = '#ffd43b'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * s; ctx.lineJoin = 'round'; ctx.stroke();
+  dot(ctx, x - 3 * s, y - 2 * s, 2.6 * s, '#f08c00'); dot(ctx, x + 4 * s, y + 3 * s, 1.8 * s, '#f08c00'); dot(ctx, x + 2 * s, y - 5 * s, 1.3 * s, '#f08c00');
+}
+/* ölü yaprak: o.a saydamlık; x, y merkez */
+function leaf(ctx, x, y, s, o = {}) {
+  const a = o.a == null ? 1 : o.a; if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.rotate(o.rot == null ? -0.2 : o.rot); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(-4, -11, 11, -2); ctx.quadraticCurveTo(13, 0, 11, 2); ctx.quadraticCurveTo(-4, 11, -13, 0); ctx.closePath(); ctx.fillStyle = o.col || '#b08968'; ctx.fill(); ctx.stroke();
+  line(ctx, -10, 0, 8, 0, INK, 1);
+  ctx.restore();
+}
+/* yükselen dalgalı çizgiler: x, y alt uç; o.col renk (buhar, ısı) */
+function vapour(ctx, x, y, s, t = 0, col = '#4dabf7') {
+  ctx.lineCap = 'round'; ctx.strokeStyle = col; ctx.lineWidth = 2 * s;
+  for (let j = -1; j <= 1; j++) { ctx.beginPath(); for (let i = 0; i <= 10; i++) { const u = i / 10, px = x + j * 9 * s + Math.sin(u * 7 - t * 2.4 + j) * 3.5 * s, py = y - u * 46 * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+}
+/* yıldırım: x, y üst kenarın ortası; aşağı doğru 100 birim */
+function bolt(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.fillStyle = '#ffe066';
+  ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(8, 0); ctx.lineTo(1, 42); ctx.lineTo(16, 42); ctx.lineTo(-6, 100); ctx.lineTo(-1, 60); ctx.lineTo(-14, 60); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+/* baklagil bitkisi: x, y gövdenin toprağa değdiği yer; kökler ve kök yumrucıkları (rizobiyum) */
+function bean(ctx, x, y, s, t = 0, o = {}) {
+  const sw = Math.sin(t * 1.4) * 2, a0 = ctx.globalAlpha;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  [[-28, 50, -12, 12], [28, 52, 12, 12], [-2, 70, -2, 14]].forEach(p => { ctx.beginPath(); ctx.moveTo(p[2], p[3]); ctx.quadraticCurveTo(p[2] + p[0] * 0.35, p[3] + (p[1] - p[3]) * 0.5, p[0], p[1]); ctx.stroke(); });
+  ctx.globalAlpha = a0 * (o.roots == null ? 1 : o.roots);
+  [[-17, 32], [18, 32], [-2, 46]].forEach(p => { dot(ctx, p[0], p[1], 5.5, '#ffa8a2'); ctx.beginPath(); ctx.arc(p[0], p[1], 5.5, 0, TAU); ctx.stroke(); dot(ctx, p[0] - 1.6, p[1] - 1.2, 1.1, INK); dot(ctx, p[0] + 1.8, p[1] + 1.2, 1.1, INK); });
+  ctx.globalAlpha = a0 * (o.top == null ? 1 : o.top);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sw, -60, sw * 1.4, -108); ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.fillStyle = '#69db7c'; ctx.lineWidth = 1.3;
+  [[-19, -34, 0.55], [21, -52, -0.55], [-19, -70, 0.5], [17, -90, -0.5]].forEach(l => { ctx.beginPath(); ctx.ellipse(l[0] + sw * 0.4, l[1], 15, 7.5, l[2], 0, TAU); ctx.fill(); ctx.stroke(); });
+  ctx.restore();
+}
+/* fabrika: x, y tabanın ortası; bacadan duman */
+function factory(ctx, x, y, s, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) { const p = (t * 0.25 + i / 3) % 1; dot(ctx, 19.5 + Math.sin(p * 6 + i) * 3, -60 - p * 30, 3 + p * 4.5, 'rgba(173,181,189,' + (0.7 - p * 0.6).toFixed(2) + ')'); }
+  box(ctx, 13, -58, 13, 26, { bg: '#868e96', r: 2, lw: 1.4 });
+  box(ctx, -28, -34, 56, 34, { bg: '#adb5bd', r: 3, lw: 1.4 });
+  ctx.beginPath(); ctx.moveTo(-28, -34); ctx.lineTo(-14, -46); ctx.lineTo(0, -34); ctx.lineTo(14, -46); ctx.lineTo(28, -34); ctx.closePath(); ctx.fillStyle = '#ffa94d'; ctx.fill(); ctx.stroke();
+  for (let i = -1; i <= 1; i++) box(ctx, i * 16 - 5, -24, 10, 11, { bg: '#e7f5ff', r: 1.5, lw: 1.1 });
+  ctx.restore();
+}
+
+/* =====================================================================
+   SAHNELER
+/* =====================================================================
+ */
+/* =====================================================================
+   SAHNELER
+   ===================================================================== */
+/* aşama şeridi: önce oklar, sonra haplar */
+function stepStrip(ctx, items, cur, y, x0, x1, bg) {
+  const n = items.length, gap = 16, w = (x1 - x0 - gap * (n - 1)) / n;
+  for (let i = 0; i < n - 1; i++) arrow(ctx, x0 + (i + 1) * w + i * gap + 2, y, x0 + (i + 1) * (w + gap) - 3, y, '#adb5bd', 1.8);
+  items.forEach((s, i) => { const on = i <= cur; pillFit(ctx, s, x0 + i * (w + gap) + w / 2, y, w, { bg: on ? (bg || ACC) : '#fff', color: on ? '#fff' : COL.muted, border: INK, size: 11 }); });
+}
+/* sahne başı: çizim alanı masaüstünde 621x420, mobilde 322x430 birimdir (mobil yerleşim bu genişliğe göre:
+   x: 6-316, merkez 161). Tuvalle aynı oranda ölçeklenir, yatayda ortalanır. */
+function start(st, g) {
+  const small = g.w < 440, dw = small ? 322 : 621, dh = small ? 430 : 420, k = Math.min(g.w / dw, g.h / dh);
+  g.ctx.clearRect(0, 0, g.w, g.h);
+  g.ctx.save(); g.ctx.scale(k, k); g.ctx.translate((g.w / k - dw) / 2, 0);
+  return { ctx: g.ctx, w: dw, h: g.h / k, small };
+}
+/* tıklama (CSS px) -> çizim koordinatı: start() dönüşümünün tersi (ikisi hep aynı genişliği kullanmalı) */
+function toDes(st, cx, cy) {
+  const g = st.g, sm = g.w < 440, dw = sm ? 322 : 621, k = Math.min(g.w / dw, g.h / (sm ? 430 : 420));
+  return { x: cx / k - (g.w / k - dw) / 2, y: cy / k, small: sm };
+}
+/* tuval içi düğme */
+function cbtn(ctx, r, s, on, o = {}) {
+  rr(ctx, r[0], r[1], r[2], r[3], 12); ctx.fillStyle = on ? (o.on || ACC) : '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  pillFit(ctx, s, r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] - 8, { size: o.size || 12, bg: on ? (o.on || ACC) : undefined, color: on ? '#fff' : INK });
+}
+/* sayı kutusu: başlık + büyük sayı (o.k: sayının büyüme vurgusu) */
+function statBox(ctx, x, y, w, h, name, val, o = {}) {
+  box(ctx, x, y, w, h, { bg: o.bg || TINTC, r: 12 });
+  label(ctx, name, x + w / 2, y + (o.small ? 17 : 19), { size: o.ns || (o.small ? 9.5 : 11), w: 800, color: COL.muted, align: 'center' });
+  const k = o.k || 1, vy = y + h - (o.small ? 9 : 10);
+  ctx.save(); ctx.translate(x + w / 2, vy); ctx.scale(k, k);
+  label(ctx, String(val), 0, 0, { size: o.small ? 19 : 23, w: 900, color: o.col || INK, align: 'center' });
+  ctx.restore();
+}
+/* bilgiler: madde işaretli satırlar; dönüş: sonraki y */
+function bullets(ctx, items, x, y, w, o = {}) {
+  items.forEach(s => { dot(ctx, x + 3, y - 4, 3.2, o.dot || ACC); y = wrapText(ctx, s, x + 13, y, w, o.lh || 15, { size: o.size || 11.5, w: 700, color: o.color || INK }) + (o.gap == null ? 7 : o.gap); });
+  return y;
+}
+/* yinelenebilir rastgele sayı: testlerde hep aynı dizi çıkar */
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+/* adım animasyonu: p saniyede d saniyelik yumuşak geçiş */
+const anim = (p, d) => ease(clamp(p / d, 0, 1));
+
+/* ---- ders yerleşim yardımcıları ----
+   çizim alanı (stage): masaüstünde sol kutunun üstü 376x332 birim, mobilde üst kutu 310x250. Aynı resim ölçeklenir;
+   d(ctx) şekilleri 0..376 x 0..332 koordinatında çizer, yazılar dönüşümün dışına M(x, y) ile konur.
+   o.h: sol kutunun yüksekliği (varsayılan 392; altta kalan yer masaüstünde örnek ve istatistik için) */
+const SK = sm => (sm ? Math.min(310 / 376, 250 / 332) : 1), SOX = sm => (sm ? 6 + (310 - 376 * SK(sm)) / 2 : 8);
+function stage(st, g, d, o = {}) {
+  const B = start(st, g), { ctx } = B, sm = B.small, k = SK(sm), ox = SOX(sm);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  box(ctx, sm ? 6 : 8, 8, sm ? 310 : 376, sm ? 250 : (o.h || 392), { bg: '#fff', r: 16 });
+  ctx.save(); ctx.translate(ox, 8); ctx.scale(k, k); d(ctx, k); ctx.restore();
+  return { ctx, sm, k, M: (x, y) => [ox + x * k, 8 + y * k] };
+}
+/* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
+const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* wrapText gibi satırlara böler ama çizmez; satır sayısını döndürür (kutu yüksekliği için) */
+function wrapLines(ctx, text, maxW, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = String(text).split(' '); let ln = '', n = 0;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t).width > maxW) { n++; ln = wd; } else ln = t; }
+  return n + (ln ? 1 : 0);
+}
+/* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı
+   masaüstünde kutu metne göre boyutlanır (o.boxH: en küçük yükseklik), hap ve not kutunun altına gelir;
+   kutu yalnız masaüstünde, msub / mnote yalnız mobilde çizilir */
+const BOXT = { size: 11, w: 700, color: INK, align: 'center' };
+function side(B, o) {
+  const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
+  if (!sm) {
+    box(ctx, 392, 8, 221, 392, { bg: '#fff', r: 16 });
+    pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
+    btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
+    let y = o.y0;
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 4;
+    if (o.box) { const h = Math.max(o.boxH || 0, 14 + wrapLines(ctx, o.box, 181, BOXT) * 15.5 + 6); box(ctx, 404, y, 197, h, { bg: TINTC, r: 12 }); wrapText(ctx, o.box, 502, y + 17, 181, 15.5, BOXT); y += h + 7; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 32; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y + 3, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' }) + 2;
+    if (o.lines) bullets(ctx, o.lines, 404, y + 6, 197, { size: 10.5, lh: 13.5 });
+    return;
+  }
+  box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
+  btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
+  let y = o.my0;
+  /* my0: hapın merkezi (alt başlık varsa ilk satır); o.mpill === false ise mobilde hap çizilmez */
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 21; }
+  if (o.pill && o.mpill !== false) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 27; }
+  const note = o.mnote || o.note;
+  if (note) y = wrapText(ctx, note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
+}
+/* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2;
+   qbtns dört düğme: masaüstünde dikey sıra, mobilde 2x2 (tek sıraya dört düğme sığmaz) */
+const vbtns = (n, sm) => Array.from({ length: n }, (_, i) => sm ? [12 + i * (294 / n), 274, 294 / n - 5, 32] : [404, 54 + i * 46, 197, 38]);
+const hbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40]];
+const gbtns = sm => sm ? [[12, 274, 144, 32], [166, 274, 144, 32], [12, 312, 144, 32], [166, 312, 144, 32]] : [[404, 54, 93, 40], [505, 54, 93, 40], [404, 102, 93, 40], [505, 102, 93, 40]];
+const qbtns = sm => (sm ? gbtns(sm) : vbtns(4, false));
+
+/* ---- 30 · ortak sahne parçaları ---- */
+/* düğme dizileri: pbtns beş düğme (masaüstünde dikey, mobilde 3+2), kbtns altı düğme (2x3, mobil 3x2), rbtns üç düğme
+   (masaüstünde dikey, mobilde alt alta üç geniş satır: uzun etiket sığsın) */
+const pbtns = sm => Array.from({ length: 5 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : vbtns(5, false)[i]);
+const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
+const rbtns = sm => (sm ? [[12, 274, 298, 30], [12, 308, 298, 30], [12, 342, 298, 30]] : vbtns(3, false));
+/* azot bileşiklerinin rengi ders boyunca aynı: N₂ mavi, NH₃ mor, NO₂⁻ turkuaz, NO₃⁻ sarı, CO₂ kırmızı */
+const N2C = '#4dabf7', NHC = '#b197fc', NO2C = '#63e6be', NO3C = '#ffd43b', CO2C = '#fa5252';
+/* molekül simgesi: 'co2' (koyu merkez + iki kırmızı), 'n2' (iki mavi) */
+function mol(ctx, x, y, kind, s = 1) {
+  if (kind === 'co2') { dot(ctx, x - 5.5 * s, y, 2.6 * s, CO2C); dot(ctx, x + 5.5 * s, y, 2.6 * s, CO2C); dot(ctx, x, y, 3.2 * s, INK); }
+  else { dot(ctx, x - 3.2 * s, y, 3 * s, N2C); dot(ctx, x + 3.2 * s, y, 3 * s, N2C); }
+}
+const dim = (c, a, fn) => { const a0 = c.globalAlpha; c.globalAlpha = a0 * a; fn(); c.globalAlpha = a0; };
+
+/* ---- açılış: madde döngüye girer, enerji akar ---- */
+scene('sc-hero', st => {
+  /* aşamalar: 0 madde döngüsü · 1 enerji akışı · 2 ikisi birden · 3 yıldızlı cümle */
+  const ROWS = ['üretici → tüketici → ayrıştırıcı → toprak', 'güneşten gelir, ısı olarak çıkar', 'madde döngüye girer, enerji akar', 'madde döngüsü var, enerji akışı var'];
+  const NOTE = ['aynı maddeler tekrar tekrar kullanılır', 'enerji tek yönlüdür, geri dönmez', 'su, karbon, azot, fosfor döner', 'yıldız at: sınavda sorulur'];
+  const CAP = ['madde döngüsü', 'enerji akışı', 'madde döner, enerji akar', 'yıldızlı cümle'], SMP = ['madde döngüsü', 'enerji akışı', 'ikisi birden', 'yıldızlı cümle'];
+  const RX = 92, RY = 50, P = a => [RX * Math.cos(a), RY * Math.sin(a)];
+  let tg = 0, t0 = -9;
+  onClick(st, () => { tg = (tg + 1) % 4; t0 = st.t; });
+  st.draw = g => {
+    const sm = g.w < 440, dh = sm ? 250 : 320, B = fit(g, sm ? 340 : 960, dh), ctx = g.ctx, t = st.t;
+    ctx.clearRect(0, 0, B.w, B.h); ctx.translate(0, Math.max(0, (B.h - dh) / 2));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const e = anim(t - t0, 0.6), X = sm ? 8 : 40, Y = sm ? 44 : 76, W = sm ? 254 : 440, H = sm ? 148 : 208, cx = X + W / 2, cy = Y + H / 2, u = sm ? 0.76 : 1.15;
+    const matter = tg !== 1, energy = tg === 3 ? 1 : tg >= 1 ? e : 0;
+    box(ctx, X, Y, W, H, { bg: TINTC, r: 12 });
+    ctx.save(); ctx.beginPath(); rr(ctx, X, Y, W, H, 12); ctx.clip(); ctx.translate(cx, cy); ctx.scale(u, u);
+    /* madde: kapalı halka, üzerinde dolaşan madde */
+    dim(ctx, matter ? 1 : 0.25, () => {
+      for (let i = 0; i < 4; i++) {
+        const s0 = -Math.PI / 2 + i * Math.PI / 2 + 0.5, s1 = -Math.PI / 2 + (i + 1) * Math.PI / 2 - 0.42, q = P(s1), r = P(s1 - 0.08);
+        ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, s0, s1); ctx.strokeStyle = ACC_DK; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r[0], r[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      if (matter) [0, Math.PI].forEach(d => { const p = P(t * 1.1 + d); dot(ctx, p[0], p[1], 5, CO2C); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, TAU); ctx.stroke(); });
+    });
+    /* düğümler: üretici, tüketici, ayrıştırıcı, toprak */
+    tree(ctx, 0, -RY + 14, 0.5); hopper(ctx, RX - 1, 9, 1.1, t); mushroom(ctx, 0, RY + 8, 0.9);
+    box(ctx, -RX - 17, -11, 34, 22, { bg: '#d9bfa6', r: 5, lw: 1.6 }); dot(ctx, -RX - 6, -2, 2, '#7f5539'); dot(ctx, -RX + 4, 4, 2, '#7f5539'); dot(ctx, -RX - 1, -5, 1.6, '#7f5539');
+    /* enerji: güneşten girer, ısı olarak çıkar; geri dönmez */
+    if (energy > 0.02) dim(ctx, energy, () => { sun(ctx, -RX - 44, -RY - 16, 9); arrow(ctx, -RX - 30, -RY - 16, -26, -RY - 20, '#f08c00', 2.6); arrow(ctx, RX + 20, -8, RX + 44, -8, '#f08c00', 2.6); vapour(ctx, RX + 58, 4, 0.5, t, '#ff922b'); });
+    ctx.restore();
+    if (!sm) label(ctx, CAP[tg], cx, Y + H - 13, { size: 12, w: 900, color: INK, align: 'center', stroke: '#fff', sw: 4 });
+    if (!sm && tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', cx + 64, cy - 80, t);
+    if (!sm) {
+      label(ctx, 'madde döngüleri', 500, 24, { size: 11, w: 800, color: COL.muted });
+      pillFit(ctx, tg === 3 ? 'yıldızlı cümle' : `adım ${tg + 1} / 3`, 800, 28, 300, { bg: ACC, size: 13 });
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 508, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 522, y, { size: 13, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 522, y + 20, { size: 12.5, w: 700, color: COL.muted }); }
+      pillFit(ctx, tg === 3 ? 'yıldız: madde döngüsü var, enerji akışı var' : 'her tıklamada bir katman', 730, 294, 440, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
+    } else {
+      pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
+      if (tg === 3) pillFit(ctx, 'madde döngüsü var, enerji akışı var', 161, 218, 290, { bg: ACC, size: 11.5 });
+      else { pillFit(ctx, 'her tıklamada bir katman', 138, 218, 190, { bg: '#fff', color: ACC_DK, border: INK, size: 10.5 }); if (tg === 0 && t - t0 > 0.6) hint(ctx, 'tıkla!', 238, 218, t); }
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 1 · su ve fosfor ---- */
+scene('sc-su', st => {
+  const MODS = ['su', 'fosfor'], NS = ['Buharlaşma', 'Yoğunlaşma', 'Yağış'], NF = ['Kaya', 'Bitki', 'Hayvan', 'Ayrıştırıcı'];
+  const FBS = ['Buharlaşma: güneşin etkisiyle okyanuslardan ve karadan su buharlaşır. Dünyadaki su oranı değişmez; okyanusa karışan su tuzludur, artık içilebilir değildir.',
+    'Yoğunlaşma (yoğuşma): su buharı yükselip soğuyunca bulutları oluşturur.',
+    'Yağış: su yağmur ve kar olarak denize ve karaya iner, akarsularla denize döner. Dünyadaki su oranı değişmez ama içilebilir su azalır.'];
+  const TXTS = ['Denizden ve karadan su buharlaşır.', 'Su buharı soğuyup bulut olur.', 'Yağışla denize ve karaya iner.'];
+  const FBF = ['Fosfat kayaları ayrışınca fosfor toprağa karışır: döngünün başlangıcı. Fosfor havada bulunmaz.',
+    'Bitkiler fosforu kökleriyle topraktan alır; gübrelerdeki fosfor bunun içindir.',
+    'Hayvanlar fosforu bitkileri yiyerek alır.',
+    'Saprotroflar ölüleri ve artıkları parçalayınca fosfor toprağa döner. Havaya çıkan bir yolu yoktur: fosfor havada olmaz.'];
+  const TXTF = ['Fosfat kayası ayrışınca toprağa geçer.', 'Köklerle topraktan alır.', 'Bitkiyi yiyerek alır.', 'Artıklarla toprağa döner.'];
+  const FPA = [[60, 292, 60, 226, 0], [146, 200, 146, 150, 1], [144, 156, 210, 172, 2], [246, 216, 218, 248, 3]];
+  let mod = 'su', k = 0, sT = -9;
+  const btns = sm => (mod === 'su' ? vbtns(3, sm) : qbtns(sm));
+  const say = () => setFb(st, (mod === 'su' ? FBS : FBF)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'su' ? 3 : 4); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, su = mod === 'su';
+    const S = stage(st, g, c => {
+      if (su) {
+        box(c, 20, 246, 150, 66, { bg: '#a5d8ff', r: 6, lw: 1.6 });
+        c.beginPath(); c.moveTo(170, 312); c.lineTo(196, 250); c.lineTo(244, 192); c.lineTo(292, 152); c.lineTo(336, 186); c.lineTo(356, 206); c.lineTo(356, 312); c.closePath(); c.fillStyle = '#b2f2bb'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.lineJoin = 'round'; c.stroke();
+        for (let i = 0; i < 4; i++) { const x = 40 + i * 34, y = 268 + Math.sin(t * 2 + i) * 1.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 8, y - 6, x + 17, y); c.strokeStyle = '#74c0fc'; c.lineWidth = 1.8; c.stroke(); }
+        sun(c, 338, 46, 11);
+        /* buharlaşma ve buluda giden nem */
+        dim(c, k === 0 ? 1 : 0.35, () => { [100, 120, 140].forEach((x, i) => vapour(c, x, 244, 0.75, t + i, k === 0 ? ACC_DK : N2C)); });
+        dim(c, k < 2 ? 1 : 0.4, () => { c.setLineDash([6, 5]); c.lineDashOffset = -(t * 14) % 11; c.beginPath(); c.moveTo(152, 176); c.quadraticCurveTo(172, 96, 214, 82); c.strokeStyle = k < 2 ? ACC_DK : '#868e96'; c.lineWidth = 2.2; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; });
+        dim(c, k === 1 ? 1 : 0.6, () => cloud(c, 252, 64, 1.5, k === 1 ? '#fff3bf' : '#f1f3f5'));
+        /* yağmur ve akarsu */
+        dim(c, k === 2 ? 1 : 0.4, () => {
+          for (let i = 0; i < 5; i++) { const x = 236 + i * 8, top = 86, bot = x < 244 ? 196 : 170, y = top + ((t * 46 + i * 19) % (bot - top)); dot(c, x, y, 2.4, k === 2 ? ACC_DK : N2C); }
+          c.beginPath(); c.moveTo(284, 166); c.quadraticCurveTo(262, 190, 250, 208); c.quadraticCurveTo(232, 232, 214, 256); c.quadraticCurveTo(196, 276, 176, 290);
+          c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); c.strokeStyle = k === 2 ? ACC_DK : '#74c0fc'; c.lineWidth = 3.6; c.stroke();
+        });
+      } else {
+        box(c, 20, 272, 336, 36, { bg: '#adb5bd', r: 4, lw: k === 0 ? 3 : 1.6, col: k === 0 ? ACC : INK });
+        box(c, 20, 206, 336, 66, { bg: '#d9bfa6', r: 0, lw: 1.6 });
+        FPA.forEach(q => arrow(c, q[0], q[1], q[2], q[3], k === q[4] ? ACC_DK : '#868e96', k === q[4] ? 3.4 : 1.8));
+        tree(c, 112, 206, 1.2); fox(c, 262, 188, 0.75); mushroom(c, 200, 262, 1.2);
+        c.setLineDash([5, 5]); arrow(c, 334, 198, 334, 112, '#adb5bd', 1.8); c.setLineDash([]);
+      }
+    });
+    const { ctx, M } = S;
+    const L = (s, x, y, o = {}) => { const q = M(x, y); label(ctx, s, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: INK, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    const ring = (x, y, rx, ry) => { const q = M(x, y); ctx.beginPath(); ctx.ellipse(q[0], q[1], rx * S.k, ry * S.k, 0, 0, TAU); ctx.strokeStyle = ACC; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); };
+    if (su) {
+      let p = M(72, 28); tag(ctx, NS[k].toUpperCase(), p[0], p[1], 150, { bg: ACC, color: '#fff', size: 11 });
+      L('okyanus (tuzlu su)', 95, 284, { color: '#fff', stroke: INK, sw: 3 }); L('buharlaşma', 62, 228, { color: k === 0 ? ACC_DK : COL.muted }); L('yoğunlaşma', 252, 28, { color: k === 1 ? ACC_DK : COL.muted });
+      L('yağış', 300, 130, { color: k === 2 ? ACC_DK : COL.muted }); L('akarsu', 196, 232, { color: k === 2 ? ACC_DK : COL.muted });
+      side(S, { title: 'SU DÖNGÜSÜ', btns: sm => vbtns(3, sm), names: NS, on: k, y0: 208, my0: 322, sub: 'dünyadaki su oranı değişmez', box: TXTS[k], pill: 'İÇİLEBİLİR SU AZALIR', note: 'Okyanusa karışan su tuzludur: artık içilebilir değildir.' });
+    } else {
+      let p = M(188, 26); tag(ctx, 'FOSFOR HAVADA OLMAZ', p[0], p[1], 220, { bg: COL.bad, color: '#fff', size: 11 });
+      L('fosfat kayası', 250, 291, { color: '#fff', stroke: INK, sw: 3, size: 9 }); L('ayrışma', 102, 258, { color: COL.muted }); L('köklerle alır', 200, 140, { color: COL.muted }); L('ölü ve dışkı', 306, 238, { color: COL.muted });
+      p = M(334, 100); mark(ctx, p[0], p[1], 'bad', COL.bad, 5.5);
+      if (k === 1) ring(112, 170, 40, 40); else if (k === 2) ring(255, 182, 50, 38); else if (k === 3) ring(200, 248, 20, 22);
+      side(S, { title: 'FOSFOR DÖNGÜSÜ', btns: qbtns, names: NF, on: k, y0: 254, my0: 362, sub: 'havadan geçmez', box: TXTF[k], pill: 'HAVADA OLMAZ', pillCol: COL.bad, mnote: 'Fosfor gaz hâlinde bulunmaz; döngüsü toprak ve canlılar üzerinden döner.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 2 · karbon döngüsü ---- */
+scene('sc-karbon', st => {
+  const MODS = ['azalan', 'artan'], NA = ['Fotosentez', 'Kemosentez'], NR = ['Solunum', 'Yanma', 'Fermantasyon'], X = [54, 122, 190, 258, 326], NM = ['fotosentez', 'kemosentez', 'solunum', 'yanma', 'fermantasyon'];
+  const FB = ['Fotosentez: üretici canlılar (bitkiler) atmosferdeki karbondioksiti besine çevirir; atmosferdeki CO₂ miktarı azalır. Ok atmosferden bitkiye doğrudur.',
+    'Kemosentez: bazı bakteri ve arkeler de karbondioksiti kullanarak besin üretir; onlar da CO₂ miktarını azaltır.',
+    'Solunum: bitkiler, hayvanlar, bütün canlılar besini parçalayınca karbondioksit açığa çıkar ve atmosfere verilir; CO₂ artar.',
+    'Yanma: fosil yakıtlar (kömür, petrol, doğalgaz) yakılınca atmosfere karbondioksit çıkar; CO₂ artar.',
+    'Fermantasyon: etil alkol fermantasyonunda da karbondioksit açığa çıkar (ileride anlatılacak); CO₂ artar.'];
+  const TXT = ['CO₂ besine çevrilir: azalır.', 'Prokaryotlar da CO₂’yi besine çevirir: azalır.', 'Bütün canlılar solunumla CO₂ verir: artar.', 'Fosil yakıtların yanması CO₂ verir: artar.', 'Etil alkol fermantasyonu CO₂ verir: artar.'];
+  let mod = 'azalan', k = 0, sT = -9;
+  const btns = sm => (mod === 'azalan' ? hbtns(sm) : vbtns(3, sm)), sel = () => (mod === 'azalan' ? k : k + 2);
+  const say = () => setFb(st, FB[sel()], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'azalan' ? 2 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, s = sel(), down = s < 2;
+    const S = stage(st, g, c => {
+      box(c, 20, 20, 336, 50, { bg: '#dee2e6', r: 10, lw: 1.6 });
+      dim(c, down ? 0.35 : 1, () => [162, 180, 198, 216, 234].forEach(x => mol(c, x, 45, 'co2', 1.2)));
+      X.forEach((x, i) => dim(c, i === s ? 1 : 0.25, () => { if (i < 2) arrow(c, x, 76, x, 200, i === s ? ACC_DK : '#868e96', i === s ? 3.5 : 2); else arrow(c, x, 200, x, 76, i === s ? ACC_DK : '#868e96', i === s ? 3.5 : 2); }));
+      tree(c, 54, 280, 0.95); sun(c, 94, 208, 8);
+      box(c, 90, 262, 64, 18, { bg: '#adb5bd', r: 4, lw: 1.3 }); cell(c, 122, 246, 1.25, t);
+      fox(c, 192, 262, 0.5);
+      factory(c, 258, 280, 1.1, t);
+      germ(c, 326, 252, 1.5, { col: '#ffe066', rot: 0.4 });
+      [0, 1, 2].forEach(i => { const p = (t * 0.5 + i / 3) % 1; dot(c, 350 + Math.sin(p * 7 + i) * 2, 240 - p * 28, 1.5 + p * 2, N2C); });
+    });
+    const { ctx, M } = S;
+    const L = (s2, x, y, o = {}) => { const q = M(x, y); label(ctx, s2, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    L('ATMOSFERDE CO₂', 74, 45, { size: 11, w: 900, color: INK });
+    const p = M(306, 45); tag(ctx, down ? 'CO₂ AZALIR' : 'CO₂ ARTAR', p[0], p[1], 110, { bg: down ? '#2f9e44' : COL.bad, color: '#fff', size: 11 });
+    X.forEach((x, i) => { if (!S.sm || i === s) L(NM[i], x, 296, { color: i === s ? ACC_DK : COL.muted, w: i === s ? 900 : 800 }); });
+    side(S, { title: 'KARBON DÖNGÜSÜ', btns, names: () => (mod === 'azalan' ? NA : NR), on: k, y0: 208, my0: 322, sub: down ? 'CO₂’yi azaltanlar' : 'CO₂’yi artıranlar', box: TXT[s], pill: down ? 'CO₂ AZALIR' : 'CO₂ ARTAR', pillCol: down ? '#2f9e44' : COL.bad, note: down ? 'Karbondioksit besine çevrilir.' : 'Karbondioksit atmosfere verilir.' });
+    ctx.restore();
+  };
+});
+
+/* ---- 3 · azot döngüsü ---- */
+scene('sc-azot', st => {
+  const MODS = ['genel', 'bitki'], NG = ['Fiksasyon', 'Nitrifikasyon', 'Denitrifikasyon', 'Saprotroflar'];
+  const NB = ['Serbest azot (N₂)', 'Nitrat (NO₃⁻)', 'Amonyum (NH₄⁺)', 'Serbest oksijen (O₂)'], PX = [320, 150, 232, 66], PT = ['N₂', 'NO₃⁻', 'NH₄⁺', 'O₂'], PN = ['serbest azot', 'nitrat', 'amonyum', 'oksijen'];
+  const FBG = ['Fiksasyon (tutma): atmosferdeki serbest azot (N₂) canlılar ya da yıldırım gibi doğa olayları tarafından tutulur, amonyağa (NH₃) çevrilir.',
+    'Nitrifikasyon: kemosentetik canlılar amonyağı nitrite (NO₂⁻), nitriti nitrata (NO₃⁻) çevirir. Bitki azotunu buradan alır.',
+    'Denitrifikasyon: bazı canlılar oksijensiz solunumda nitratı kullanır; açığa çıkan serbest azot (N₂) atmosfere döner. Toprağın nitratı azalır.',
+    'Saprotroflar (ayrıştırıcılar): ölü organizmaları ve organik artıkları amonyağa (NH₃) çevirir; döngünün başlangıç noktası.'];
+  const TXTG = ['N₂ tutulur, amonyağa çevrilir.', 'Amonyak nitrit, nitrit nitrat olur.', 'Nitrat serbest azota döner.', 'Ölü ve artıklar amonyağa çevrilir.'];
+  const FBB = ['Kullanamaz! Bitkiler atmosferin serbest azotunu (N₂) doğrudan kullanamaz; önce fiksasyonla tutulması gerekir.',
+    'Kullanır: nitrat tuzları bitkilerin en sevdiği azot kaynağıdır; kemosentez sonucu ortaya çıkar.',
+    'Kullanır: amonyum tuzları da bitkilerce doğrudan alınır. Bitkilerin en sevdiği iki bileşik: nitrat ve amonyum tuzları.',
+    'Azot kaynağı değildir: oksijen azot içermez. Bitkinin azot ihtiyacı nitrat ve amonyum tuzlarından karşılanır.'];
+  const TXTB = ['Serbest azot: doğrudan kullanılamaz.', 'Nitrat tuzu: bitki kullanır.', 'Amonyum tuzu: bitki kullanır.', 'Oksijen: azot içermez.'];
+  const GA = [[120, 64, 96, 146, 0], [72, 192, 144, 268, 1], [230, 286, 302, 204, 1], [296, 168, 118, 168, 3], [188, 262, 188, 68, 2]];
+  let mod = 'genel', k = 0, sT = -9;
+  const btns = sm => qbtns(sm);
+  const say = () => setFb(st, (mod === 'genel' ? FBG : FBB)[k], mod === 'bitki' ? (k === 1 || k === 2 ? 'good' : 'bad') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % 4; sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ge = mod === 'genel', ok = k === 1 || k === 2;
+    const S = stage(st, g, c => {
+      if (ge) {
+        box(c, 94, 20, 188, 44, { bg: '#d0ebff', r: 10, lw: 1.6 });
+        box(c, 30, 148, 84, 44, { bg: '#e5dbff', r: 10, lw: 1.6 });
+        box(c, 146, 264, 84, 44, { bg: '#fff3bf', r: 10, lw: 1.6 });
+        line(c, 276, 196, 356, 196, '#b2f2bb', 5); tree(c, 318, 196, 0.8);
+        GA.forEach(q => arrow(c, q[0], q[1], q[2], q[3], q[4] === k ? ACC_DK : '#868e96', q[4] === k ? 3.2 : 1.8));
+        dim(c, k === 0 ? 1 : 0.35, () => germ(c, 88, 118, 0.65)); dim(c, k === 1 ? 1 : 0.35, () => cell(c, 62, 214, 0.7, t));
+        dim(c, k === 3 ? 1 : 0.35, () => mushroom(c, 206, 198, 0.8)); dim(c, k === 2 ? 1 : 0.35, () => germ(c, 214, 136, 0.7));
+      } else {
+        box(c, 20, 20, 336, 46, { bg: '#d0ebff', r: 10, lw: 1.6 });
+        [258, 298].forEach(x => mol(c, x, 43, 'n2', 1.2));
+        box(c, 20, 150, 336, 162, { bg: '#d9bfa6', r: 0, lw: 1.6 });
+        c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(96, 150); c.lineTo(96, 222); c.moveTo(96, 186); c.lineTo(72, 222); c.moveTo(96, 196); c.lineTo(118, 226); c.stroke();
+        tree(c, 96, 150, 0.9);
+        c.setLineDash([5, 5]); arrow(c, 320, 68, 320, 236, '#adb5bd', 1.8); c.setLineDash([]);
+      }
+    });
+    const { ctx, M } = S;
+    const L = (s2, x, y, o = {}) => { const q = M(x, y); label(ctx, s2, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    if (ge) {
+      L(S.sm ? 'N₂ · yaklaşık %78' : 'N₂ · atmosferde yaklaşık %78', 188, 42, { size: 11, w: 900, color: INK });
+      L('NH₃', 72, 165, { size: 13, w: 900, color: INK }); L('amonyak', 72, 181); L('NO₃⁻', 188, 281, { size: 13, w: 900, color: INK }); L('nitrat', 188, 297); L('bitki', 318, 214);
+      const p = M(62, 254); tag(ctx, 'NO₂⁻ nitrit', p[0], p[1], 80, { bg: '#fff', size: 9 });
+      L('fiksasyon', 86, 100, { align: 'right', color: k === 0 ? ACC_DK : COL.muted, w: 900 }); L('nitrifikasyon', 104, 222, { align: 'left', color: k === 1 ? ACC_DK : COL.muted, w: 900 });
+      L('bitki alır', 262, 232, { color: k === 1 ? ACC_DK : COL.muted }); L('saprotroflar', 244, 154, { color: k === 3 ? ACC_DK : COL.muted, w: 900 });
+      L('denitrifikasyon', 198, 112, { align: 'left', color: k === 2 ? ACC_DK : COL.muted, w: 900 });
+      side(S, { title: 'AZOT DÖNGÜSÜ', btns: qbtns, names: NG, on: k, y0: 254, my0: 362, sub: 'döngünün haritası', box: TXTG[k], pill: ['TUTMA', 'NH₃ → NO₃⁻', 'NO₃⁻ → N₂', 'ARTIK → NH₃'][k], mnote: 'Bu sayfanın kralı azot döngüsü: dört işlemi adıyla bil.' });
+    } else {
+      L('ATMOSFER: yaklaşık %78 azot', 116, 43, { size: 11, w: 900, color: INK });
+      L('bitkiler serbest azotu', 212, 100, { color: COL.bad, w: 900 }); L('doğrudan alamaz', 212, 114, { color: COL.bad, w: 900 });
+      PX.forEach((x, i) => { const p = M(x, 262); tag(ctx, PT[i], p[0], p[1], 70, { size: 12, bg: i === k ? (ok ? ACC : COL.bad) : '#fff', color: i === k ? '#fff' : INK }); L(PN[i], x, 286, { color: i === k ? ACC_DK : COL.muted }); });
+      const p = M(PX[k], 238); mark(ctx, p[0], p[1], ok ? 'ok' : 'bad', ok ? '#2f9e44' : COL.bad, 5);
+      side(S, { title: 'AZOTU NASIL ALIR?', btns: qbtns, names: NB, on: k, y0: 254, my0: 362, sub: 'bitki hangisini kullanabilir?', box: TXTB[k], pill: ok ? 'KULLANIR' : 'KULLANAMAZ', pillCol: ok ? ACC : COL.bad, note: 'Bitkilerin en sevdiği iki bileşik: nitrat ve amonyum tuzları.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 4 · fiksasyon: tutma ---- */
+scene('sc-fiksasyon', st => {
+  const MODS = ['kim', 'mutual'], NK = ['Rizobiyum', 'Siyanobakteri', 'Yıldırım'], NM = ['Rizobiyum verir', 'Bitki verir'];
+  const FBK = ['Rizobiyum: baklagillerin (nohut, fasulye, mercimek) köklerinde yaşayan bakteridir; havanın serbest azotunu tutup bitkiye verir. Canlı tarafından yapıldığı için biyotik fiksasyondur.',
+    'Siyanobakteriler de havanın serbest azotunu tutabilir: biyotik fiksasyon. Azotobakter gibi başka bakteriler de azot tutar.',
+    'Yıldırım gibi doğa olayları (elektriksel aktivite) azotu ozon ve oksijenle tepkimeye sokar ya da toprağa amonyak olarak düşmesine yol açar. Canlı dışı olduğu için abiyotik fiksasyondur.'];
+  const TXT = ['Baklagil kökünde yaşar, azotu tutar.', 'Su ve toprakta yaşar, azotu tutar.', 'Yıldırım azotu toprağa kazandırır.'];
+  const FBM = ['Rizobiyum verir: havanın serbest azotunu tutar, bitkinin kullanabileceği azot bileşiklerine (amonyak) çevirir ve bitkiye verir.',
+    'Bitki verir: karşılığında bakteriye besin ve barınak sağlar. İkisi de kazandığı için bu ilişki mutualizmdir.'];
+  const TXTM = ['Azot bileşikleri (amonyak) verir.', 'Besin ve barınak verir.'];
+  let mod = 'kim', k = 0, sT = -9;
+  const btns = sm => (mod === 'kim' ? vbtns(3, sm) : hbtns(sm));
+  const say = () => setFb(st, (mod === 'kim' ? FBK : FBM)[k], '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'kim' ? 3 : 2); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, kim = mod === 'kim';
+    const S = stage(st, g, c => {
+      if (kim) {
+        box(c, 20, 20, 336, 40, { bg: '#d0ebff', r: 10, lw: 1.6 });
+        [250, 285, 320].forEach(x => mol(c, x, 40, 'n2', 1.1));
+        box(c, 20, 214, 336, 98, { bg: '#d9bfa6', r: 0, lw: 1.6 });
+        if (k === 0) { line(c, 20, 214, 356, 214, '#51cf66', 4); bean(c, 188, 212, 1.0, t); }
+        if (k === 1) { box(c, 96, 172, 184, 84, { bg: '#a5d8ff', r: 10, lw: 1.6 }); for (let i = 0; i < 7; i++) cell(c, 128 + i * 21, 204 + Math.sin(t + i) * 4, 0.55, t + i * 0.3, '#38d9a9'); }
+        if (k === 2) { line(c, 20, 214, 356, 214, '#51cf66', 4); cloud(c, 188, 100, 1.8, '#e9ecef'); bolt(c, 188, 118, 1.0); const q = 0.65 + 0.35 * Math.sin(t * 6); spark(c, 182, 214, 11, '#ffe066', q); spark(c, 208, 214, 7, '#ffe066', 0.65 + 0.35 * Math.sin(t * 6 + 2)); }
+        arrow(c, 188, 62, 188, k === 1 ? 168 : k === 2 ? 84 : 96, ACC_DK, 3);
+        arrow(c, 236, 268, 292, 286, ACC_DK, 3);
+      } else {
+        box(c, 28, 76, 140, 170, { bg: '#f8f9fa', r: 12, lw: 1.6 });
+        box(c, 208, 76, 140, 170, { bg: '#f8f9fa', r: 12, lw: 1.6 });
+        line(c, 60, 108, 98, 150, '#a9825f', 6); line(c, 140, 108, 102, 150, '#a9825f', 6); line(c, 98, 150, 98, 236, '#a9825f', 6);
+        dot(c, 98, 172, 34, INK); dot(c, 98, 172, 32, '#ffa8a2');
+        germ(c, 84, 162, 0.7, { rot: 0.4 }); germ(c, 112, 166, 0.7, { rot: -0.5 }); germ(c, 96, 188, 0.7, { rot: 0.1 });
+        box(c, 226, 192, 104, 48, { bg: '#d9bfa6', r: 6, lw: 1.2 }); bean(c, 278, 192, 0.75, t);
+        arrow(c, 168, 124, 208, 124, k === 0 ? ACC_DK : '#868e96', k === 0 ? 3.2 : 2);
+        arrow(c, 208, 196, 168, 196, k === 1 ? ACC_DK : '#868e96', k === 1 ? 3.2 : 2);
+      }
+    });
+    const { ctx, M } = S;
+    const L = (s2, x, y, o = {}) => { const q = M(x, y); label(ctx, s2, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    const T = (s2, x, y, maxW, o = {}) => { const p = M(x, y); tag(ctx, s2, p[0], p[1], maxW, o); };
+    if (kim) {
+      T(k < 2 ? 'BİYOTİK FİKSASYON' : 'ABİYOTİK FİKSASYON', 108, 40, 160, { bg: k < 2 ? ACC : '#1971c2', color: '#fff' });
+      if (k === 0) { L('baklagil bitkisi', 84, 140, { color: INK, w: 900 }); L('kök yumrucıkları', 88, 236, { color: '#5e3d28', w: 900 }); L('rizobiyum burada', 88, 250, { color: '#5e3d28', w: 900 }); }
+      if (k === 1) L('siyanobakteriler', 188, 158, { color: INK, w: 900 });
+      if (k === 2) L('yıldırım', 258, 100, { color: INK, w: 900 });
+      T('NH₃ amonyak', 322, 290, 80, { bg: NHC });
+      side(S, { title: 'FİKSASYON: TUTMA', btns: sm => vbtns(3, sm), names: NK, on: k, y0: 208, my0: 322, sub: 'N₂ → NH₃', box: TXT[k], pill: k < 2 ? 'BİYOTİK' : 'ABİYOTİK', pillCol: k < 2 ? ACC : '#1971c2', note: 'Fiksasyon: azotun bir canlı tarafından tutulması ya da yıldırımla toprağa aktarılması.', mnote: 'Azotun tutulması ya da toprağa aktarılması.' });
+    } else {
+      T('MUTUALİZM: İKİSİ DE KAZANIR', 188, 40, 230, { bg: ACC, color: '#fff' });
+      L('RİZOBİYUM', 98, 94, { size: 11, w: 900, color: INK }); L('BAKLAGİL', 278, 94, { size: 11, w: 900, color: INK });
+      L(S.sm ? 'azot' : 'azot verir', 188, 108, { color: k === 0 ? ACC_DK : COL.muted, w: 900 }); L(S.sm ? 'besin' : 'besin verir', 188, 212, { color: k === 1 ? ACC_DK : COL.muted, w: 900 });
+      L('kök yumrucuğu', 98, 232);
+      side(S, { title: 'KARŞILIKLI YAŞAM', btns: hbtns, names: NM, on: k, y0: 118, my0: 322, sub: 'rizobiyum ile baklagil', box: TXTM[k], pill: 'MUTUALİZM', note: 'Rizobiyum azotu tutar, bitki ona besin ve barınak verir.' });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 5 · nitrifikasyon ---- */
+scene('sc-nitrifikasyon', st => {
+  const MODS = ['adimlar', 'tuzak'], NA = ['Amonyak (NH₃)', 'Nitrit (NO₂⁻)', 'Nitrat (NO₃⁻)', 'Bitki alır'], NT = ['Artık → amonyak', 'Amonyak → nitrat', 'Bitki alır'];
+  const X = [150, 235, 320], TINT = ['#e5dbff', '#c3fae8', '#fff3bf'], TF = ['NH₃', 'NO₂⁻', 'NO₃⁻'], TN = ['amonyak', 'nitrit', 'nitrat'], TA = ['1. ADIM: AMONYAK', '2. ADIM: NİTRİT', '3. ADIM: NİTRAT', '4. ADIM: BİTKİ ALIR'];
+  const FB = ['Amonyak: ölü organizmalar ve organik artıklar saprotroflar (ayrıştırıcılar) tarafından amonyağa çevrilir. Bu adım ayrıştırmadır, kemosentez değildir.',
+    'Nitrit: kemosentetik canlılar (öğretmenin deyimiyle X canlısı) amonyağı nitrite çevirir. Bu bir kemosentezdir.',
+    'Nitrat: bir başka kemosentetik canlı (Y canlısı) nitriti nitrata çevirir. Kemosentez sonucu nitrat tuzları oluşur.',
+    'Bitki alır: üretici bitkiler nitrat ve amonyum tuzlarını rahatça kullanır. Bitki havanın serbest azotunu doğrudan kullanamazdı.'];
+  const TXT = ['Saprotroflar: artığı amonyağa çevirir.', 'X canlısı: NH₃ → NO₂⁻ (kemosentez).', 'Y canlısı: NO₂⁻ → NO₃⁻ (kemosentez).', 'Bitki nitrat ve amonyum tuzlarını alır.'];
+  const FB3 = ['Bu adım kemosentez değildir: saprotroflar ölüleri amonyağa çevirirken organik besini parçalar; bu ayrıştırmadır, heterotrof beslenmedir.',
+    'Doğru: nitrifikasyon, amonyağın nitrit, nitritin nitrata çevrilmesidir ve kemosentetik canlılarca yapılır.',
+    'Bu adım kemosentez değildir: bitki üreticidir, azotu topraktan nitrat ve amonyum tuzları olarak alır.'];
+  const TXT3 = ['Saprotroflar: ayrıştırma, heterotrof.', 'Kemosentetik canlılar: kemosentez.', 'Üretici bitki: tuzları alır.'];
+  const ROW = [['Ölüleri amonyağa çevirme', 'saprotroflar: heterotrof'], ['Amonyak → nitrit → nitrat', 'kemosentetik canlılar'], ['Bitkinin nitratı alması', 'üretici bitki: fotosentez']];
+  const A = [[96, 214, 116, 140, 0], [180, 111, 205, 111, 1], [265, 111, 290, 111, 2], [320, 134, 320, 224, 3]];
+  let mod = 'adimlar', k = 0, sT = -9;
+  const btns = sm => (mod === 'adimlar' ? qbtns(sm) : rbtns(sm)), ok = () => k === 1;
+  const say = () => setFb(st, (mod === 'adimlar' ? FB : FB3)[k], mod === 'tuzak' ? (ok() ? 'good' : 'bad') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'adimlar' ? 4 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, ad = mod === 'adimlar';
+    const S = stage(st, g, c => {
+      if (ad) {
+        X.forEach((x, i) => box(c, x - 30, 88, 60, 46, { bg: TINT[i], r: 10, lw: k === i ? 3 : 1.6, col: k === i ? ACC : INK }));
+        A.forEach(q => arrow(c, q[0], q[1], q[2], q[3], k === q[4] ? ACC_DK : '#868e96', k === q[4] ? 3.2 : 1.8));
+        leaf(c, 44, 226, 1.3); leaf(c, 70, 244, 1.0, { rot: 0.5 }); mushroom(c, 50, 254, 1.0); germ(c, 82, 222, 1.0, { rot: 0.3 }); slime(c, 30, 252, 0.7, t);
+        line(c, 284, 284, 356, 284, '#b2f2bb', 5); tree(c, 326, 284, 0.85);
+      } else {
+        [48, 136, 224].forEach((y, i) => box(c, 20, y, 336, 72, { bg: k === i ? '#ffe8cc' : '#f8f9fa', col: k === i ? ACC : INK, lw: k === i ? 3 : 1.6, r: 12 }));
+        leaf(c, 40, 100, 0.9); mushroom(c, 62, 110, 0.9); germ(c, 80, 92, 0.8, { rot: 0.3 });
+        cell(c, 62, 172, 1.1, t);
+        line(c, 34, 290, 92, 290, '#b2f2bb', 4); tree(c, 62, 290, 0.8);
+      }
+    });
+    const { ctx, M } = S;
+    const L = (s2, x, y, o = {}) => { const q = M(x, y); label(ctx, s2, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    const T = (s2, x, y, maxW, o = {}) => { const p = M(x, y); tag(ctx, s2, p[0], p[1], maxW, o); };
+    if (ad) {
+      T(TA[k], 188, 20, 200, { bg: ACC, color: '#fff' });
+      L('nitrifikasyon · kemosentez', 235, 46, { color: ACC_DK, w: 900 });
+      T('X canlısı', 192, 68, 70, { size: 9 }); T('Y canlısı', 277, 68, 70, { size: 9 });
+      X.forEach((x, i) => { L(TF[i], x, 104, { size: 13, w: 900, color: INK }); L(TN[i], x, 122); });
+      L('saprotroflar', 152, 176, { color: k === 0 ? ACC_DK : COL.muted, w: 900 }); L('bitki alır', 278, 180, { color: k === 3 ? ACC_DK : COL.muted });
+      L('organik artık', 62, 272); L('saprotroflar', 62, 286);
+      side(S, { title: 'NİTRİFİKASYON', btns: qbtns, names: NA, on: k, y0: 254, my0: 362, sub: 'amonyaktan nitrata', box: TXT[k], pill: k === 0 ? 'AYRIŞTIRICILAR' : 'KEMOSENTEZ', pillCol: k === 0 ? '#9c36b5' : ACC, note: 'Bitki nitrat ve amonyum tuzlarını kullanır.' });
+    } else {
+      T('HANGİSİ KEMOSENTEZ?', 188, 22, 230, { bg: ACC, color: '#fff' });
+      [48, 136, 224].forEach((y, i) => { const a = M(104, y + 27), b = M(104, y + 47), m = M(330, y + 36); label(ctx, ROW[i][0], a[0], a[1], { size: 10.5, w: 900, color: INK }); label(ctx, ROW[i][1], b[0], b[1], { size: 9.5, w: 700, color: COL.muted }); if (i === k) mark(ctx, m[0], m[1], ok() ? 'ok' : 'bad', ok() ? '#2f9e44' : COL.bad, 5.5); });
+      side(S, { title: 'TUZAK: KEMOSENTEZ Mİ?', btns: rbtns, names: NT, on: k, y0: 208, my0: 389, sub: 'hangi adım kemosentez?', box: TXT3[k], pill: ok() ? 'KEMOSENTEZ' : 'KEMOSENTEZ DEĞİL', pillCol: ok() ? ACC : COL.bad });
+    }
+    ctx.restore();
+  };
+});
+
+/* ---- 6 · denitrifikasyon ---- */
+scene('sc-denitrifikasyon', st => {
+  const MODS = ['tep', 'kim'], ND = ['Nitrat', 'Elektron tutucu', 'Azot açığa çıkar', 'Nitrat azalır'], NK = ['Çok yüksek oranda heterotroflar', 'Yalnızca ototroflar yapar', 'Kemosentetik ototrof da yapar'];
+  const TA = ['1. NİTRAT', '2. ELEKTRON TUTUCUSU', '3. AZOT AÇIĞA ÇIKAR', '4. NİTRAT AZALIR'], NP = [[78, 150], [62, 236], [52, 276], [318, 150], [322, 250]], RK = ['Çoğunlukla heterotroflar yapar', 'Yalnızca ototroflar yapar', 'Kemosentetik ototrof da yapabilir'];
+  const FB = ['Birinci adım: topraktaki nitrat (NO₃⁻) canlıya girer.',
+    'İkinci adım: canlı oksijensiz solunum yapar; son elektron tutucusu olarak nitratı kullanır. (Oksijenli solunumda bu rolü oksijen üstlenir.)',
+    'Üçüncü adım: açığa çıkan serbest azot (N₂) atmosfere döner.',
+    'Dördüncü adım: toprağın nitrat miktarı azalır; fiksasyon ve nitrifikasyonla gelen azotla bir denge oluşur.'];
+  const TXT = ['Topraktaki nitrat canlıya girer.', 'Oksijensiz solunumda elektron tutucusu.', 'Serbest azot (N₂) atmosfere döner.', 'Toprağın nitratı azalır: bir denge.'];
+  const FBK = ['Doğru: denitrifikasyon tepkimelerini çok yüksek oranda heterotrof canlılar gerçekleştirir.',
+    'Yanlış: yalnızca ototroflar değildir; tepkimeler çok yüksek oranda heterotroflar tarafından yapılır.',
+    'Doğru: araya ototrof canlı da karışabilir; Thiobacillus denitrificans gibi kemosentez yapan bir canlı da denitrifikasyon yapabilir. Odak, oksijensiz solunum tepkimesidir.'];
+  const TXTK = ['Çok yüksek oranda heterotroflar yapar.', 'Yanlış: heterotroflar da yapar.', 'Kemosentetik ototrof da yapabilir.'];
+  let mod = 'tep', k = 0, sT = -9;
+  const btns = sm => (mod === 'tep' ? qbtns(sm) : rbtns(sm)), ok = () => k !== 1;
+  const say = () => setFb(st, (mod === 'tep' ? FB : FBK)[k], mod === 'kim' ? (ok() ? 'good' : 'bad') : '');
+  onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'tep' ? 4 : 3); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = 0; sT = st.t; say(); });
+  say(); st.ui = btns; st.mod = () => mod;
+  st.draw = g => {
+    const t = st.t, tep = mod === 'tep';
+    const S = stage(st, g, c => {
+      if (tep) {
+        box(c, 20, 20, 336, 40, { bg: '#d0ebff', r: 10, lw: k === 2 ? 3 : 1.6, col: k === 2 ? ACC : INK });
+        [210, 244, 278, 312].forEach(x => mol(c, x, 40, 'n2', 1.0));
+        box(c, 20, 84, 336, 216, { bg: '#d9bfa6', r: 0, lw: 1.6 });
+        const nn = k === 3 ? 2 : 5, hl = k === 0 || k === 3;
+        NP.slice(0, nn).forEach(p => box(c, p[0] - 22, p[1] - 9, 44, 18, { bg: NO3C, r: 9, lw: hl ? 2.6 : 1.4, col: hl ? ACC : INK }));
+        arrow(c, 124, 226, 160, 216, k < 2 ? ACC_DK : '#868e96', k < 2 ? 3.2 : 1.8);
+        arrow(c, 200, 190, 244, 66, k === 2 ? ACC_DK : '#868e96', k === 2 ? 3.2 : 1.8);
+        for (let i = 0; i < 4; i++) { const p = (t * 0.5 + i / 4) % 1; dot(c, 200 + 44 * p + Math.sin(p * 8 + i) * 3, 190 - 124 * p, 2 + 2 * p, k === 2 ? N2C : 'rgba(77,171,247,.35)'); }
+        germ(c, 188, 210, 1.6, { col: NHC, rot: -0.2 });
+        const lvl = k === 3 ? lerp(1, 0.35, anim(t - sT, 1.2)) : 1;
+        box(c, 70, 286, 236, 12, { bg: '#f1f3f5', r: 6, lw: 1.4 }); if (lvl * 236 > 12) box(c, 70, 286, 236 * lvl, 12, { bg: NO3C, r: 6, lw: 0 });
+      } else {
+        box(c, 30, 78, 316, 26, { bg: k === 0 ? ACC : '#dee2e6', r: 8, lw: 1.4 });
+        box(c, 310, 78, 36, 26, { bg: '#63e6be', r: 8, lw: k === 2 ? 3 : 1.4, col: k === 2 ? ACC : INK });
+        for (let i = 0; i < 7; i++) germ(c, 48 + i * 34, 140, 0.85, { col: k === 0 ? NHC : '#adb5bd' });
+        cell(c, 322, 140, 1.0, t + 1, k === 2 ? '#38d9a9' : '#63e6be');
+        [192, 228, 264].forEach((y, i) => box(c, 30, y, 316, 32, { bg: k === i ? '#ffe8cc' : '#f8f9fa', r: 10, lw: k === i ? 3 : 1.6, col: k === i ? ACC : INK }));
+      }
+    });
+    const { ctx, M } = S;
+    const L = (s2, x, y, o = {}) => { const q = M(x, y); label(ctx, s2, q[0], q[1], Object.assign({ size: 9.5, w: 800, color: COL.muted, align: 'center', stroke: '#fff', sw: 3 }, o)); };
+    const T = (s2, x, y, maxW, o = {}) => { const p = M(x, y); tag(ctx, s2, p[0], p[1], maxW, o); };
+    if (tep) {
+      T(TA[k], 96, 40, 190, { bg: ACC, color: '#fff' });
+      NP.slice(0, k === 3 ? 2 : 5).forEach(p => L('NO₃⁻', p[0], p[1] + 1, { size: 9, w: 900, color: '#5e3d28', stroke: '#ffd43b', sw: 0 }));
+      L('NO₃⁻ girer', 104, 200, { color: k < 2 ? ACC_DK : COL.muted, w: 900 }); L('çıkan: N₂', 262, 122, { color: k === 2 ? ACC_DK : COL.muted, w: 900 });
+      L('oksijensiz solunum', 188, 246, { color: k === 1 ? ACC_DK : COL.muted, w: 900 });
+      if (k === 3) L('toprağın nitratı azalır', 188, 272, { color: ACC_DK, w: 900 });
+      side(S, { title: 'DENİTRİFİKASYON', btns: qbtns, names: ND, on: k, y0: 254, my0: 362, sub: 'nitrattan serbest azota', box: TXT[k], pill: 'OKSİJENSİZ SOLUNUM', mnote: 'Oksijenli solunumda elektron tutucu oksijendir; burada nitrat.' });
+    } else {
+      L('Denitrifikasyonu kim yapar?', 188, 40, { size: 12, w: 900, color: INK });
+      L('heterotroflar: çok yüksek oran', 150, 66, { w: 900, color: k === 0 ? ACC_DK : COL.muted }); L('ototrof', 328, 66, { w: 900, color: k === 2 ? ACC_DK : COL.muted });
+      L('heterotrof', 150, 170); L('Thiobacillus', 322, 170, { size: 9, color: '#0ca678', w: 900 }); L('denitrificans', 322, 182, { size: 9, color: '#0ca678', w: 900 });
+      [192, 228, 264].forEach((y, i) => { const a = M(180, y + 16), m = M(330, y + 16); label(ctx, RK[i], a[0], a[1], { size: 10.5, w: 800, color: INK, align: 'center' }); if (i === k) mark(ctx, m[0], m[1], i === 1 ? 'bad' : 'ok', i === 1 ? COL.bad : '#2f9e44', 5.5); });
+      side(S, { title: 'KİM YAPAR?', btns: rbtns, names: NK, on: k, y0: 208, my0: 389, sub: 'üretici midir?', box: TXTK[k], pill: ok() ? 'DOĞRU' : 'YANLIŞ', pillCol: ok() ? ACC : COL.bad, note: 'Odak: oksijensiz solunum tepkimesi.' });
+    }
+    ctx.restore();
+  };
+});
+/* ---- "Sence ne olur?" kartları ---- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.check .opts button');
+  if (!b || b.disabled) return;
+  const card = b.closest('.check'), fb = $('.cfb', card);
+  $$('.opts button', card).forEach(x => { x.disabled = true; });
+  const ok = b.hasAttribute('data-ok');
+  b.classList.add(ok ? 'ok' : 'bad');
+  if (!ok) $('[data-ok]', card).classList.add('ok');
+  fb.hidden = false; fb.className = 'cfb ' + (ok ? 'ok' : 'bad'); fb.textContent = card.dataset[ok ? 'yes' : 'no'];
+});
+/* =====================================================================
+   OYUNLAR
+/* =====================================================================
+ */
+/* eşleştirme: tanım → kavram */
+(() => {
+  const PAIRS = [
+    [
+      "Madde döngüsü",
+      "Maddelerin ekosistemde tekrar tekrar kullanılması: su, karbon, azot, fosfor döner."
+    ],
+    [
+      "Enerji akışı",
+      "Güneşten gelen enerjinin tek yönlü ilerleyip ısı olarak çıkması; geri dönmez."
+    ],
+    [
+      "Fiksasyon",
+      "Azotun bir canlı ya da yıldırımla tutulup toprağa kazandırılması."
+    ],
+    [
+      "Biyotik fiksasyon",
+      "Azotun rizobiyum ya da siyanobakteriler gibi canlılar tarafından tutulması."
+    ],
+    [
+      "Abiyotik fiksasyon",
+      "Yıldırım gibi canlı dışı bir olayla azotun toprağa amonyak olarak düşmesi."
+    ],
+    [
+      "Nitrifikasyon",
+      "Amonyak → nitrit → nitrat: kemosentetik canlıların yaptığı çevirme."
+    ],
+    [
+      "Denitrifikasyon",
+      "Nitratın oksijensiz solunumda kullanılıp serbest azota dönüştürülmesi."
+    ],
+    [
+      "Mutualizm",
+      "İki canlının da kazandığı ilişki: baklagil kökündeki bakteri azot verir, besin alır."
+    ]
+  ];
+  const order = PAIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let cur = 0, right = 0, done = false, lock = false, tried = false;
+  const dis = $('#mdis'), chips = $('#mchips'), fb = $('#mfb'), bar = $('#mbar');
+  const CCOL = ['#f59f00', '#845ef7', '#1098ad', '#0ca678', '#e64980', '#f08c00', '#5f6b6e', '#2f9e44'];
+  function show() {
+    const i = order[cur];
+    tried = false;
+    dis.textContent = PAIRS[i][1];
+    dis.classList.remove('pop'); void dis.offsetWidth; dis.classList.add('pop');
+    const wrong = order.filter(j => j !== i).sort(() => Math.random() - 0.5).slice(0, 3);
+    chips.innerHTML = '';
+    [i, ...wrong].sort(() => Math.random() - 0.5).forEach(j => {
+      const b = document.createElement('button');
+      b.className = 'vchip'; b.textContent = PAIRS[j][0]; b.style.setProperty('--c', CCOL[j % CCOL.length]);
+      b.addEventListener('click', () => {
+        if (lock || done) return;
+        if (j === i) {
+          if (!tried) right++;
+          b.classList.add('ok'); lock = true;
+          fb.className = 'qfb ok'; fb.textContent = 'Doğru eşleştirme!';
+          bar.style.width = (cur + 1) / PAIRS.length * 100 + '%';
+          setTimeout(() => {
+            lock = false; cur++;
+            if (cur >= PAIRS.length) {
+              done = true;
+              dis.textContent = 'Tüm eşleştirmeler tamam! 🎉';
+              chips.innerHTML = '';
+              fb.className = 'qfb ok';
+              fb.textContent = `${right} / ${PAIRS.length} ilk denemede doğru.` + (right === PAIRS.length ? ' Harikasın!' : ' Tekrar denemek için sayfayı yenile.');
+            } else show();
+          }, 650);
+        } else {
+          tried = true;
+          b.classList.add('bad'); b.disabled = true;
+          fb.className = 'qfb bad'; fb.textContent = 'Olmadı; aynı tanım için tekrar dene.';
+          setTimeout(() => { b.classList.remove('bad'); b.disabled = false; }, 700);
+        }
+      });
+      chips.appendChild(b);
+    });
+  }
+  show();
+})();
+/* doğru mu yanlış mı: [ifade, 1/0, açıklama, sahne no] */
+(() => {
+  const SCENE_IDS = ["sc-su", "sc-karbon", "sc-azot", "sc-fiksasyon", "sc-nitrifikasyon", "sc-denitrifikasyon"];
+  const SCENE_AD = ["1 · Su ve fosfor", "2 · Karbon döngüsü", "3 · Azot döngüsü", "4 · Fiksasyon", "5 · Nitrifikasyon", "6 · Denitrifikasyon"];
+  const QS = [
+    [
+      "Ekosistemde maddeler döngüye girer, enerji tek yönlü akar.",
+      1,
+      "İfade doğru. Madde döngüsü var, enerji akışı var: enerji geri dönmez.",
+      0
+    ],
+    [
+      "Dünyadaki toplam su miktarı azalır, içilebilir su artar.",
+      0,
+      "İfade yanlış. Toplam su oranı değişmez; içilebilir su azalır.",
+      0
+    ],
+    [
+      "Fosfor döngüsünde fosfor havada bulunur.",
+      0,
+      "İfade yanlış. Fosfor havada bulunmaz; kaya, toprak ve canlılar üzerinden döner.",
+      0
+    ],
+    [
+      "Fotosentez ve kemosentez atmosferdeki karbondioksit miktarını artırır.",
+      0,
+      "İfade yanlış. İkisi de karbondioksiti besine çevirir, miktarı azalır.",
+      1
+    ],
+    [
+      "Fosil yakıtların yakılması atmosfere karbondioksit verir.",
+      1,
+      "İfade doğru. Yanma karbondioksit miktarını artırır.",
+      1
+    ],
+    [
+      "Bitkiler atmosferdeki serbest azotu doğrudan kullanabilir.",
+      0,
+      "İfade yanlış. Bitkiler nitrat ve amonyum tuzlarını kullanır.",
+      2
+    ],
+    [
+      "Atmosferin yaklaşık %78’i azottur.",
+      1,
+      "İfade doğru. Buna karşılık bitkiler serbest azotu doğrudan kullanamaz.",
+      2
+    ],
+    [
+      "Rhizobium bakterileri baklagillerin köklerinde yaşar ve tuttuğu azotu bitkiye verir.",
+      1,
+      "İfade doğru. Karşılığında besin alır: mutualizm.",
+      3
+    ],
+    [
+      "Yıldırımla gerçekleşen azot fiksasyonu biyotik fiksasyondur.",
+      0,
+      "İfade yanlış. Canlı dışıdır: abiyotik fiksasyon.",
+      3
+    ],
+    [
+      "Nitrifikasyon kemosentetik canlılar tarafından yapılır.",
+      1,
+      "İfade doğru. Amonyak nitrit, nitrit nitrata çevrilir.",
+      4
+    ],
+    [
+      "Ölü organizmaların amonyağa çevrilmesi kemosentezdir.",
+      0,
+      "İfade yanlış. Bunu saprotroflar ayrıştırma ile yapar; kemosentez değildir.",
+      4
+    ],
+    [
+      "Denitrifikasyon bir oksijensiz solunum tepkimesidir.",
+      1,
+      "İfade doğru. Nitrat son elektron tutucusu olarak kullanılır.",
+      5
+    ],
+    [
+      "Denitrifikasyon toprağın nitrat miktarını artırır.",
+      0,
+      "İfade yanlış. Toprağın nitratı azalır, bir denge oluşur.",
+      5
+    ],
+    [
+      "Denitrifikasyon tepkimelerini çoğunlukla heterotrof canlılar gerçekleştirir.",
+      1,
+      "İfade doğru. Çok yüksek oran heterotroflarındır; arada ototrof da olabilir.",
+      5
+    ],
+    [
+      "Etil alkol fermantasyonunda karbondioksit açığa çıkar.",
+      1,
+      "İfade doğru. Bu yüzden fermantasyon da atmosferdeki karbondioksidi artırır.",
+      1
+    ],
+    [
+      "Enerji ekosistemde maddeler gibi sürekli döngüye girer.",
+      0,
+      "İfade yanlış. Enerji tek yönlü akar; döngüye giren maddedir.",
+      0
+    ]
+  ];
+
+  let qi = 0, right = 0, wrongIdx = [], lock = false, end = false;
+  const qt = $('#qtext'), fb = $('#qfb'), btns = $$('.abtn'), bar = $('#qbar'), next = $('#qnext');
+  function show() {
+    end = false;
+    qt.textContent = `${qi + 1}. ${QS[qi][0]}`;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    fb.className = 'qfb'; fb.textContent = '';
+    next.hidden = true;
+    bar.style.width = qi / QS.length * 100 + '%';
+  }
+  function finish() {
+    end = true;
+    qt.textContent = `Bitti! ${right} / ${QS.length} doğru.` + (right === QS.length ? ' 🎉 Hepsini bildin!' : '');
+    btns.forEach(b => { b.disabled = true; });
+    next.textContent = 'Baştan çöz'; next.hidden = false;
+    const missed = [...new Set(wrongIdx.map(i => QS[i][3]))];
+    if (missed.length) {
+      fb.className = 'qfb review';
+      fb.textContent = 'Tekrar bak: ';
+      missed.forEach(k => { const a = document.createElement('a'); a.href = '#' + SCENE_IDS[k]; a.textContent = SCENE_AD[k]; fb.appendChild(a); });
+    } else { fb.className = 'qfb ok'; fb.textContent = 'Madde döngüleri konusunda hazırsın!'; }
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (lock) return;
+    const q = QS[qi], ok = +b.dataset.a === q[1];
+    lock = true;
+    btns.forEach(x => { x.disabled = true; });
+    if (ok) { b.classList.add('ok'); right++; fb.className = 'qfb ok'; fb.textContent = q[2]; }
+    else { b.classList.add('bad'); btns.find(x => +x.dataset.a === q[1]).classList.add('ok'); wrongIdx.push(qi); fb.className = 'qfb bad'; fb.textContent = q[2]; }
+    bar.style.width = (qi + 1) / QS.length * 100 + '%';
+    if (qi < QS.length - 1) { next.hidden = false; next.textContent = 'Sonraki →'; }
+    else setTimeout(finish, 900);
+  }));
+  next.addEventListener('click', () => {
+    if (end) { lock = false; qi = 0; right = 0; wrongIdx = []; show(); return; }
+    lock = false; qi++; show();
+  });
+  show();
+})();
+/* =====================================================================
+   GEZİNME ve ANA DÖNGÜ
+   ===================================================================== */
+(() => {
+  const nav = $('#nav'), secs = $$('.scene');
+  const items = [{ id: 'sc-hero', t: '★' }].concat(secs.map((s, i) => ({ id: s.id, t: s.id === 'sc-ozet' ? 'Özet' : String(i + 1) })));
+  items.forEach(it => {
+    const a = document.createElement('a');
+    a.href = '#' + it.id; a.textContent = it.t; if (it.t.length > 2) a.className = 'last';
+    nav.appendChild(a);
+  });
+  const links = $$('a', nav);
+  const seen = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  const vis = new IntersectionObserver(es => es.forEach(en => {
+    const i = items.findIndex(it => it.id === en.target.id), st = en.target.__st;
+    if (st) st.on = en.isIntersecting;
+    if (i > -1) links[i].classList.toggle('on', en.isIntersecting);
+  }), { threshold: 0.18 });
+  secs.forEach(s => { seen.observe(s); vis.observe(s); });
+  vis.observe($('#sc-hero'));
+  const upd = () => {
+    links.forEach((a, i) => { if (i > 0 && stages[i] && stages[i].done) a.classList.add('done'); });
+    const d = document.documentElement;
+    $('#progress').style.width = clamp(window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight), 0, 1) * 100 + '%';
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+  const loop = () => {
+    for (const s of stages) {
+      if (!s.on || s.broken) continue;
+      try {
+        const g = sim(s); if (!g) continue;
+        s.t += 0.016; if (s.update) s.update(0.016);
+        s.draw(g);
+      } catch (err) { s.on = false; s.broken = true; (window.__errs = window.__errs || []).push(String((err && err.stack) || err)); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+})();
+</script>
+</body>
+</html>
