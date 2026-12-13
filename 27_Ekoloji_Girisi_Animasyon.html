@@ -803,7 +803,7 @@ function rabbit(ctx, x, y, s, o = {}) {
 function fox(ctx, x, y, s, o = {}) {
   const a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
   const col = o.dead ? '#dee2e6' : (o.col || '#e8590c'), E = o.ear == null ? 0.5 : o.ear, N = o.snout == null ? 0.5 : o.snout, eh = 10 + 22 * E;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const lw = Math.max(1.2, 2.2 * s);
   ctx.beginPath(); ctx.moveTo(-30, 4); ctx.quadraticCurveTo(-52, 6, -56, -20); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.stroke();
   dot(ctx, -56, -20, 7.5, o.dead ? '#f1f3f5' : '#ffffff'); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, 1.6 * s); ctx.beginPath(); ctx.arc(-56, -20, 7.5, 0, TAU); ctx.stroke();
@@ -903,8 +903,18 @@ function stage(st, g, d, o = {}) {
 }
 /* resim koordinatındaki dikdörtgeni sahne koordinatına çevirir (tıklama alanları) */
 const mapR = (r, sm) => [SOX(sm) + r[0] * SK(sm), 8 + r[1] * SK(sm), r[2] * SK(sm), r[3] * SK(sm)];
+/* wrapText gibi satırlara böler ama çizmez; satır sayısını döndürür (kutu yüksekliği için) */
+function wrapLines(ctx, text, maxW, o = {}) {
+  ctx.font = `${o.w || 700} ${o.size || 12}px ${FONT}`;
+  const words = String(text).split(' '); let ln = '', n = 0;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ln && ctx.measureText(t).width > maxW) { n++; ln = wd; } else ln = t; }
+  return n + (ln ? 1 : 0);
+}
 /* sağ panel (masaüstü) / alt kutu (mobil): başlık hapı, düğmeler, alt başlık, açıklama kutusu, durum hapı, not, maddeler.
-   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı */
+   o.btns(sm) dikdörtgenler, o.names etiketler, o.on seçili; o.y0 (masaüstü) / o.my0 (mobil) ilk içerik satırı
+   masaüstünde kutu metne göre boyutlanır (o.boxH: en küçük yükseklik), hap ve not kutunun altına gelir;
+   kutu yalnız masaüstünde, msub / mnote yalnız mobilde çizilir */
+const BOXT = { size: 11, w: 700, color: INK, align: 'center' };
 function side(B, o) {
   const { ctx, sm } = B, btns = o.btns(sm), names = typeof o.names === 'function' ? o.names(sm) : o.names;
   if (!sm) {
@@ -912,19 +922,21 @@ function side(B, o) {
     pillFit(ctx, o.title, 502, 32, 200, { bg: ACC, size: 12 });
     btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.bsize || 12 }));
     let y = o.y0;
-    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 5;
-    if (o.box) { box(ctx, 404, y, 197, o.boxH || 96, { bg: TINTC, r: 12 }); y = wrapText(ctx, o.box, 502, y + 22, 181, 15.5, { size: 11, w: 700, color: INK, align: 'center' }) + 9; }
-    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 36; }
-    if (o.note) y = wrapText(ctx, o.note, 502, y, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
-    if (o.lines) bullets(ctx, o.lines, 404, y + 7, 197, { size: 10.5, lh: 13.5 });
+    if (o.sub) y = wrapText(ctx, o.sub, 502, y, 181, 16, { size: 11.5, w: 900, color: INK, align: 'center' }) + 4;
+    if (o.box) { const h = Math.max(o.boxH || 0, 14 + wrapLines(ctx, o.box, 181, BOXT) * 15.5 + 6); box(ctx, 404, y, 197, h, { bg: TINTC, r: 12 }); wrapText(ctx, o.box, 502, y + 17, 181, 15.5, BOXT); y += h + 7; }
+    if (o.pill) { pillFit(ctx, o.pill, 502, y + 12, 190, { bg: o.pillCol || ACC, size: 12.5 }); y += 32; }
+    if (o.note) y = wrapText(ctx, o.note, 502, y + 3, 181, 15, { size: 10.5, w: 700, color: COL.muted, align: 'center' }) + 2;
+    if (o.lines) bullets(ctx, o.lines, 404, y + 6, 197, { size: 10.5, lh: 13.5 });
     return;
   }
   box(ctx, 6, 264, 310, 158, { bg: '#fff', r: 16 });
   btns.forEach((r, i) => cbtn(ctx, r, names[i], i === o.on, { size: o.msize || 12 }));
   let y = o.my0;
-  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 19; }
-  if (o.pill) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 23; }
-  if (o.note) y = wrapText(ctx, o.note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
+  /* my0: hapın merkezi (alt başlık varsa ilk satır); o.mpill === false ise mobilde hap çizilmez */
+  if (o.msub) { label(ctx, o.msub, 161, y, { size: 11, w: 900, color: INK, align: 'center' }); y += 21; }
+  if (o.pill && o.mpill !== false) { pillFit(ctx, o.pill, 161, y, 290, { bg: o.pillCol || ACC, size: 12.5 }); y += 27; }
+  const note = o.mnote || o.note;
+  if (note) y = wrapText(ctx, note, 161, y, 286, 14.5, { size: 10.5, w: 700, color: COL.muted, align: 'center' });
   if (o.lines) bullets(ctx, o.lines, 20, y + 2, 282, { size: 10.5, lh: 14.5 });
 }
 /* düğme dizileri: vbtns masaüstünde dikey sıra, mobilde tek yatay sıra; hbtns ikisi yanyana; gbtns 2x2 */
@@ -960,7 +972,7 @@ scene('sc-hero', st => {
     if (!sm) {
       label(ctx, 'bireyden ekosisteme', 560, 24, { size: 11, w: 800, color: COL.muted });
       pillFit(ctx, tg ? `adım ${tg} / 3` : 'hazır', 761, 28, 300, { bg: ACC, size: 13 });
-      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 740, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 756, y, { size: 15, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 764, y + 21, { size: 12.5, w: 700, color: COL.muted }); }
+      for (let i = 0; i < 4; i++) { const y = 96 + i * 50, on = tg >= i; dot(ctx, 728, y - 5, 5.5, on ? ACC : '#ced4da'); label(ctx, ROWS[i], 742, y, { size: 14, w: 900, color: on ? INK : '#adb5bd' }); if (on) label(ctx, NOTE[i], 742, y + 20, { size: 12.5, w: 700, color: COL.muted }); }
       pillFit(ctx, 'her tıklamada bir kademe: bireyden ekosisteme', 761, 294, 392, { bg: '#fff', color: ACC_DK, border: INK, size: 13 });
     } else {
       pillFit(ctx, SMP[tg], 161, 26, 240, { bg: tg ? ACC : '#fff', color: tg ? '#fff' : ACC_DK, border: INK, size: 11.5 });
@@ -985,6 +997,7 @@ scene('sc-ekosistem', st => {
   const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
   say();
   st.ui = btns;
+  st.mod = () => mod;
   st.draw = g => {
     const t = st.t, e = anim(t - sT, 0.4), tip = mod === 'tip';
     const S = stage(st, g, ctx => {
@@ -1027,9 +1040,9 @@ scene('sc-faktor', st => {
               'İklim: uzun yıllar gözlenen hava koşullarının ortalamasıdır. İklimden söz etmek için uzun bir süre gerekir.',
               'Mikroklima: dar bir bölgenin iklimi. Örnek: İstanbul’da bir semtin binaları arasındaki hava değişiklikleri.',
               'Makroklima: geniş bir bölgenin iklimi.'];
-  const LVL = ['az', 'optimal', 'fazla'], text = () => FAC[f][LVL[lv]] + (lv === 1 ? ' Canlılar için en uygun düzey: optimal.' : ' Optimal düzeyden uzaklaştıkça canlı zorlanır.');
+  const LVL = ['az', 'optimal', 'fazla'], KEY = ['lo', 'ok', 'hi'], text = () => FAC[f][KEY[lv]] + (lv === 1 ? ' Canlılar için en uygun düzey: optimal.' : ' Optimal düzeyden uzaklaştıkça canlı zorlanır.');
   const say = () => setFb(st, mod === 'optimal' ? text() : IK[ik], mod === 'optimal' ? (lv === 1 ? 'good' : 'bad') : '');
-  const fbtns = sm => vbtns(5, sm), zones = sm => [0, 1, 2].map(i => mapR([24 + i * (328 / 3 + 2), 250, 328 / 3 - 4, 46], sm));
+  const fbtns = sm => Array.from({ length: 5 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : vbtns(5, false)[i]), zones = sm => [0, 1, 2].map(i => mapR([24 + i * (328 / 3 + 2), 250, 328 / 3 - 4, 46], sm));
   const btns = sm => (mod === 'optimal' ? fbtns(sm) : gbtns(sm)), names = () => (mod === 'optimal' ? FAC.map(q => q.n) : ['Hava durumu', 'İklim', 'Mikroklima', 'Makroklima']);
   onClick(st, (x, y) => {
     const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y));
@@ -1039,7 +1052,8 @@ scene('sc-faktor', st => {
   });
   const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
   say();
-  st.ui = btns;
+  st.ui = sm => btns(sm).concat(mod === 'optimal' ? zones(sm) : []);
+  st.mod = () => mod;
   st.draw = g => {
     const t = st.t, opt = mod === 'optimal';
     const S = stage(st, g, ctx => {
@@ -1079,9 +1093,9 @@ scene('sc-faktor', st => {
     else if (ik === 1) { L('yıllar boyunca ölçülür', 188, 42); L('uzun yılların ortalaması', 188, 310); }
     else L(ik === 2 ? 'bir semt: dar bölge' : 'geniş bölge', 188, 322);
     side(S, opt
-      ? { title: 'OPTİMAL DÜZEY', btns: fbtns, names: FAC.map(q => q.n), on: f, y0: 300, my0: 322, msub: FAC[f].n,
-          pill: ['AZ: OPTİMAL DEĞİL', 'OPTİMAL', 'FAZLA: OPTİMAL DEĞİL'][lv], pillCol: [COL.bad, COL.ok, COL.bad][lv], note: FAC[f][LVL[lv]] }
-      : { title: 'HAVA MI, İKLİM Mİ?', btns: gbtns, names: ['Hava durumu', 'İklim', 'Mikroklima', 'Makroklima'], on: ik, y0: 142, my0: 352,
+      ? { title: 'OPTİMAL DÜZEY', btns: fbtns, names: FAC.map(q => q.n), on: f, y0: 294, my0: 362, box: FAC[f][KEY[lv]],
+          pill: ['AZ: OPTİMAL DEĞİL', 'OPTİMAL', 'FAZLA: OPTİMAL DEĞİL'][lv], pillCol: [COL.bad, COL.ok, COL.bad][lv], mnote: FAC[f][KEY[lv]] }
+      : { title: 'HAVA MI, İKLİM Mİ?', btns: gbtns, names: ['Hava durumu', 'İklim', 'Mikroklima', 'Makroklima'], on: ik, y0: 159, my0: 362,
           sub: ['Kısa süre: günbegün değişir.', 'Uzun yılların ortalaması.', 'Dar bölgenin iklimi.', 'Geniş bölgenin iklimi.'][ik],
           box: ['Bugün soğuk, yarın sıcak: tek bir gün iklimi anlatmaz.', 'İklim = uzun yıllar gözlenen hava koşullarının ortalaması.', 'Örnek: İstanbul’da bir semtin binaları arasındaki hava farkı.', 'Bir bölgenin, geniş bir alanın iklimi.'][ik],
           pill: ['KISA SÜRE', 'UZUN YILLAR', 'DAR BÖLGE', 'GENİŞ BÖLGE'][ik], pillCol: [COL.org, ACC, ACC_DK, '#1971c2'][ik], note: ik < 2 ? 'İklim için uzun bir süre gerekir; hava durumu ise günbegün değişir.' : 'Mikroklima dar, makroklima geniş bölgelerin iklimidir.' });
@@ -1106,10 +1120,11 @@ scene('sc-habitat', st => {
   const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
   say();
   st.ui = btns;
+  st.mod = () => mod;
   st.draw = g => {
-    const t = st.t, e = anim(t - sT, 0.45), a = i => (k === i ? 1 : 0);
+    const t = st.t, hb = mod === 'habitat';
     const S = stage(st, g, ctx => {
-      ctx.globalAlpha = a(0);
+      ctx.globalAlpha = hb ? 1 : 0;
       if (k === 0) {
         sun(ctx, 330, 52, 15); cloud(ctx, 70, 70, 1.5);
         box(ctx, 16, 150, 344, 130, { bg: '#a5d8ff', r: 24 });
@@ -1127,7 +1142,7 @@ scene('sc-habitat', st => {
         tree(ctx, 60, 296, 1.3); tree(ctx, 130, 300, 1.1); tree(ctx, 300, 298, 1.2); grass(ctx, 170, 318, 1.2); grass(ctx, 256, 316, 1.1);
         fox(ctx, 210, 292, 1.0, { ear: 0.6, snout: 0.6 });
       }
-      ctx.globalAlpha = a(1);
+      ctx.globalAlpha = hb ? 0 : 1;
       if (k === 0) {
         sun(ctx, 330, 52, 15);
         box(ctx, 14, 250, 348, 78, { bg: '#d8f5a2', r: 20 });
@@ -1149,7 +1164,7 @@ scene('sc-habitat', st => {
       }
       ctx.globalAlpha = 1;
     });
-    const { ctx, M } = S, p0 = M(188, k === 2 && mod === 'habitat' ? 150 : 40);
+    const { ctx, M } = S, p0 = M(188, 40);
     tag(ctx, mod === 'habitat' ? ['okyanus', 'bağırsak', 'orman'][k] : ['arı: tozlaşmacı', 'solucan: toprakçı', 'mantar: ayrıştırıcı'][k], p0[0], p0[1], 150, { bg: ACC, color: '#fff', size: 12 });
     if (mod === 'habitat') side(S, { title: 'HABİTAT: EN UYGUN ADRES', btns, names, on: k, y0: 208, my0: 322,
       box: ['Balina denizde yaşar ve çoğalır.', 'Bakteri için en uygun adres: bağırsak.', 'Tilki ormanda yaşar ve çoğalır.'][k],
@@ -1175,6 +1190,7 @@ scene('sc-ekoton', st => {
   const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); k = v === 'bolge' ? 1 : 0; sT = st.t; say(); });
   say();
   st.ui = btns;
+  st.mod = () => mod;
   /* üç bölge: orman (14–126), ekoton (130–246), çayır (250–362) */
   const ZON = [[14, 244, 112, 84], [130, 240, 116, 88], [250, 244, 112, 84]], ZNAME = ['A · orman', 'ekoton', 'B · çayır'];
   const land = (ctx, t) => {
@@ -1197,7 +1213,7 @@ scene('sc-ekoton', st => {
         mushroom(ctx, 150, 314, 1.1 + 0.5 * q); mushroom(ctx, 244, 318, 0.01 + 1.5 * q, { col: '#ffa94d' });
       } else {
         rabbit(ctx, 218, 292, 0.62);
-        star(ctx, 198, 236, 9); star(ctx, 219, 228, 12); star(ctx, 240, 236, 9); spark(ctx, 252, 272, 6, '#ffe066', (t * 1.6) % 1);
+        star(ctx, 200, 247, 6); star(ctx, 218, 244, 8); star(ctx, 236, 247, 6); spark(ctx, 250, 266, 6, '#ffe066', (t * 1.6) % 1);
       }
     });
     const { ctx, M } = S;
@@ -1226,7 +1242,7 @@ scene('sc-kademeler', st => {
               'Popülasyon: tek bir türün oluşturduğu topluluk. "Balık popülasyonu" denmez: balık birçok türü birden anlatır.',
               'Komünite: popülasyonların bir araya gelmesiyle oluşur; birden fazla tür barındırır. Yalnız canlılar.',
               'Ekosistem: komüniteyle birlikte cansız çevre de ele alınır. Canlı ve cansız içerir: su, ışık, toprak.',
-              'Biyom: ekosistemden büyük, biyosferden küçük. Benzer iklim koşullarına, bitki örtüsüne ve hayvan topluluğuna sahip ekosistemlerden oluşur.',
+              'Biyom: ekosistemden büyük, biyosferden küçük. Benzer iklim, bitki örtüsü ve hayvan topluluğu olan ekosistemlerden oluşur.',
               'Biyosfer: ekosistemlerin tamamı. Toprağın belli bir seviyesinden atmosferin belli bir seviyesine kadar canlıların yaşayabildiği tüm çevre.'];
   const EX = ['akvaryumdaki bir sazan', 'akvaryumdaki bütün sazanlar', 'sazanlar, salyangozlar, bitkiler', 'balıklar, bitkiler, su, taş, ışık', 'benzer göllerin ekosistemleri', 'Dünya’daki bütün ekosistemler'];
   const TN = ['Balık popülasyonu', 'Sazan popülasyonu', 'Bitki popülasyonu'], GOOD = [false, true, false];
@@ -1235,12 +1251,13 @@ scene('sc-kademeler', st => {
               'Yanlış: "bitki popülasyonu" denmez. "Bitki" binlerce türü kapsar.'];
   const say = () => setFb(st, mod === 'kademeler' ? DF[L] : TZ[k], mod === 'tuzak' ? (GOOD[k] ? 'good' : 'bad') : '');
   const kbtns = sm => Array.from({ length: 6 }, (_, i) => sm ? [12 + (i % 3) * 98, 274 + ((i / 3) | 0) * 38, 93, 32] : [404 + (i % 2) * 101, 54 + ((i / 2) | 0) * 46, 93, 38]);
-  const tbtns = sm => (sm ? [[12, 274, 290, 30], [12, 308, 290, 30], [12, 342, 290, 30]] : vbtns(3, false));
+  const tbtns = sm => (sm ? [[12, 274, 290, 28], [12, 304, 290, 28], [12, 334, 290, 28]] : vbtns(3, false));
   const btns = sm => (mod === 'kademeler' ? kbtns(sm) : tbtns(sm)), names = () => (mod === 'kademeler' ? ['Tür', 'Popülasyon', 'Komünite', 'Ekosistem', 'Biyom', 'Biyosfer'] : TN);
   onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); if (mod === 'kademeler') L = b >= 0 ? b : (L + 1) % 6; else k = b >= 0 ? b : (k + 1) % 3; sT = st.t; say(); });
   const setSeg = seg(st, 'konu', v => { if (!MODS.includes(v)) return; mod = v; setSeg(v); sT = st.t; say(); });
   say();
   st.ui = btns;
+  st.mod = () => mod;
   st.draw = g => {
     const t = st.t, kad = mod === 'kademeler';
     const S = stage(st, g, ctx => {
@@ -1265,22 +1282,24 @@ scene('sc-kademeler', st => {
     });
     const { ctx, M } = S, T = (s, x, y, o) => { const p = M(x, y); tag(ctx, s, p[0], p[1], 150, Object.assign({ bg: ACC, color: '#fff', size: 12 }, o)); };
     if (kad) {
-      if (L === 0) T('tek bir tür', 188, 128);
-      else if (L === 1) T('aynı türden bireyler: popülasyon', 188, 96);
-      else if (L === 2) T('ikinci tür: komünite', 188, 96, { color: '#862e9c' });
+      if (L === 0) T('tek bir tür', 188, 104);
+      else if (L === 1) T('aynı türden bireyler: popülasyon', 188, 70);
+      else if (L === 2) T('ikinci tür: komünite', 188, 62, { color: '#862e9c' });
       else if (L === 3) { T('ışık', 188, 76); T('su', 40, 96); T('taş', 80, 266); }
       else if (L === 4) { const p = M(188, 56); label(ctx, 'benzer iklim, bitki örtüsü ve hayvan topluluğu', p[0], p[1], { size: 11, w: 800, color: INK, align: 'center' }); }
       else { const p = M(188, 318); label(ctx, 'canlıların yaşayabildiği tüm çevre', p[0], p[1], { size: 11.5, w: 800, color: INK, align: 'center' }); }
       if (!S.sm) { label(ctx, 'örnek', 24, 364, { size: 10.5, w: 800, color: COL.muted }); wrapText(ctx, EX[L], 62, 364, 314, 15, { size: 11.5, w: 700, color: INK }); }
-      side(S, { title: 'BÜYÜKLÜK SIRASI', btns: kbtns, names: ['Tür', 'Popülasyon', 'Komünite', 'Ekosistem', 'Biyom', 'Biyosfer'], on: L, y0: 208, my0: 354,
+      side(S, { title: 'BÜYÜKLÜK SIRASI', btns: kbtns, names: ['Tür', 'Popülasyon', 'Komünite', 'Ekosistem', 'Biyom', 'Biyosfer'], on: L, y0: 208, my0: 362,
         sub: ['tek bir tür', 'tek türün topluluğu', 'birden fazla tür', 'canlılar + cansız çevre', 'benzer ekosistemler', 'bütün ekosistemler'][L],
-        box: DF[L].replace(/^[^:]+: /, ''), pill: 'KADEME ' + (L + 1) + ' / 6', note: 'Küçükten büyüğe: tür < popülasyon < komünite < ekosistem < biyom < biyosfer' });
+        box: DF[L].replace(/^[^:]+: /, ''), pill: 'KADEME ' + (L + 1) + ' / 6', mmnote: 'Küçükten büyüğe: tür < popülasyon < komünite < ekosistem < biyom < biyosfer' });
     } else {
-      const p = M(188, 126), v = M(188, 292), vx = M(132, 292);
+      const p = M(188, 126), v = M(188, 292), txt = GOOD[k] ? 'tek tür: popülasyon denir' : 'birden fazla tür: popülasyon denmez';
       label(ctx, '"' + TN[k] + '"', p[0], p[1], { size: 15, w: 900, color: INK, align: 'center', base: 'middle' });
-      mark(ctx, vx[0], vx[1], GOOD[k] ? 'ok' : 'bad', GOOD[k] ? COL.ok : COL.bad, 9);
-      label(ctx, GOOD[k] ? 'tek tür: popülasyon denir' : 'birden fazla tür: popülasyon denmez', v[0], v[1], { size: 12.5, w: 900, color: GOOD[k] ? COL.ok : COL.bad, align: 'center', base: 'middle' });
-      side(S, { title: 'POPÜLASYON MU?', btns, names, on: k, y0: 208, my0: 380, box: GOOD[k] ? 'Doğru: tek bir tür.' : 'Yanlış: birden fazla tür.', pill: ['YANLIŞ', 'DOĞRU', 'YANLIŞ'][k], pillCol: GOOD[k] ? COL.ok : COL.bad, note: 'Popülasyon = tek bir türün bireylerinin oluşturduğu topluluk.' });
+      ctx.font = '900 12.5px ' + FONT;   /* işaret, yazının genişliğini ölçüp soluna konur (üstüne binmesin) */
+      mark(ctx, v[0] - ctx.measureText(txt).width / 2 - 13, v[1], GOOD[k] ? 'ok' : 'bad', GOOD[k] ? COL.ok : COL.bad, 9);
+      label(ctx, txt, v[0], v[1], { size: 12.5, w: 900, color: GOOD[k] ? COL.ok : COL.bad, align: 'center', base: 'middle' });
+      side(S, { title: 'POPÜLASYON MU?', btns, names, on: k, y0: 208, my0: 379, box: GOOD[k] ? 'Doğru: tek bir tür.' : 'Yanlış: birden fazla tür.', pill: ['YANLIŞ', 'DOĞRU', 'YANLIŞ'][k], pillCol: GOOD[k] ? COL.ok : COL.bad,
+        note: 'Popülasyon = tek bir türün bireylerinin oluşturduğu topluluk.', mnote: 'Popülasyon: tek bir türün bireyleri.' });
     }
     ctx.restore();
   };
@@ -1298,9 +1317,10 @@ scene('sc-roller', st => {
   const say = () => setFb(st, (mod === 'rol' ? ROL : EN)[k], 'good');
   const btns = sm => (mod === 'rol' ? vbtns(3, sm) : hbtns(sm)), names = () => (mod === 'rol' ? ['Üretici', 'Tüketici', 'Ayrıştırıcı'] : ['Geniş yayılış', 'Endemik']);
   onClick(st, (x, y) => { const p = toDes(st, x, y), b = btns(p.small).findIndex(r => hitR(r, p.x, p.y)); k = b >= 0 ? b : (k + 1) % (mod === 'rol' ? 3 : 2); sT = st.t; say(); });
-  const setSeg = seg(st, 'konu', vv => { if (!MODS.includes(v)) return; mod = vv; setSeg(vv); sT = st.t; say(); });
+  const setSeg = seg(st, 'konu', vv => { if (!MODS.includes(vv)) return; mod = vv; setSeg(vv); k = 0; sT = st.t; say(); });
   say();
   st.ui = btns;
+  st.mod = () => mod;
   st.update = dt => { v += ((mod === 'endemik' && k === 1 ? 0.9 : 0.18) - v) * Math.min(1, dt * 4); };
   const R0 = rng(41), WIDE = Array.from({ length: 30 }, () => [40 + R0() * 296, 50 + R0() * 196]).filter(p => !(p[0] > 212 && p[0] < 318 && p[1] > 46 && p[1] < 104));
   st.draw = g => {
@@ -1321,10 +1341,10 @@ scene('sc-roller', st => {
       }
     });
     const { ctx, M } = S;
-    if (rol) [[110, 200], [222, 204], [306, 248]].forEach((p, i) => { const q = M(p[0], p[1]); tag(ctx, ['üretici', 'tüketici', 'ayrıştırıcı'][i], q[0], q[1], 96, k === i ? { bg: ACC, color: '#fff' } : { color: COL.muted }); });
+    if (rol) [[110, 200], [222, 204], [294, 238]].forEach((p, i) => { const q = M(p[0], p[1]); tag(ctx, ['üretici', 'tüketici', 'ayrıştırıcı'][i], q[0], q[1], 96, k === i ? { bg: ACC, color: '#fff' } : { color: COL.muted }); });
     else {
       const a = M(24, 272), b = M(352, 272), c = M(24, 326), d = M(352, 326);
-      label(ctx, 'tükenme tehlikesi', a[0], a[1], { size: 11, w: 800, color: INK }); label(ctx, 'yaşadığı bölgeler: ' + (k ? 'tek bölge' : 'pek çok bölge'), b[0], b[1], { size: 11, w: 800, color: INK, align: 'right' });
+      label(ctx, 'tükenme tehlikesi', a[0], a[1], { size: 11, w: 800, color: INK }); label(ctx, k ? 'tek bölgede yaşıyor' : 'çok bölgede yaşıyor', b[0], b[1], { size: 11, w: 800, color: INK, align: 'right' });
       label(ctx, 'düşük', c[0], c[1], { size: 10.5, w: 800, color: COL.muted }); label(ctx, 'yüksek', d[0], d[1], { size: 10.5, w: 800, color: COL.muted, align: 'right' });
     }
     if (rol) side(S, { title: 'EKOSİSTEMDEKİ CANLILAR', btns, names, on: k, y0: 208, my0: 322,
